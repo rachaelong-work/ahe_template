@@ -215,127 +215,90 @@ const norm = value =>
 let rawHeaders = [];
 let rawRows = [];
 let mapping = {};
-
-
-const HEADER_EXACT = {
-  agency: ["Agency"],
-  id: ["Response ID"],
-  sex: ["Sex"],
-  designation: ["Do you manage a team in your course of work?"],
-  bmi: ["Body Mass Index (kg/m^2)", "Body Mass Index (kg/m²)"],
-  fat: ["Percentage Body Fat (%)"],
-  smm: ["Skeletal Muscle Mass (kg)"],
-  smmCat: ["SMM Indicator"],
-  sbp: ["Systolic Blood Pressure (mmHg)"],
-  dbp: ["Diastolic Blood Pressure (mmHg)"],
-  sitStand: ["Sit-to-Stand (reps)"],
-  grip: ["Handgrip Strength (kg)"],
-  bal: ["Single Leg Balance (seconds)"],
-  stepHR: ["3-Minute Step Test (bpm)"],
-  aerobic: [
-    "During a typical week, how many minutes of moderate- to vigorous-intensity aerobic physical activity do you do?"
-  ],
-  strengthDays: [
-    "On average, how many days per week do you engage in muscle-strengthening activities at moderate to vigorous intensity?"
-  ],
-  healthyChoices: [
-    "During a typical week, how often do you try to choose healthier meal and beverage options?"
-  ],
-  sedentary: [
-    "On a typical day, how much time do you usually spend sitting, lying or reclining during waking hours? (Hours, Minutes)"
-  ],
-  readiness: [
-    "How ready are you to make changes in your life to improve and/or maintain your health and well-being?"
-  ],
-  perHealth: [
-    "In general, how would you rate your health and well-being?"
-  ],
-  perActive: [
-    "How likely are you to choose sport as a way to stay active/get fitter?"
-  ],
-  perProductivity: [
-    "On a typical day, how productive do you feel?"
-  ],
-  perSocial: [
-    "To what extent do you feel socially connected to your colleagues?"
-  ],
-  perLeadership: [
-    "To what extent do you feel supported by your leaders in your personal health and well-being?"
-  ]
-};
-
-
-function findHeader(headers, candidates) {
-  const wanted = candidates.map(norm).filter(Boolean);
-  const normalized = headers.map(norm);
-
-  let index = normalized.findIndex(header =>
-    wanted.includes(header)
-  );
-
-  if (index < 0) {
-    index = normalized.findIndex(header =>
-      wanted.some(candidate =>
-        candidate.length >= 14 &&
-        header.includes(candidate)
-      )
-    );
-  }
-
-  return index >= 0 ? headers[index] : "";
-}
-
+let importedParticipants = [];
 
 function guessMapping(headers) {
-  // Fixed Tableau layout. Keep all columns for indexing.
-  // No manual mapping dropdown is needed.
+  const normalized = headers.map(header =>
+    norm(String(header).replace(/^\uFEFF/, ""))
+  );
+
   const result = {};
 
   FIELDS.forEach(field => {
     const candidates = [
-      ...(HEADER_EXACT[field.id] || []),
       field.label,
-      ...(field.aliases || [])
-    ];
+      ...field.aliases,
+      ...(TABLEAU_HEADER_ALIASES[field.id] || [])
+    ].map(norm);
 
-    result[field.id] = findHeader(
-      headers,
-      candidates
+    let index = normalized.findIndex(header =>
+      candidates.includes(header)
     );
+
+    if (index < 0) {
+      index = normalized.findIndex(header =>
+        candidates.some(candidate =>
+          candidate.length > 7 && header.includes(candidate)
+        )
+      );
+    }
+
+    result[field.id] =
+      index >= 0 ? headers[index] : "";
   });
 
-  // "Agency" is a classification field.
-  // Organisation names are in the Ministry or Statutory Board columns.
-  result.agency = findHeader(headers, ["Agency"]);
+  // Agency is Excel column AH: zero-based index 33.
+  if (headers.length > 33) {
+    result.agency = headers[33];
+  }
 
-  result._ministry = findHeader(
-    headers,
-    ["Ministry / Organ of State"]
-  );
+  result._shoulderLeft =
+    headers.find(header =>
+      norm(header) === norm("Left Shoulder Mobility (cm)")
+    ) || "";
 
-  result._statutory = findHeader(
-    headers,
-    ["Statutory Board"]
-  );
-
-  result._birthYear = findHeader(
-    headers,
-    ["Birth Year"]
-  );
-
-  result._shoulderLeft = findHeader(
-    headers,
-    ["Left Shoulder Mobility (cm)"]
-  );
-
-  result._shoulderRight = findHeader(
-    headers,
-    ["Right Shoulder Mobility (cm)"]
-  );
+  result._shoulderRight =
+    headers.find(header =>
+      norm(header) === norm("Right Shoulder Mobility (cm)")
+    ) || "";
 
   return result;
 }
 
+export function renderMapping(headers, initial = {}) {
+  rawHeaders = headers;
+  mapping = {
+    ...guessMapping(headers),
+    ...initial
+  };
+
+  const root = $("columnMapping");
+
+  root.innerHTML = FIELDS.map(field => `
+    <label class="mapping-label">
+      ${escapeHTML(field.label)}
+      <select data-map="${field.id}">
+        <option value="">— Not present —</option>
+        ${headers.map(header => `
+          <option
+            value="${escapeAttr(header)}"
+            ${mapping[field.id] === header ? "selected" : ""}
+          >
+            ${escapeHTML(header)}
+          </option>
+        `).join("")}
+      </select>
+    </label>
+  `).join("");
+
+  root.hidden = false;
+
+  root.querySelectorAll("select").forEach(select => {
+    select.addEventListener("change", () => {
+      mapping[select.dataset.map] = select.value;
+    });
+  });
+}
 
 function escapeHTML(value) {
   return String(value).replace(/[&<>"']/g, char => ({
@@ -347,276 +310,133 @@ function escapeHTML(value) {
   }[char]));
 }
 
-
-export function renderMapping(headers, initial = {}) {
-  rawHeaders = headers;
-
-  mapping = {
-    ...guessMapping(headers),
-    ...initial
-  };
-
-  // Fixed Tableau CSV: hide the redundant manual mapping panel.
-  const root = $("columnMapping");
-
-  if (root) {
-    root.replaceChildren();
-    root.hidden = true;
-  }
+function escapeAttr(value) {
+  return escapeHTML(value);
 }
 
-
 function parseNumeric(value) {
-  if (value == null || String(value).trim() === "") {
-    return null;
-  }
+  if (value == null) return null;
 
-  const match = String(value)
+  const text = String(value)
     .replace(/,/g, "")
     .replace(/%/g, "")
-    .trim()
-    .match(/-?\d+(?:\.\d+)?/);
+    .trim();
 
-  if (!match) {
-    return null;
-  }
+  const match = text.match(/-?\d+(?:\.\d+)?/);
+
+  if (!match) return null;
 
   const number = Number(match[0]);
 
-  return Number.isFinite(number)
-    ? number
-    : null;
+  return Number.isFinite(number) ? number : null;
 }
 
-
 function parseSedentary(value) {
-  const text = String(value ?? "")
-    .trim()
-    .toLowerCase();
+  const text = String(value ?? "").trim().toLowerCase();
 
-  if (!text) {
-    return null;
-  }
+  if (!text) return null;
 
-  let match = text.match(
+  const match = text.match(
     /(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|h)\D*(\d+(?:\.\d+)?)\s*(?:minutes?|mins?|m)?/
   );
 
   if (match) {
-    return Number(match[1]) +
-      Number(match[2]) / 60;
+    return Number(match[1]) + Number(match[2]) / 60;
   }
 
-  match = text.match(
-    /^\s*(\d+)\s*[,;:]\s*(\d+)\s*$/
-  );
+  const commaMatch = text.match(/^\s*(\d+)\s*[,;:]\s*(\d+)\s*$/);
 
-  if (match) {
-    return Number(match[1]) +
-      Number(match[2]) / 60;
+  if (commaMatch) {
+    return Number(commaMatch[1]) +
+      Number(commaMatch[2]) / 60;
   }
 
   return parseNumeric(text);
 }
 
-
-function getValue(row, header) {
-  if (!header) {
-    return null;
-  }
-
-  const index = rawHeaders.indexOf(header);
-
-  return index >= 0
-    ? (row[index] ?? null)
-    : null;
-}
-
-
-function managementLabel(value) {
-  const answer = norm(value);
-
-  if (["yes", "y", "true", "1"].includes(answer)) {
-    return "Management";
-  }
-
-  if (["no", "n", "false", "0"].includes(answer)) {
-    return "Non-management";
-  }
-
-  if (!answer) {
-    return null;
-  }
-
-  return String(value).trim();
-}
-
-
 function convertRows() {
-  return rawRows.map(row => {
-    const output = {};
+  const lookup = {};
 
-    FIELDS.forEach(field => {
-      const value = getValue(
-        row,
-        mapping[field.id]
+  rawHeaders.forEach((header, index) => {
+    lookup[header] = index;
+  });
+
+  const get = (row, header) =>
+    header && lookup[header] !== undefined
+      ? row[lookup[header]]
+      : null;
+
+  return rawRows
+    .map(row => {
+      const output = {};
+
+      FIELDS.forEach(field => {
+        const header = mapping[field.id];
+        const value = get(row, header);
+
+        if (value == null || String(value).trim() === "") {
+          output[field.id] = null;
+        } else if (field.id === "sedentary") {
+          output[field.id] = parseSedentary(value);
+        } else if (field.type === "number") {
+          output[field.id] = parseNumeric(value);
+        } else {
+          output[field.id] = String(value).trim();
+        }
+      });
+
+      const left = parseNumeric(
+        get(row, mapping._shoulderLeft)
+      );
+
+      const right = parseNumeric(
+        get(row, mapping._shoulderRight)
+      );
+
+      if (left !== null || right !== null) {
+        output.shoulder =
+          left !== null && right !== null
+            ? (left + right) / 2
+            : left ?? right;
+      }
+
+      const birthYearHeader = rawHeaders.find(header =>
+        norm(header) === norm("Birth Year")
+      );
+
+      const birthYear = parseNumeric(
+        get(row, birthYearHeader)
       );
 
       if (
-        value == null ||
-        String(value).trim() === ""
+        birthYear !== null &&
+        birthYear > 1900 &&
+        birthYear < 2100
       ) {
-        output[field.id] = null;
-      } else if (field.id === "designation") {
-        output.designation =
-          managementLabel(value);
-      } else if (field.id === "sedentary") {
-        output.sedentary =
-          parseSedentary(value);
-      } else if (field.type === "number") {
-        output[field.id] =
-          parseNumeric(value);
-      } else {
-        output[field.id] =
-          String(value).trim();
+        const age = new Date().getFullYear() - birthYear;
+
+        output.age =
+          age < 30 ? "Under 30" :
+          age < 40 ? "30–39" :
+          age < 50 ? "40–49" :
+          age < 60 ? "50–59" :
+          "60+";
       }
-    });
 
-
-    // The CSV "Agency" field is a category:
-    // Ministry / Organ of State or Statutory Board.
-    // Organisation names are in their respective columns.
-    const agencyType = norm(
-      getValue(row, mapping.agency)
+      return output;
+    })
+    .filter((record, index) =>
+      rawRows[index].some(value =>
+        String(value ?? "").trim() !== ""
+      )
     );
-
-    const ministryName = String(
-      getValue(row, mapping._ministry) ?? ""
-    )
-      .replace(/\u00a0/g, " ")
-      .trim();
-
-    const statutoryName = String(
-      getValue(row, mapping._statutory) ?? ""
-    )
-      .replace(/\u00a0/g, " ")
-      .trim();
-
-
-    if (agencyType.includes("statutory board")) {
-      output.agency =
-        statutoryName ||
-        "Unspecified statutory board";
-
-    } else if (
-      agencyType.includes("ministry") ||
-      agencyType.includes("organ of state")
-    ) {
-      output.agency =
-        ministryName ||
-        "Unspecified ministry / organ of state";
-
-    } else {
-      output.agency =
-        ministryName ||
-        statutoryName ||
-        String(
-          getValue(row, mapping.agency) ?? ""
-        ).trim() ||
-        "Unassigned";
-    }
-
-
-    // Shoulder mobility: average left and right measurements in cm.
-    const left = parseNumeric(
-      getValue(row, mapping._shoulderLeft)
-    );
-
-    const right = parseNumeric(
-      getValue(row, mapping._shoulderRight)
-    );
-
-    if (left !== null || right !== null) {
-      output.shoulder =
-        left !== null && right !== null
-          ? (left + right) / 2
-          : (left ?? right);
-    }
-
-
-    // Derive age group from Birth Year if no age group is supplied.
-    const birthYear = parseNumeric(
-      getValue(row, mapping._birthYear)
-    );
-
-    if (
-      birthYear !== null &&
-      birthYear > 1900 &&
-      birthYear < 2100
-    ) {
-      const age = Math.max(
-        0,
-        new Date().getFullYear() - birthYear
-      );
-
-      output.age =
-        age < 30 ? "Under 30" :
-        age < 40 ? "30–39" :
-        age < 50 ? "40–49" :
-        age < 60 ? "50–59" :
-        "60+";
-    }
-
-    return output;
-
-  }).filter((output, index) =>
-    rawRows[index].some(value =>
-      String(value ?? "").trim() !== ""
-    )
-  );
 }
-
-
-function findHeaderRow(rows) {
-  // Find the actual header row within the first 15 rows.
-  // This supports CSV exports with or without blank A-D columns.
-  for (
-    let index = 0;
-    index < Math.min(rows.length, 15);
-    index++
-  ) {
-    const row = rows[index].map(norm);
-
-    const hasAgency = row.includes("agency");
-
-    const hasBMI = row.some(value =>
-      value.includes("body mass index")
-    );
-
-    const hasSex = row.includes("sex");
-
-    const hasResponse = row.includes("response id");
-
-    if (
-      hasAgency &&
-      hasBMI &&
-      hasSex &&
-      hasResponse
-    ) {
-      return index;
-    }
-  }
-
-  // Fallback: Excel row 5.
-  return 4;
-}
-
 
 export function createParticipantRow(values = {}) {
-  const tr = document.createElement("tr");
+  const row = document.createElement("tr");
 
   FIELDS.forEach(field => {
-    const td = document.createElement("td");
+    const cell = document.createElement("td");
     const input = document.createElement("input");
 
     input.dataset.key = field.id;
@@ -627,65 +447,52 @@ export function createParticipantRow(values = {}) {
       input.step = "any";
     }
 
-    td.append(input);
-    tr.append(td);
+    cell.append(input);
+    row.append(cell);
   });
 
-
-  const td = document.createElement("td");
+  const removeCell = document.createElement("td");
   const button = document.createElement("button");
 
   button.type = "button";
   button.className = "light";
   button.textContent = "×";
+  button.onclick = () => row.remove();
 
-  button.setAttribute(
-    "aria-label",
-    "Remove participant row"
-  );
+  removeCell.append(button);
+  row.append(removeCell);
 
-  button.onclick = () => tr.remove();
-
-  td.append(button);
-  tr.append(td);
-
-  $("inputTable")
-    .querySelector("tbody")
-    .append(tr);
+  $("inputTable").querySelector("tbody").append(row);
 }
-
 
 export function readParticipants() {
-  return [
-    ...$("inputTable").querySelectorAll(
-      "tbody tr"
+  const manualRows = [
+    ...$("inputTable").querySelectorAll("tbody tr")
+  ].map(row => {
+    const record = {};
+
+    row.querySelectorAll("input").forEach(input => {
+      const value = input.value.trim();
+
+      record[input.dataset.key] =
+        value === ""
+          ? null
+          : input.type === "number"
+            ? parseNumeric(value)
+            : value;
+    });
+
+    return record;
+  }).filter(record =>
+    record.id ||
+    record.agency ||
+    FIELDS.slice(5).some(field =>
+      record[field.id] != null
     )
-  ]
-    .map(row => {
-      const record = {};
+  );
 
-      row.querySelectorAll("input").forEach(input => {
-        const value = input.value.trim();
-
-        record[input.dataset.key] =
-          value === ""
-            ? null
-            : input.type === "number"
-              ? parseNumeric(value)
-              : value;
-      });
-
-      return record;
-    })
-    .filter(record =>
-      record.id ||
-      record.agency ||
-      FIELDS.slice(5).some(field =>
-        record[field.id] != null
-      )
-    );
+  return importedParticipants.concat(manualRows);
 }
-
 
 export function clearParticipants() {
   $("inputTable")
@@ -693,40 +500,15 @@ export function clearParticipants() {
     .replaceChildren();
 }
 
-
 export async function importCSV(file) {
-  const rows = parseCSV(
-    await file.text()
-  );
+  const rows = parseCSV(await file.text());
 
-  if (!rows.length) {
-    throw new Error(
-      "The CSV file is empty."
-    );
+  if (rows.length < 2) {
+    throw new Error("CSV has no participant rows.");
   }
 
-  const headerIndex = findHeaderRow(rows);
-
-  if (headerIndex >= rows.length - 1) {
-    throw new Error(
-      "Could not find a header row followed by participant records."
-    );
-  }
-
-  rawHeaders = rows[headerIndex].map(value =>
-    String(value ?? "")
-      .replace(/^\uFEFF/, "")
-      .trim()
-  );
-
-  // Header row Excel 5 -> data starts Excel row 6.
-  rawRows = rows
-    .slice(headerIndex + 1)
-    .filter(row =>
-      row.some(value =>
-        String(value ?? "").trim() !== ""
-      )
-    );
+  rawHeaders = rows[0];
+  rawRows = rows.slice(1);
 
   renderMapping(rawHeaders);
 
@@ -736,29 +518,24 @@ export async function importCSV(file) {
   };
 }
 
-
 export function applyCSVMapping() {
-  const rows = convertRows();
+  importedParticipants = convertRows();
 
+  // Keep the manual-entry table lightweight.
   clearParticipants();
+  createParticipantRow();
 
-  rows.forEach(createParticipantRow);
-
-  return rows.length;
+  return importedParticipants.length;
 }
-
 
 export function csvTemplate() {
-  return FIELDS
-    .map(field =>
-      `"${field.label.replaceAll('"', '""')}"`
-    )
-    .join(",") + "\n";
+  return FIELDS.map(field =>
+    `"${field.label.replaceAll('"', '""')}"`
+  ).join(",") + "\n";
 }
 
-
 export function loadSample() {
-  const sample = [
+  importedParticipants = [
     {
       agency: "Agency A",
       id: "S001",
@@ -768,7 +545,6 @@ export function loadSample() {
       bmi: 24.2,
       fat: 29.1,
       smm: 25.6,
-      smmCat: "As supplied",
       sbp: 118,
       dbp: 76,
       bal: 28,
@@ -788,7 +564,7 @@ export function loadSample() {
       perLeadership: 7.4
     },
     {
-      agency: "Agency A",
+      agency: "Agency B",
       id: "S002",
       age: "40–49",
       sex: "Male",
@@ -796,7 +572,6 @@ export function loadSample() {
       bmi: 26.1,
       fat: 24.5,
       smm: 32.1,
-      smmCat: "As supplied",
       sbp: 132,
       dbp: 84,
       bal: 19,
@@ -814,38 +589,9 @@ export function loadSample() {
       perSocial: 6.9,
       perProductivity: 7.2,
       perLeadership: 7.1
-    },
-    {
-      agency: "Agency B",
-      id: "S003",
-      age: "30–39",
-      sex: "Female",
-      designation: "Non-management",
-      bmi: 22.5,
-      fat: 26.8,
-      smm: 27.9,
-      smmCat: "As supplied",
-      sbp: 115,
-      dbp: 70,
-      bal: 34,
-      shoulder: 4,
-      grip: 31,
-      sitStand: 38,
-      stepHR: 115,
-      aerobic: 45,
-      strengthDays: 0,
-      healthyChoices: 2,
-      sedentary: 10,
-      readiness: "Contemplation",
-      perHealth: 7.4,
-      perActive: 7.3,
-      perSocial: 7.2,
-      perProductivity: 7,
-      perLeadership: 7.6
     }
   ];
 
   clearParticipants();
-
-  sample.forEach(createParticipantRow);
+  createParticipantRow();
 }
