@@ -242,25 +242,40 @@ export async function createDocxBlob(reportNodes) {
   return Packer.toBlob(document);
 }
 
+
 export async function exportReportsToDocx(
   reportNodes,
   filename
 ) {
+  if (!window.docx) {
+    throw new Error(
+      "The Word export library did not load. Please refresh the page."
+    );
+  }
+
+  if (!reportNodes || reportNodes.length === 0) {
+    throw new Error("There is no report to export.");
+  }
+
   const blob = await createDocxBlob(reportNodes);
 
   if (!blob || blob.size === 0) {
-    throw new Error("The generated Word document is empty.");
+    throw new Error("The Word document was generated empty.");
   }
 
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
 
   link.href = url;
-  link.download = filename;
+  link.download = filename || "AHE_Report.docx";
+  link.style.display = "none";
 
   document.body.appendChild(link);
   link.click();
   link.remove();
 
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  // Give the browser time to begin downloading.
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 10000);
 }
