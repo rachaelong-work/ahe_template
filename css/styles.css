@@ -250,3 +250,20 @@ footer{border-top:1px solid var(--border);margin-top:28px;padding-top:13px;font-
   color: #9ca3af;
 }
 
+#exportSection {
+  display: block;
+  visibility: visible;
+  height: auto;
+  overflow: visible;
+  margin-top: 24px;
+  padding: 20px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid #dbe3ec;
+}
+
+#exportSection button {
+  display: inline-block;
+  margin: 6px 8px 6px 0;
+}
+
