@@ -724,98 +724,137 @@ function managementLabel(value) {
    ========================================================= */
 
 function convertRows() {
-  return rawRows.map(row => {
-    const output = {};
+  return rawRows
+    .map(row => {
+      const output = {};
 
-    FIELDS.forEach(field => {
-      const value = getValue(
-        row,
-        mapping[field.id]
+      // --------------------------------------------
+      // 1. Map the normal participant fields
+      // --------------------------------------------
+
+      FIELDS.forEach(field => {
+        const value = getValue(
+          row,
+          mapping[field.id]
+        );
+
+        if (
+          value == null ||
+          String(value).trim() === ""
+        ) {
+          output[field.id] = null;
+        } else if (field.id === "designation") {
+          output.designation = managementLabel(value);
+        } else if (field.id === "sedentary") {
+          output.sedentary = parseSedentary(value);
+        } else if (field.type === "number") {
+          output[field.id] = parseNumeric(value);
+        } else {
+          output[field.id] = String(value).trim();
+        }
+      });
+
+      // --------------------------------------------
+      // 2. Agency extraction
+      //
+      // CSV columns:
+      // AG = index 32: Agency type
+      // AH = index 33: Ministry / Organ of State
+      // AI = index 34: Statutory Board
+      // --------------------------------------------
+
+      const agencyType = String(row[32] ?? "")
+        .replace(/\u00a0/g, " ")
+        .trim()
+        .toLowerCase();
+
+      const ministryName = String(row[33] ?? "")
+        .replace(/\u00a0/g, " ")
+        .trim();
+
+      const statutoryName = String(row[34] ?? "")
+        .replace(/\u00a0/g, " ")
+        .trim();
+
+      let agencyName = "";
+
+      if (agencyType.includes("statutory")) {
+        agencyName = statutoryName;
+      } else if (
+        agencyType.includes("ministry") ||
+        agencyType.includes("organ of state")
+      ) {
+        agencyName = ministryName;
+      } else {
+        // Fallback if the agency type is blank
+        agencyName = ministryName || statutoryName;
+      }
+
+      output.agency = agencyName || null;
+
+      // --------------------------------------------
+      // 3. Shoulder mobility average (cm)
+      // --------------------------------------------
+
+      const left = parseNumeric(
+        getValue(row, mapping._shoulderLeft)
+      );
+
+      const right = parseNumeric(
+        getValue(row, mapping._shoulderRight)
+      );
+
+      if (left !== null || right !== null) {
+        output.shoulder =
+          left !== null && right !== null
+            ? (left + right) / 2
+            : (left ?? right);
+      } else {
+        output.shoulder = null;
+      }
+
+      // --------------------------------------------
+      // 4. Derive age group from Birth Year
+      // --------------------------------------------
+
+      const birthYear = parseNumeric(
+        getValue(row, mapping._birthYear)
       );
 
       if (
-        value == null ||
-        String(value).trim() === ""
+        birthYear !== null &&
+        birthYear > 1900 &&
+        birthYear < 2100
       ) {
-        output[field.id] = null;
-      } else if (field.id === "designation") {
-        output.designation = managementLabel(value);
-      } else if (field.id === "sedentary") {
-        output.sedentary = parseSedentary(value);
-      } else if (field.type === "number") {
-        output[field.id] = parseNumeric(value);
-      } else {
-        output[field.id] = String(value).trim();
+        const age =
+          new Date().getFullYear() - birthYear;
+
+        output.age =
+          age < 30 ? "Under 30" :
+          age < 40 ? "30–39" :
+          age < 50 ? "40–49" :
+          age < 60 ? "50–59" :
+          "60+";
       }
-    });
 
-    /*
-     * Use the Agency column first.
-     * Ministry or Statutory Board is only a fallback
-     * for records where Agency is genuinely blank.
-     */
-    if (!output.agency) {
-      output.agency = String(
-        getValue(row, mapping._ministry) ||
-        getValue(row, mapping._statutory) ||
-        ""
-      ).trim() || null;
-    }
+      return output;
+    })
 
-    /*
-     * Shoulder mobility average in centimetres.
-     */
-    const left = parseNumeric(
-      getValue(row, mapping._shoulderLeft)
+    // --------------------------------------------
+    // 5. Remove completely empty participant rows
+    // --------------------------------------------
+
+    .filter(output =>
+      output.id ||
+      output.agency ||
+      output.bmi !== null ||
+      output.sbp !== null ||
+      output.dbp !== null ||
+      output.smm !== null ||
+      output.fat !== null
     );
-
-    const right = parseNumeric(
-      getValue(row, mapping._shoulderRight)
-    );
-
-    if (left !== null || right !== null) {
-      output.shoulder =
-        left !== null && right !== null
-          ? (left + right) / 2
-          : (left ?? right);
-    }
-
-    /*
-     * Derive age group from Birth Year if available.
-     */
-    const birthYear = parseNumeric(
-      getValue(row, mapping._birthYear)
-    );
-
-    if (
-      birthYear !== null &&
-      birthYear > 1900 &&
-      birthYear < 2100
-    ) {
-      const age = Math.max(
-        0,
-        new Date().getFullYear() - birthYear
-      );
-
-      output.age =
-        age < 30 ? "Under 30" :
-        age < 40 ? "30–39" :
-        age < 50 ? "40–49" :
-        age < 60 ? "50–59" :
-        "60+";
-    }
-
-    return output;
-  }).filter(output =>
-    output.id ||
-    output.agency ||
-    output.bmi !== null ||
-    output.sbp !== null ||
-    output.dbp !== null ||
-    output.smm !== null ||
-    output.fat !== null
-  );
 }
+
 
 
 /* =========================================================
