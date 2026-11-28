@@ -1,7 +1,4 @@
-/**
- * App orchestration:
- * CSV import, agency filtering, report generation and export.
- */
+/** App orchestration: import, filtering, report and exports. */
 
 import {
   $,
@@ -19,140 +16,87 @@ import {
   FIELDS
 } from "./participant-data.js";
 
-import {
-  renderReport
-} from "./report-renderer.js";
+import { renderReport } from "./report-renderer.js";
 
 import {
   exportReportsToDocx,
   createDocxBlob
 } from "./docx-export.js";
 
-
 const ALL = "__ALL__";
 
+let reportIsCurrent = false;
 
-/**
- * Get the agency name from an imported participant record.
- *
- * Agency must be mapped from the exact CSV field "Agency".
- * Ministry and Statutory Board must not be used as substitutes.
- */
 function agencyOf(record) {
-  const agency = String(record.agency ?? "").trim();
-
-  return agency || "Unassigned";
+  return String(record.agency || "").trim() || "Unassigned";
 }
 
-
-/**
- * Return unique agency names, sorted alphabetically.
- */
 function agencies(records) {
-  const uniqueAgencies = new Map();
-
-  records.forEach(record => {
-    const name = agencyOf(record)
-      .replace(/\s+/g, " ")
-      .trim();
-
-    const key = name.toLowerCase();
-
-    if (!uniqueAgencies.has(key)) {
-      uniqueAgencies.set(key, name);
-    }
-  });
-
-  return [...uniqueAgencies.values()].sort(
-    (a, b) => a.localeCompare(b)
-  );
+  return [...new Set(records.map(agencyOf))]
+    .sort((a, b) => a.localeCompare(b));
 }
 
-
-/**
- * Refresh the agency dropdown after importing data.
- */
 function refreshAgencyPicker() {
   const records = readParticipants();
   const select = $("agencySelect");
+  const previous = select.value;
 
-  const previousSelection = select.value;
-  const agencyNames = agencies(records);
+  const counts = new Map();
+
+  records.forEach(record => {
+    const name = agencyOf(record);
+    counts.set(name, (counts.get(name) || 0) + 1);
+  });
+
+  const names = [...counts.keys()]
+    .sort((a, b) => a.localeCompare(b));
 
   select.replaceChildren(
     new Option("All agencies (combined)", ALL)
   );
 
-  agencyNames.forEach(name => {
-    const count = records.filter(
-      record => agencyOf(record) === name
-    ).length;
-
+  names.forEach(name => {
     select.add(
-      new Option(`${name} (${count})`, name)
+      new Option(`${name} (${counts.get(name)})`, name)
     );
   });
 
-  select.value = agencyNames.includes(previousSelection)
-    ? previousSelection
+  select.value = names.includes(previous)
+    ? previous
     : ALL;
 
   $("datasetSummary").textContent =
-    `${records.length} imported rows · ` +
-    `${agencyNames.length} agencies detected`;
+    `${records.length} imported rows · ${names.length} agencies detected`;
 
-  return agencyNames;
+  return names;
 }
 
-
-/**
- * Return records for the selected agency.
- */
-function selectedRecords(
-  name = $("agencySelect").value
-) {
+function selectedRecords(name = $("agencySelect").value) {
   const records = readParticipants();
 
-  if (name === ALL) {
-    return records;
-  }
-
-  return records.filter(
-    record => agencyOf(record) === name
-  );
+  return name === ALL
+    ? records
+    : records.filter(record => agencyOf(record) === name);
 }
 
-
-/**
- * Report metadata.
- */
-
 function metadata(name) {
-  const agencyName = name === ALL
-    ? ($("company")?.value?.trim() || "All agencies")
-    : name;
-
   return {
-    // Agency name comes from the agency dropdown.
-    company: agencyName,
+    company: name === ALL
+      ? "All agencies"
+      : name,
 
-    // Standard AHE report information.
     programme: "AHE assessment",
     date: $("date").value,
     author: "",
 
-    // Standard introduction retained in the report.
     about:
       "The Active Health Experience (AHE) assessment " +
       "provides insights into staff health indicators, " +
-      "health behaviours, fitness performance, and " +
+      "health behaviours, fitness performance and " +
       "perceptions of personal and workplace well-being.",
 
-    // Optional notes entered in the simplified settings.
-    context: $("reportNotes").value.trim(),
-
-    // Keep the existing limitations field.
-    limits: $("limits").value.trim(),
+    context: $("reportNotes")?.value.trim() || "",
+    limits: $("limits")?.value.trim() || "",
 
     psd: {
       perHealth: Number($("psdHealth").value),
@@ -164,70 +108,33 @@ function metadata(name) {
   };
 }
 
-
-/**
- * Generate the report for the selected agency.
- */
-function build(
-  name = $("agencySelect").value
-) {
+function build(name = $("agencySelect").value) {
   const records = selectedRecords(name);
 
   if (!records.length) {
     $("overview").textContent =
       "Import a Tableau CSV or enter participant rows first.";
 
+    reportIsCurrent = false;
     return null;
   }
 
-  renderReport(
-    records,
-    metadata(name)
-  );
+  renderReport(records, metadata(name));
+  reportIsCurrent = true;
 
   return $("report").cloneNode(true);
 }
 
-
-/**
- * Refresh agency list and generate the report.
- */
 function generate() {
-  refreshAgencyPicker();
-
   return Boolean(build());
 }
 
-
-/**
- * Generate reports for all agencies.
- */
-function allReports() {
-  const agencyNames = agencies(
-    readParticipants()
-  );
-
-  return agencyNames.map(name => {
-    build(name);
-
-    return $("report").cloneNode(true);
-  });
-}
-
-
-/**
- * Make a safe filename.
- */
 function safeFile(value) {
   return String(value || "Agency")
     .replace(/[^a-z0-9_-]+/gi, "_")
     .replace(/^_|_$/g, "");
 }
 
-
-/**
- * Export report HTML.
- */
 function downloadHTML(nodes, filename) {
   const css = document.querySelector(
     'link[rel="stylesheet"]'
@@ -238,18 +145,14 @@ function downloadHTML(nodes, filename) {
     <html>
       <head>
         <meta charset="utf-8">
-
-        <title>AHE agency reports</title>
-
+        <title>AHE agency report</title>
         <link rel="stylesheet" href="${css}">
-
         <style>
           .report {
             page-break-after: always;
           }
         </style>
       </head>
-
       <body>
         ${nodes.map(node => node.outerHTML).join("")}
       </body>
@@ -263,331 +166,224 @@ function downloadHTML(nodes, filename) {
   );
 }
 
-
-/**
- * Initialise the application.
- */
 function setup() {
-
-  // Create participant table headings.
   $("inputHeaders").innerHTML =
     FIELDS.map(field =>
       `<th>${escapeHTML(field.label)}</th>`
     ).join("") +
     "<th>Remove</th>";
 
+  if (!$("date").value) {
+    $("date").value = new Date()
+      .toISOString()
+      .slice(0, 10);
+  }
 
-  // Default assessment date.
-  $("date").value = new Date()
-    .toISOString()
-    .slice(0, 10);
-
-
-  // Add the initial blank participant row.
   createParticipantRow();
 
+  $("file").addEventListener("change", async event => {
+    const file = event.target.files?.[0];
 
-  /**
-   * CSV file selection.
-   */
-  $("file").addEventListener(
-    "change",
-    async event => {
-      const file = event.target.files?.[0];
+    if (!file) return;
 
-      if (!file) {
-        return;
-      }
+    try {
+      const result = await importCSV(file);
 
-      try {
-        const result = await importCSV(file);
+      $("datasetSummary").textContent =
+        `${result.count} source rows detected. ` +
+        "Review the mapping, then click Apply field mapping / import rows.";
 
-        $("datasetSummary").textContent =
-          `${result.count} source data rows detected. ` +
-          `Review the mapping, then click Apply field mapping / import rows.`;
-
-        $("generateAfterImport").disabled = true;
-
-        console.log(
-          "CSV loaded. Review the field mapping."
-        );
-
-      } catch (error) {
-        alert(
-          `CSV import failed: ${error.message}`
-        );
-      }
-
-      event.target.value = "";
+    } catch (error) {
+      alert(`CSV import failed: ${error.message}`);
     }
-  );
 
+    event.target.value = "";
+  });
 
-  /**
-   * Apply CSV mapping and import participant rows.
-   */
-  $("applyMapping").addEventListener(
-    "click",
-    () => {
-      try {
-        const count = applyCSVMapping();
-
-        const agencyNames = refreshAgencyPicker();
-
-        $("generateAfterImport").disabled =
-          count === 0;
-
-        $("datasetSummary").textContent =
-          `${count} participant rows imported · ` +
-          `${agencyNames.length} agencies detected`;
-
-        if (count > 0) {
-          generate();
-        }
-
-        alert(
-          `${count} rows imported.\n\n` +
-          `${agencyNames.length} agencies detected.`
-        );
-
-      } catch (error) {
-        alert(
-          `Mapping could not be applied: ${error.message}`
-        );
-      }
-    }
-  );
-
-
-  /**
-   * Generate report button beside the import controls.
-   */
-  $("generateAfterImport").addEventListener(
-    "click",
-    () => {
-      refreshAgencyPicker();
-
-      if (generate()) {
-        $("report").scrollIntoView({
-          behavior: "smooth",
-          block: "start"
-        });
-      }
-    }
-  );
-
-
-  /**
-   * Load sample data.
-   */
-  $("sample").addEventListener(
-    "click",
-    () => {
-      loadSample();
+  $("applyMapping").addEventListener("click", () => {
+    try {
+      const count = applyCSVMapping();
 
       refreshAgencyPicker();
-
-      $("generateAfterImport").disabled = false;
-
       generate();
+
+      alert(
+        `${count} participant rows imported.\n` +
+        "Select an agency and generate the report."
+      );
+    } catch (error) {
+      alert(`Mapping failed: ${error.message}`);
     }
-  );
+  });
 
+  $("sample").addEventListener("click", () => {
+    loadSample();
+    refreshAgencyPicker();
+    generate();
+  });
 
-  /**
-   * Download field mapping template.
-   */
-  $("template").addEventListener(
-    "click",
-    () => {
+  $("template").addEventListener("click", () => {
+    downloadFile(
+      "AHE_Tableau_Field_Mapping_Template.csv",
+      csvTemplate(),
+      "text/csv;charset=utf-8"
+    );
+  });
+
+  $("agencySelect").addEventListener("change", generate);
+  $("build").addEventListener("click", generate);
+
+  $("word").addEventListener("click", async () => {
+    const report = build();
+
+    if (!report) return;
+
+    const button = $("word");
+    const originalText = button.textContent;
+
+    button.disabled = true;
+    button.textContent = "Generating Word document...";
+
+    try {
+      const selectedAgency = $("agencySelect").value;
+
+      const filename = selectedAgency === ALL
+        ? "All_Agencies_AHE_Report.docx"
+        : `${safeFile(selectedAgency)}_AHE_Report.docx`;
+
+      await exportReportsToDocx([report], filename);
+
+      button.textContent = "Word report generated";
+    } catch (error) {
+      console.error("DOCX export error:", error);
+
+      alert(
+        "Word export failed.\n\n" +
+        error.message +
+        "\n\nOpen the browser console for details."
+      );
+
+      button.textContent = "Word export failed";
+    } finally {
+      setTimeout(() => {
+        button.disabled = false;
+        button.textContent = originalText;
+      }, 2000);
+    }
+  });
+
+  $("wordAll").addEventListener("click", async () => {
+    const records = readParticipants();
+
+    if (!records.length) {
+      alert("Import or map the CSV first.");
+      return;
+    }
+
+    if (!window.JSZip) {
+      alert("ZIP library did not load. Check your internet connection.");
+      return;
+    }
+
+    const button = $("wordAll");
+    const originalText = button.textContent;
+
+    button.disabled = true;
+    button.textContent = "Preparing agency reports...";
+
+    try {
+      const zip = new JSZip();
+      const names = agencies(records);
+
+      for (let index = 0; index < names.length; index++) {
+        const name = names[index];
+
+        button.textContent =
+          `Generating ${index + 1} of ${names.length}...`;
+
+        const agencyRecords = records.filter(
+          record => agencyOf(record) === name
+        );
+
+        renderReport(agencyRecords, metadata(name));
+
+        const node = $("report").cloneNode(true);
+        const blob = await createDocxBlob([node]);
+
+        zip.file(
+          `${safeFile(name)}_AHE_Report.docx`,
+          blob
+        );
+      }
+
+      button.textContent = "Creating ZIP file...";
+
+      const bundle = await zip.generateAsync({
+        type: "blob"
+      });
+
       downloadFile(
-        "AHE_Tableau_Field_Mapping_Template.csv",
-        csvTemplate(),
-        "text/csv;charset=utf-8"
-      );
-    }
-  );
-
-
-  /**
-   * Agency selection.
-   */
-  $("agencySelect").addEventListener(
-    "change",
-    generate
-  );
-
-
-  /**
-   * Existing Generate / refresh report button.
-   */
-  $("build").addEventListener(
-    "click",
-    generate
-  );
-
-
-  /**
-   * Export selected agency to Word.
-   */
-  $("word").addEventListener(
-    "click",
-    async () => {
-      if (!build()) {
-        return;
-      }
-
-      try {
-        const name =
-          $("agencySelect").value === ALL
-            ? (
-                $("company").value ||
-                "All_Agencies"
-              )
-            : $("agencySelect").value;
-
-        await exportReportsToDocx(
-          [$("report")],
-          `${safeFile(name)}_AHE_Report.docx`
-        );
-
-      } catch (error) {
-        alert(
-          `Word export failed: ${error.message}`
-        );
-      }
-    }
-  );
-
-
-  /**
-   * Export separate Word reports for every agency.
-   */
-  $("wordAll").addEventListener(
-    "click",
-    async () => {
-      if (!readParticipants().length) {
-        alert(
-          "Import or map the CSV first."
-        );
-
-        return;
-      }
-
-      if (!window.JSZip) {
-        alert(
-          "ZIP library did not load. Check your internet connection."
-        );
-
-        return;
-      }
-
-      try {
-        const zip = new JSZip();
-
-        const agencyNames = agencies(
-          readParticipants()
-        );
-
-        for (const name of agencyNames) {
-          const records = selectedRecords(name);
-
-          renderReport(
-            records,
-            metadata(name)
-          );
-
-          const node = $("report").cloneNode(true);
-
-          const blob = await createDocxBlob(
-            [node]
-          );
-
-          zip.file(
-            `${safeFile(name)}_AHE_Report.docx`,
-            blob
-          );
-        }
-
-        const bundle = await zip.generateAsync({
-          type: "blob"
-        });
-
-        downloadFile(
-          "AHE_Separate_Agency_Word_Reports.zip",
-          bundle,
-          "application/zip"
-        );
-
-        generate();
-
-      } catch (error) {
-        alert(
-          `Separate agency Word export failed: ${error.message}`
-        );
-      }
-    }
-  );
-
-
-  /**
-   * Print or save PDF.
-   */
-  $("pdf").addEventListener(
-    "click",
-    () => {
-      if (generate()) {
-        window.print();
-      }
-    }
-  );
-
-
-  /**
-   * Export selected agency HTML.
-   */
-  $("html").addEventListener(
-    "click",
-    () => {
-      const node = build();
-
-      if (node) {
-        downloadHTML(
-          [node],
-          "AHE_Agency_Report.html"
-        );
-      }
-    }
-  );
-
-
-  /**
-   * Export all agencies as HTML.
-   */
-  $("htmlAll").addEventListener(
-    "click",
-    () => {
-      if (!readParticipants().length) {
-        alert(
-          "Import the CSV first."
-        );
-
-        return;
-      }
-
-      downloadHTML(
-        allReports(),
-        "AHE_All_Agency_Reports.html"
+        "AHE_Separate_Agency_Word_Reports.zip",
+        bundle,
+        "application/zip"
       );
 
       generate();
-    }
-  );
+    } catch (error) {
+      console.error("Agency ZIP export error:", error);
 
+      alert(
+        "Separate agency Word export failed.\n\n" +
+        error.message
+      );
+    } finally {
+      button.disabled = false;
+      button.textContent = originalText;
+    }
+  });
+
+  $("pdf").addEventListener("click", () => {
+    if (generate()) {
+      window.print();
+    }
+  });
+
+  $("html").addEventListener("click", () => {
+    const report = build();
+
+    if (report) {
+      downloadHTML([report], "AHE_Agency_Report.html");
+    }
+  });
+
+  $("htmlAll").addEventListener("click", () => {
+    const records = readParticipants();
+
+    if (!records.length) {
+      alert("Import the CSV first.");
+      return;
+    }
+
+    const names = agencies(records);
+    const reports = [];
+
+    names.forEach(name => {
+      const agencyRecords = records.filter(
+        record => agencyOf(record) === name
+      );
+
+      renderReport(agencyRecords, metadata(name));
+      reports.push($("report").cloneNode(true));
+    });
+
+    downloadHTML(
+      reports,
+      "AHE_All_Agency_Reports.html"
+    );
+
+    generate();
+  });
 }
 
-
-// Start the application.
 setup();
-
 refreshAgencyPicker();
