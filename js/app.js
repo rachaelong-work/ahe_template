@@ -126,38 +126,40 @@ function selectedRecords(
 /**
  * Report metadata.
  */
+
 function metadata(name) {
+  const agencyName = name === ALL
+    ? ($("company")?.value?.trim() || "All agencies")
+    : name;
+
   return {
-    company: name === ALL
-      ? ($("company").value.trim() || "All agencies")
-      : name,
+    // Agency name comes from the agency dropdown.
+    company: agencyName,
 
-    programme: $("programme").value.trim(),
-
+    // Standard AHE report information.
+    programme: "AHE assessment",
     date: $("date").value,
+    author: "",
 
-    author: $("author").value.trim(),
+    // Standard introduction retained in the report.
+    about:
+      "The Active Health Experience (AHE) assessment " +
+      "provides insights into staff health indicators, " +
+      "health behaviours, fitness performance, and " +
+      "perceptions of personal and workplace well-being.",
 
-    about: $("about").value.trim(),
+    // Optional notes entered in the simplified settings.
+    context: $("reportNotes").value.trim(),
 
-    context: $("context").value.trim(),
-
+    // Keep the existing limitations field.
     limits: $("limits").value.trim(),
 
     psd: {
       perHealth: Number($("psdHealth").value),
-
       perActive: Number($("psdActive").value),
-
       perSocial: Number($("psdSocial").value),
-
-      perProductivity: Number(
-        $("psdProductivity").value
-      ),
-
-      perLeadership: Number(
-        $("psdLeadership").value
-      )
+      perProductivity: Number($("psdProductivity").value),
+      perLeadership: Number($("psdLeadership").value)
     }
   };
 }
