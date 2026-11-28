@@ -1,58 +1,38 @@
+/** Shared utilities */
 
-/**
- * Shared utilities:
- * - DOM lookup
- * - Number formatting
- * - CSV parsing
- * - File downloads
- * - HTML escaping
- */
+export const $ = id => document.getElementById(id);
 
-export const $ = (id) => document.getElementById(id);
+export const formatNumber = (value, digits = 1) =>
+  value == null || !Number.isFinite(Number(value))
+    ? "Not available"
+    : Number(value).toFixed(digits);
 
-export const formatNumber = (value, digits = 1) => {
-  if (value == null || !Number.isFinite(Number(value))) {
-    return "Not available";
-  }
-
-  return Number(value).toFixed(digits);
-};
-
-/**
- * Parse CSV safely.
- * Supports commas, semicolons and tabs, quoted values,
- * escaped quotes, and line breaks inside quoted cells.
- */
 export function parseCSV(text) {
   text = String(text ?? "").replace(/^\uFEFF/, "");
 
-  const lines = text.split(/\r?\n/).filter(line => line.trim() !== "");
-  const sample = lines.slice(0, 10).join("\n");
+  const firstLine = text.split(/\r?\n/, 1)[0] || "";
 
-  function countDelimiter(delimiter) {
+  const countOutsideQuotes = delimiter => {
     let count = 0;
     let quoted = false;
 
-    for (let i = 0; i < sample.length; i++) {
-      const char = sample[i];
-      const next = sample[i + 1];
-
-      if (char === '"' && quoted && next === '"') {
-        i++;
-      } else if (char === '"') {
-        quoted = !quoted;
-      } else if (char === delimiter && !quoted) {
+    for (let i = 0; i < firstLine.length; i++) {
+      if (firstLine[i] === '"') {
+        if (quoted && firstLine[i + 1] === '"') {
+          i++;
+        } else {
+          quoted = !quoted;
+        }
+      } else if (firstLine[i] === delimiter && !quoted) {
         count++;
       }
     }
 
     return count;
-  }
+  };
 
-  const delimiters = [",", ";", "\t"];
-  delimiters.sort((a, b) => countDelimiter(b) - countDelimiter(a));
-
-  const delimiter = delimiters[0];
+  const delimiter = [",", ";", "\t"]
+    .sort((a, b) => countOutsideQuotes(b) - countOutsideQuotes(a))[0];
 
   const rows = [];
   let row = [];
@@ -72,9 +52,7 @@ export function parseCSV(text) {
       row.push(cell.trim());
       cell = "";
     } else if ((char === "\n" || char === "\r") && !quoted) {
-      if (char === "\r" && next === "\n") {
-        i++;
-      }
+      if (char === "\r" && next === "\n") i++;
 
       row.push(cell.trim());
 
@@ -89,7 +67,7 @@ export function parseCSV(text) {
     }
   }
 
-  if (cell !== "" || row.length > 0) {
+  if (cell !== "" || row.length) {
     row.push(cell.trim());
 
     if (row.some(value => value !== "")) {
@@ -101,21 +79,22 @@ export function parseCSV(text) {
 }
 
 export function downloadFile(filename, content, mimeType) {
-  const blob = new Blob([content], {
-    type: mimeType
-  });
+  const blob = content instanceof Blob
+    ? content
+    : new Blob([content], { type: mimeType });
 
   const url = URL.createObjectURL(blob);
-
   const link = document.createElement("a");
+
   link.href = url;
   link.download = filename;
 
-  document.body.append(link);
+  document.body.appendChild(link);
   link.click();
   link.remove();
 
-  URL.revokeObjectURL(url);
+  // Do not revoke the URL immediately.
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
 export function escapeHTML(value = "") {
