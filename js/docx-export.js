@@ -1,37 +1,9 @@
-/**
- * DOCX Export
- * Converts report HTML into an editable Word document.
- * Charts are converted to high-resolution PNG images.
- */
+/** Word export with SVG charts converted to PNG. */
 
 const D = () => window.docx;
 
-
-/* =========================================================
-   1. CREATE A WORD PARAGRAPH
-========================================================= */
-
-function para(text, style) {
-  const { Paragraph, TextRun } = D();
-
-  return new Paragraph({
-    style,
-    children: [
-      new TextRun({
-        text: String(text ?? "").replace(/\s+/g, " ").trim()
-      })
-    ]
-  });
-}
-
-
-/* =========================================================
-   2. CONVERT SVG CHARTS TO PNG
-========================================================= */
-
 async function svgPng(svg) {
   const xml = new XMLSerializer().serializeToString(svg);
-
   const blob = new Blob([xml], {
     type: "image/svg+xml;charset=utf-8"
   });
@@ -39,55 +11,31 @@ async function svgPng(svg) {
   const url = URL.createObjectURL(blob);
 
   try {
-    const img = new Image();
+    const image = new Image();
 
     await new Promise((resolve, reject) => {
-      img.onload = resolve;
-      img.onerror = reject;
-      img.src = url;
+      image.onload = resolve;
+      image.onerror = reject;
+      image.src = url;
     });
 
     const canvas = document.createElement("canvas");
-
-    const originalWidth = img.naturalWidth || img.width || 800;
-    const originalHeight = img.naturalHeight || img.height || 400;
-
     canvas.width = 1300;
     canvas.height = Math.round(
-      1300 * originalHeight / originalWidth
+      1300 * image.height / image.width
     );
 
-    const ctx = canvas.getContext("2d");
+    const context = canvas.getContext("2d");
 
-    if (!ctx) {
-      throw new Error("Unable to create chart canvas.");
-    }
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
 
-    // White background for Word compatibility
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    ctx.drawImage(
-      img,
-      0,
-      0,
-      canvas.width,
-      canvas.height
-    );
-
-    return canvas
-      .toDataURL("image/png")
-      .split(",")[1];
-
+    return canvas.toDataURL("image/png").split(",")[1];
   } finally {
     URL.revokeObjectURL(url);
   }
 }
-
-
-/* =========================================================
-   3. CONVERT HTML TABLE TO WORD TABLE
-========================================================= */
 
 function tableToDocx(table) {
   const {
@@ -99,55 +47,37 @@ function tableToDocx(table) {
     WidthType
   } = D();
 
-  const rows = Array.from(table.rows).map(
-    (row, rowIndex) => {
-
-      const cellWidth =
-        100 / Math.max(row.cells.length, 1);
-
-      const cells = Array.from(row.cells).map(
-        cell => {
-
-          return new TableCell({
-            children: [
-              new Paragraph({
-                children: [
-                  new TextRun({
-                    text: cell.innerText.trim(),
-                    bold: rowIndex === 0
-                  })
-                ]
-              })
-            ],
-
-            width: {
-              size: cellWidth,
-              type: WidthType.PERCENTAGE
-            }
-          });
-        }
-      );
-
-      return new TableRow({
-        children: cells
-      });
-    }
+  const rows = [...table.rows].map((row, rowIndex) =>
+    new TableRow({
+      children: [...row.cells].map(cell =>
+        new TableCell({
+          children: [
+            new Paragraph({
+              children: [
+                new TextRun({
+                  text: cell.innerText.trim(),
+                  bold: rowIndex === 0
+                })
+              ]
+            })
+          ],
+          width: {
+            size: 100 / row.cells.length,
+            type: WidthType.PERCENTAGE
+          }
+        })
+      )
+    })
   );
 
   return new Table({
     rows,
-
     width: {
       size: 100,
       type: WidthType.PERCENTAGE
     }
   });
 }
-
-
-/* =========================================================
-   4. CONVERT HTML ELEMENTS INTO WORD CONTENT
-========================================================= */
 
 async function nodeToBlocks(node, blocks) {
   const {
@@ -157,135 +87,103 @@ async function nodeToBlocks(node, blocks) {
     ImageRun
   } = D();
 
-  // Ignore text nodes
-  if (node.nodeType !== 1) {
-    return;
-  }
+  if (node.nodeType !== 1) return;
 
   const tag = node.tagName.toLowerCase();
 
+  if (/^h[1-4]$/.test(tag)) {
+    const level = tag === "h1"
+      ? HeadingLevel.HEADING_1
+      : tag === "h2"
+        ? HeadingLevel.HEADING_2
+        : HeadingLevel.HEADING_3;
 
-  /* ---------- HEADINGS ---------- */
-
-  const headingLevels = {
-    h1: HeadingLevel.HEADING_1,
-    h2: HeadingLevel.HEADING_2,
-    h3: HeadingLevel.HEADING_3,
-    h4: HeadingLevel.HEADING_4
-  };
-
-  if (headingLevels[tag]) {
-    blocks.push(
-      new Paragraph({
-        heading: headingLevels[tag],
-
-        children: [
-          new TextRun({
-            text: node.innerText.trim(),
-            bold: true
-          })
-        ]
-      })
-    );
+    blocks.push(new Paragraph({
+      heading: level,
+      children: [
+        new TextRun({
+          text: node.innerText.trim(),
+          bold: true
+        })
+      ]
+    }));
 
     return;
   }
-
-
-  /* ---------- SVG CHARTS ---------- */
 
   if (tag === "svg") {
     try {
       const data = await svgPng(node);
-
       const bytes = Uint8Array.from(
         atob(data),
-        character => character.charCodeAt(0)
+        char => char.charCodeAt(0)
       );
 
-      const viewBox = node.viewBox?.baseVal;
-
-      const aspectRatio =
-        viewBox && viewBox.width > 0
-          ? viewBox.height / viewBox.width
-          : 0.5;
-
-      const imageHeight = Math.min(
+      const viewBox = node.viewBox.baseVal;
+      const width = 520;
+      const height = Math.min(
         280,
-        520 * aspectRatio
+        width * viewBox.height / viewBox.width
       );
 
-      blocks.push(
-        new Paragraph({
-          alignment: "center",
-
-          children: [
-            new ImageRun({
-              data: bytes,
-
-              transformation: {
-                width: 520,
-                height: imageHeight
-              }
-            })
-          ]
-        })
-      );
-
+      blocks.push(new Paragraph({
+        alignment: "center",
+        children: [
+          new ImageRun({
+            data: bytes,
+            transformation: { width, height }
+          })
+        ]
+      }));
     } catch (error) {
-      console.error(
-        "Unable to embed chart in DOCX:",
-        error
-      );
-
-      blocks.push(
-        new Paragraph({
-          children: [
-            new TextRun({
-              text: "[Chart could not be embedded in this Word export]",
-              italics: true
-            })
-          ]
-        })
-      );
+      blocks.push(new Paragraph({
+        children: [
+          new TextRun({
+            text: "[Chart could not be embedded]",
+            italics: true
+          })
+        ]
+      }));
     }
 
     return;
   }
-
-
-  /* ---------- TABLES ---------- */
 
   if (tag === "table") {
     blocks.push(tableToDocx(node));
     return;
   }
 
+  if (["p", "li", "div", "span"].includes(tag)) {
+    const text = node.innerText?.trim();
 
-  /* ---------- REPORT SECTIONS ---------- */
+    if (text && !node.querySelector("svg,table")) {
+      blocks.push(new Paragraph({
+        children: [
+          new TextRun({ text })
+        ]
+      }));
+
+      return;
+    }
+  }
 
   if (
     tag === "section" &&
     node.classList.contains("reportsection")
   ) {
-    const sectionTitle =
-      node.querySelector("h3")?.innerText ||
-      "Report section";
+    blocks.push(new Paragraph({
+      heading: HeadingLevel.HEADING_1,
+      children: [
+        new TextRun({
+          text: node.querySelector("h3")?.innerText ||
+            "Report section",
+          bold: true
+        })
+      ]
+    }));
 
-    blocks.push(
-      new Paragraph({
-        heading: HeadingLevel.HEADING_1,
-
-        children: [
-          new TextRun({
-            text: sectionTitle.trim(),
-            bold: true
-          })
-        ]
-      })
-    );
-
-    for (const child of Array.from(node.children)) {
+    for (const child of [...node.children]) {
       if (child.tagName.toLowerCase() !== "h3") {
         await nodeToBlocks(child, blocks);
       }
@@ -294,57 +192,15 @@ async function nodeToBlocks(node, blocks) {
     return;
   }
 
-
-  /* ---------- PARAGRAPHS AND LIST ITEMS ---------- */
-
-  if (
-    tag === "p" ||
-    tag === "li" ||
-    tag === "div" ||
-    tag === "span"
-  ) {
-    const text = node.innerText?.trim();
-
-    if (
-      text &&
-      !node.querySelector("svg, table")
-    ) {
-      blocks.push(
-        new Paragraph({
-          bullet:
-            tag === "li"
-              ? { level: 0 }
-              : undefined,
-
-          children: [
-            new TextRun({
-              text
-            })
-          ]
-        })
-      );
-
-      return;
-    }
-  }
-
-
-  /* ---------- PROCESS CHILD ELEMENTS ---------- */
-
-  for (const child of Array.from(node.children)) {
+  for (const child of [...node.children]) {
     await nodeToBlocks(child, blocks);
   }
 }
 
-
-/* =========================================================
-   5. CREATE DOCX BLOB
-========================================================= */
-
 export async function createDocxBlob(reportNodes) {
   if (!D()) {
     throw new Error(
-      "Word export library did not load. Check your internet connection and reload."
+      "Word export library did not load. Check your internet connection."
     );
   }
 
@@ -358,53 +214,33 @@ export async function createDocxBlob(reportNodes) {
 
   const blocks = [];
 
-  for (let i = 0; i < reportNodes.length; i++) {
-    const report = reportNodes[i];
+  for (let index = 0; index < reportNodes.length; index++) {
+    const report = reportNodes[index];
 
-    // Start each agency report on a new page
-    if (i > 0) {
-      const agencyName =
-        report.querySelector("#outCompany")?.innerText ||
-        `Agency ${i + 1}`;
-
-      blocks.push(
-        new Paragraph({
-          pageBreakBefore: true,
-          heading: HeadingLevel.HEADING_1,
-
-          children: [
-            new TextRun({
-              text: agencyName.trim(),
-              bold: true
-            })
-          ]
-        })
-      );
+    if (index > 0) {
+      blocks.push(new Paragraph({
+        pageBreakBefore: true,
+        heading: HeadingLevel.HEADING_1,
+        children: [
+          new TextRun({
+            text: report.querySelector("#outCompany")?.innerText ||
+              `Agency ${index + 1}`
+          })
+        ]
+      }));
     }
 
     await nodeToBlocks(report, blocks);
   }
 
-  const doc = new Document({
+  const document = new Document({
     creator: "AHE Corporate Report Generator",
-
-    title:
-      "AHE Corporate Health & Fitness Report",
-
-    sections: [
-      {
-        children: blocks
-      }
-    ]
+    title: "AHE Corporate Health & Fitness Report",
+    sections: [{ children: blocks }]
   });
 
-  return await Packer.toBlob(doc);
+  return Packer.toBlob(document);
 }
-
-
-/* =========================================================
-   6. DOWNLOAD WORD DOCUMENT
-========================================================= */
 
 export async function exportReportsToDocx(
   reportNodes,
@@ -412,21 +248,19 @@ export async function exportReportsToDocx(
 ) {
   const blob = await createDocxBlob(reportNodes);
 
-  const url = URL.createObjectURL(blob);
+  if (!blob || blob.size === 0) {
+    throw new Error("The generated Word document is empty.");
+  }
 
+  const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
 
   link.href = url;
   link.download = filename;
 
   document.body.appendChild(link);
-
   link.click();
   link.remove();
 
-  // Release the temporary download URL
-  setTimeout(() => {
-    URL.revokeObjectURL(url);
-  }, 1500);
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
-
