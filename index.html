@@ -87,6 +87,37 @@
     No CSV loaded.
   </p>
 
+  
+<section id="diagnosticPanel" class="diagnostic-panel">
+  <h3>Import & Report Diagnostics</h3>
+
+  <p class="hint">
+    Use this panel to check CSV import, agency detection
+    and report generation.
+  </p>
+
+  <div class="diagnostic-buttons">
+    <button type="button" id="runDiagnostics" class="light">
+      Run diagnostics
+    </button>
+
+    <button type="button" id="clearDiagnostics" class="light">
+      Clear log
+    </button>
+
+    <button type="button" id="copyDiagnostics" class="light">
+      Copy diagnostic log
+    </button>
+  </div>
+
+  <div id="diagnosticStatus" class="diagnostic-status">
+    Diagnostics not run yet.
+  </div>
+
+  <pre id="diagnosticLog" class="diagnostic-log"></pre>
+</section>
+
+
   <h3>Tableau data import</h3>
 
   <p class="hint">
