@@ -265,6 +265,120 @@ function guessMapping(headers) {
   return result;
 }
 
+// Tableau CSV header aliases
+const TABLEAU_HEADER_ALIASES = {
+  agency: [
+    "Agency",
+    "Ministry / Organ of State",
+    "Statutory Board"
+  ],
+
+  id: [
+    "Response ID",
+    "Participant ID"
+  ],
+
+  age: [
+    "Age group",
+    "Age Group"
+  ],
+
+  sex: [
+    "Sex",
+    "Gender"
+  ],
+
+  designation: [
+    "Do you manage a team in your course of work?",
+    "Designation"
+  ],
+
+  bmi: [
+    "Body Mass Index (kg/m^2)",
+    "Body Mass Index (kg/m²)",
+    "BMI"
+  ],
+
+  fat: [
+    "Percentage Body Fat (%)",
+    "Body Fat (%)"
+  ],
+
+  smm: [
+    "Skeletal Muscle Mass (kg)"
+  ],
+
+  sbp: [
+    "Systolic Blood Pressure (mmHg)"
+  ],
+
+  dbp: [
+    "Diastolic Blood Pressure (mmHg)"
+  ],
+
+  sitStand: [
+    "Sit-to-Stand (reps)"
+  ],
+
+  grip: [
+    "Handgrip Strength (kg)"
+  ],
+
+  shoulder: [
+    "Left Shoulder Mobility (cm)",
+    "Right Shoulder Mobility (cm)"
+  ],
+
+  bal: [
+    "Single Leg Balance (seconds)",
+    "Single Leg Balance (sec)"
+  ],
+
+  stepHR: [
+    "3-Minute Step Test (bpm)"
+  ],
+
+  aerobic: [
+    "During a typical week, how many minutes of moderate- to vigorous-intensity aerobic physical activity do you do?"
+  ],
+
+  strengthDays: [
+    "On average, how many days per week do you engage in muscle-strengthening activities at moderate to vigorous intensity?"
+  ],
+
+  healthyChoices: [
+    "During a typical week, how often do you try to choose healthier meal and beverage options?"
+  ],
+
+  sedentary: [
+    "On a typical day, how much time do you usually spend sitting, lying or reclining during waking hours? (Hours, Minutes)"
+  ],
+
+  readiness: [
+    "How ready are you to make changes in your life to improve and/or maintain your health and well-being?"
+  ],
+
+  perHealth: [
+    "In general, how would you rate your health and well-being?"
+  ],
+
+  perActive: [
+    "How likely are you to choose sport as a way to stay active/get fitter?"
+  ],
+
+  perProductivity: [
+    "On a typical day, how productive do you feel?"
+  ],
+
+  perSocial: [
+    "On a typical day, to what extent do you feel socially connected to your colleagues?"
+  ],
+
+  perLeadership: [
+    "To what extent do you feel supported by your leaders in your personal health and well-being?"
+  ]
+};
+
 export function renderMapping(headers, initial = {}) {
   rawHeaders = headers;
   mapping = {
