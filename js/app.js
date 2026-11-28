@@ -25,6 +25,196 @@ import {
 
 const ALL = "__ALL__";
 
+
+/* =========================================
+   DIAGNOSTIC TOOLS
+   ========================================= */
+
+window.AHE_DIAGNOSTICS = {
+  messages: [],
+  started: false
+};
+
+function diagnostic(message, data = null, type = "info") {
+  const time = new Date().toLocaleTimeString();
+
+  let detail = "";
+
+  if (data !== null && data !== undefined) {
+    try {
+      detail = "\n" + JSON.stringify(data, null, 2);
+    } catch {
+      detail = "\n" + String(data);
+    }
+  }
+
+  const entry = `[${time}] [${type.toUpperCase()}] ${message}${detail}`;
+
+  window.AHE_DIAGNOSTICS.messages.push(entry);
+
+  const log = document.getElementById("diagnosticLog");
+
+  if (log) {
+    log.textContent += entry + "\n\n";
+    log.scrollTop = log.scrollHeight;
+  }
+
+  const status = document.getElementById("diagnosticStatus");
+
+  if (status) {
+    status.textContent = message;
+    status.className = "diagnostic-status " + type;
+  }
+
+  // Also send to the browser console when available.
+  try {
+    if (type === "error") {
+      console.error(entry);
+    } else if (type === "warning") {
+      console.warn(entry);
+    } else {
+      console.info(entry);
+    }
+  } catch {
+    // The visible diagnostic panel still works.
+  }
+}
+
+
+function setupDiagnosticTools() {
+  const runButton = document.getElementById("runDiagnostics");
+  const clearButton = document.getElementById("clearDiagnostics");
+  const copyButton = document.getElementById("copyDiagnostics");
+
+  if (!runButton) {
+    return;
+  }
+
+  runButton.addEventListener("click", runDiagnostics);
+
+  clearButton?.addEventListener("click", () => {
+    window.AHE_DIAGNOSTICS.messages = [];
+
+    const log = document.getElementById("diagnosticLog");
+
+    if (log) {
+      log.textContent = "";
+    }
+
+    diagnostic("Diagnostic log cleared.");
+  });
+
+  copyButton?.addEventListener("click", async () => {
+    const text = window.AHE_DIAGNOSTICS.messages.join("\n\n");
+
+    try {
+      await navigator.clipboard.writeText(text);
+      diagnostic("Diagnostic log copied to clipboard.", null, "success");
+    } catch (error) {
+      diagnostic(
+        "Could not copy automatically. Select and copy the log manually.",
+        error.message,
+        "warning"
+      );
+    }
+  });
+
+  // Capture JavaScript errors and rejected promises.
+  window.addEventListener("error", event => {
+    diagnostic(
+      "JavaScript error detected",
+      {
+        message: event.message,
+        file: event.filename,
+        line: event.lineno,
+        column: event.colno
+      },
+      "error"
+    );
+  });
+
+  window.addEventListener("unhandledrejection", event => {
+    diagnostic(
+      "Unhandled promise rejection",
+      String(event.reason?.stack || event.reason),
+      "error"
+    );
+  });
+
+  diagnostic("Diagnostic tools loaded.", null, "success");
+}
+
+
+function runDiagnostics() {
+  diagnostic("Starting diagnostic checks...");
+
+  // Check the main application.
+  diagnostic("Application setup", {
+    appLoaded: true,
+    participantFunctionsAvailable: {
+      readParticipants: typeof readParticipants === "function",
+      importCSV: typeof importCSV === "function",
+      applyCSVMapping: typeof applyCSVMapping === "function"
+    }
+  });
+
+  // Check report renderer.
+  diagnostic("Report renderer", {
+    renderReportAvailable: typeof renderReport === "function"
+  });
+
+  // Check Word and ZIP libraries.
+  diagnostic("Export libraries", {
+    docxAvailable: Boolean(window.docx),
+    jszipAvailable: Boolean(window.JSZip)
+  });
+
+  // Check imported participant records.
+  const records = readParticipants();
+
+  diagnostic("Participant records", {
+    total: records.length,
+    firstRecord: records[0] || null
+  });
+
+  // Check agency values.
+  const agencyNames = agencies(records);
+
+  diagnostic("Agency detection", {
+    agencyCount: agencyNames.length,
+    agencies: agencyNames,
+    sampleAgencyValues: records
+      .slice(0, 10)
+      .map(record => record.agency)
+  });
+
+  // Check current filter.
+  const selectedAgency = document.getElementById("agencySelect")?.value;
+  const selected = selectedRecords(selectedAgency);
+
+  diagnostic("Agency filter", {
+    selectedAgency,
+    selectedRecordCount: selected.length
+  });
+
+  // Check report content.
+  const report = document.getElementById("report");
+
+  diagnostic("Report container", {
+    exists: Boolean(report),
+    visible: report
+      ? report.getBoundingClientRect().height > 0
+      : false
+  });
+
+  diagnostic(
+    "Diagnostic checks completed.",
+    null,
+    "success"
+  );
+}
+
+
 let reportIsCurrent = false;
 
 function agencyOf(record) {
@@ -108,25 +298,85 @@ function metadata(name) {
   };
 }
 
+
 function build(name = $("agencySelect").value) {
-  const records = selectedRecords(name);
+  diagnostic("Report generation started.", {
+    selectedAgency: name
+  });
 
-  if (!records.length) {
-    $("overview").textContent =
-      "Import a Tableau CSV or enter participant rows first.";
+  try {
+    const records = selectedRecords(name);
 
-    reportIsCurrent = false;
+    diagnostic("Records selected for report.", {
+      count: records.length,
+      agency: name,
+      firstRecord: records[0] || null
+    });
+
+    if (!records.length) {
+      diagnostic(
+        "Report stopped: no records for the selected agency.",
+        {
+          selectedAgency: name,
+          totalRecords: readParticipants().length
+        },
+        "error"
+      );
+
+      return null;
+    }
+
+    diagnostic("Calling renderReport()...");
+
+    renderReport(records, metadata(name));
+
+    diagnostic(
+      "Report renderer completed successfully.",
+      null,
+      "success"
+    );
+
+    return $("report").cloneNode(true);
+
+  } catch (error) {
+    diagnostic(
+      "REPORT GENERATION FAILED",
+      {
+        message: error.message,
+        stack: error.stack
+      },
+      "error"
+    );
+
     return null;
   }
-
-  renderReport(records, metadata(name));
-  reportIsCurrent = true;
-
-  return $("report").cloneNode(true);
 }
 
+
 function generate() {
-  return Boolean(build());
+  diagnostic("Refreshing agency filter.");
+
+  refreshAgencyPicker();
+
+  const result = build();
+
+  if (result) {
+    diagnostic(
+      "Report generated successfully.",
+      null,
+      "success"
+    );
+
+    return true;
+  }
+
+  diagnostic(
+    "Report generation did not complete.",
+    null,
+    "error"
+  );
+
+  return false;
 }
 
 function safeFile(value) {
@@ -167,6 +417,8 @@ function downloadHTML(nodes, filename) {
 }
 
 function setup() {
+  setupDiagnosticTools();
+  
   $("inputHeaders").innerHTML =
     FIELDS.map(field =>
       `<th>${escapeHTML(field.label)}</th>`
