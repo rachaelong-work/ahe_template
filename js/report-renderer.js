@@ -85,74 +85,210 @@ function fig(title,svg,items,note=""){
    DONUT CHART
 ========================================================= */
 
-function donut(title,items,note=""){
-  const data=items.filter(x=>x.count>0);
-  const n=data.reduce((a,x)=>a+x.count,0);
 
-  if(!n){
-    return `<p class="hint">${e(title)}: no valid responses.</p>`;
+function donut(title, items, note = "") {
+  const data = items.filter(x => Number(x.count) > 0);
+  const n = data.reduce((sum, x) => sum + Number(x.count), 0);
+
+  if (!n) {
+    return `
+      <figure class="figure">
+        <figcaption class="figure-title">${e(title)}</figcaption>
+        <p class="hint">No valid responses available.</p>
+      </figure>
+    `;
   }
 
-  let a=-Math.PI/2;
+  const width = 560;
+  const height = 380;
+  const cx = 280;
+  const cy = 190;
+  const outer = 112;
+  const inner = 66;
 
-  const paths=data.map((x,i)=>{
-    const end=a+x.count/n*2*Math.PI;
-    const large=end-a>Math.PI?1:0;
-    const r=100,ri=58,cx=115,cy=115;
+  let angle = -Math.PI / 2;
 
-    const p=`
-      M ${cx+r*Math.cos(a)} ${cy+r*Math.sin(a)}
-      A ${r} ${r} 0 ${large} 1
-      ${cx+r*Math.cos(end)} ${cy+r*Math.sin(end)}
-      L ${cx+ri*Math.cos(end)} ${cy+ri*Math.sin(end)}
-      A ${ri} ${ri} 0 ${large} 0
-      ${cx+ri*Math.cos(a)} ${cy+ri*Math.sin(a)}
+  const slices = data.map((item, index) => {
+    const value = Number(item.count);
+    const proportion = value / n;
+    const end = angle + proportion * Math.PI * 2;
+    const large = end - angle > Math.PI ? 1 : 0;
+
+    const startOuterX = cx + outer * Math.cos(angle);
+    const startOuterY = cy + outer * Math.sin(angle);
+    const endOuterX = cx + outer * Math.cos(end);
+    const endOuterY = cy + outer * Math.sin(end);
+
+    const startInnerX = cx + inner * Math.cos(end);
+    const startInnerY = cy + inner * Math.sin(end);
+    const endInnerX = cx + inner * Math.cos(angle);
+    const endInnerY = cy + inner * Math.sin(angle);
+
+    const path = `
+      M ${startOuterX} ${startOuterY}
+      A ${outer} ${outer} 0 ${large} 1 ${endOuterX} ${endOuterY}
+      L ${startInnerX} ${startInnerY}
+      A ${inner} ${inner} 0 ${large} 0 ${endInnerX} ${endInnerY}
       Z
     `;
 
-    const s=`
-      <path
-        d="${p}"
-        fill="${x.color||color(x.label,i)}"
-        stroke="white"
-        stroke-width="2"
-      />
-    `;
+    const middle = (angle + end) / 2;
+    const labelRadius = outer + 12;
 
-    a=end;
-    return s;
+    const anchorX = cx + labelRadius * Math.cos(middle);
+    const anchorY = cy + labelRadius * Math.sin(middle);
+
+    const percent = proportion * 100;
+
+    const result = {
+      path,
+      color: item.color || color(item.label, index),
+      label: item.label,
+      count: value,
+      percent,
+      anchorX,
+      anchorY,
+      side: Math.cos(middle) >= 0 ? "right" : "left"
+    };
+
+    angle = end;
+    return result;
+  });
+
+  // Keep outside labels separated to reduce overlap.
+  function arrangeLabels(side) {
+    const labels = slices
+      .filter(x => x.side === side)
+      .sort((a, b) => a.anchorY - b.anchorY);
+
+    const minY = 35;
+    const maxY = 345;
+    const gap = 52;
+
+    labels.forEach((label, index) => {
+      label.labelY = Math.max(
+        minY,
+        label.anchorY
+      );
+
+      if (index > 0) {
+        label.labelY = Math.max(
+          label.labelY,
+          labels[index - 1].labelY + gap
+        );
+      }
+    });
+
+    if (labels.length) {
+      const overflow = labels[labels.length - 1].labelY - maxY;
+
+      if (overflow > 0) {
+        labels.forEach(label => {
+          label.labelY -= overflow;
+        });
+      }
+    }
+  }
+
+  arrangeLabels("left");
+  arrangeLabels("right");
+
+  const paths = slices.map(x => `
+    <path
+      d="${x.path}"
+      fill="${x.color}"
+      stroke="#ffffff"
+      stroke-width="3"
+    />
+  `).join("");
+
+  const labels = slices.map(x => {
+    const isRight = x.side === "right";
+    const labelX = isRight ? 430 : 130;
+    const textAnchor = isRight ? "start" : "end";
+    const lineStartX = cx + outer * Math.cos(
+      Math.atan2(x.anchorY - cy, x.anchorX - cx)
+    );
+    const lineStartY = cy + outer * Math.sin(
+      Math.atan2(x.anchorY - cy, x.anchorX - cx)
+    );
+    const lineEndX = isRight ? labelX - 8 : labelX + 8;
+
+    return `
+      <polyline
+        points="${lineStartX},${lineStartY} ${lineEndX},${x.labelY}"
+        fill="none"
+        stroke="${x.color}"
+        stroke-width="1.8"
+      />
+
+      <text
+        x="${labelX}"
+        y="${x.labelY - 12}"
+        text-anchor="${textAnchor}"
+        class="donut-percent"
+      >${fmt(x.percent)}%</text>
+
+      <text
+        x="${labelX}"
+        y="${x.labelY + 8}"
+        text-anchor="${textAnchor}"
+        class="donut-category"
+      >${e(x.label)}</text>
+
+      <text
+        x="${labelX}"
+        y="${x.labelY + 27}"
+        text-anchor="${textAnchor}"
+        class="donut-count"
+      >n = ${x.count.toLocaleString("en-SG")}</text>
+    `;
   }).join("");
 
-  const itemsLegend=data.map(x=>({
-    label:`${x.label}: ${x.count} (${fmt(x.count/n*100)}%)`,
-    color:x.color||color(x.label)
+  const chart = `
+    <div class="chart-center">
+      <svg
+        class="chart-svg donut-svg"
+        viewBox="0 0 ${width} ${height}"
+        role="img"
+        aria-label="${e(title)}"
+      >
+        <g>${paths}</g>
+
+        <text
+          x="${cx}"
+          y="${cy - 3}"
+          text-anchor="middle"
+          class="donut-total"
+        >${n.toLocaleString("en-SG")}</text>
+
+        <text
+          x="${cx}"
+          y="${cy + 21}"
+          text-anchor="middle"
+          class="donut-subtitle"
+        >TOTAL n</text>
+
+        ${labels}
+      </svg>
+    </div>
+  `;
+
+  // The legend identifies the categories and their colours.
+  // Values are displayed separately beside the donut.
+  const legendItems = slices.map(x => ({
+    label: x.label,
+    color: x.color
   }));
 
   return fig(
     title,
-    `
-      <div class="chart-center">
-        <svg class="chart-svg donut-svg" viewBox="0 0 230 230">
-          <g>${paths}</g>
-          <text
-            x="115"
-            y="111"
-            text-anchor="middle"
-            class="donut-total"
-          >${n}</text>
-          <text
-            x="115"
-            y="132"
-            text-anchor="middle"
-            class="donut-subtitle"
-          >valid n</text>
-        </svg>
-      </div>
-    `,
-    itemsLegend,
-    note||`Valid n=${n}; percentages use nonblank classified responses.`
+    chart,
+    legendItems,
+    note || `Valid responses: n=${n.toLocaleString("en-SG")}. Percentages are calculated using valid responses.`
   );
 }
+
 
 
 /* =========================================================
