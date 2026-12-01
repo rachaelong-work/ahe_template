@@ -1504,7 +1504,7 @@ const behaviorTitles = [
 ];
 
 const lifestyleFigures = model.behavior
-  .slice(0, 3)
+  .slice(0, 4)
   .map((item, index) =>
     comparisonBar(behaviorTitles[index], item)
   )
