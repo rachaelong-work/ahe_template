@@ -1246,41 +1246,6 @@ function subgroupHTML(records, category, group, title) {
    DISTRIBUTION TABLES — ASCENDING CATEGORY ORDER
 ========================================================= */
 
-function categorySortValue(label) {
-  const value = String(label ?? "")
-    .trim()
-    .toLowerCase();
-
-  // Categories representing no activity or zero frequency.
-  if (
-    value === "never" ||
-    value === "none" ||
-    value === "no activity"
-  ) {
-    return 0;
-  }
-
-  // Less-than categories come before numerical ranges.
-  if (value.startsWith("<")) {
-    return -1;
-  }
-
-  // Greater-than categories come after numerical ranges.
-  if (value.startsWith(">")) {
-    return Number.MAX_SAFE_INTEGER;
-  }
-
-  // Sort ranges and frequency categories by their first number.
-  const match = value.match(/-?\d+(?:\.\d+)?/);
-
-  if (match) {
-    return Number(match[0]);
-  }
-
-  // Unrecognised labels are placed after numeric categories.
-  return Number.MAX_SAFE_INTEGER - 1;
-}
-
 
 function distributionTable(records, key, title) {
   const s = categorySummary(records, key);
@@ -1292,23 +1257,76 @@ function distributionTable(records, key, title) {
     `;
   }
 
-  // Sort categories in ascending order.
-  const sortedCategories = [...s.categories].sort(
-    (a, b) => {
-      const valueA = categorySortValue(a.label);
-      const valueB = categorySortValue(b.label);
+  // Define the intended ascending order for each lifestyle measure.
+  const categoryOrders = {
+    aerobicCat: [
+      "<30 minutes",
+      "30 to <90 minutes",
+      "90 to <150 minutes",
+      "150 to 300 minutes",
+      ">300 minutes"
+    ],
 
-      if (valueA !== valueB) {
-        return valueA - valueB;
-      }
+    strengthResponse: [
+      "0 days",
+      "1 day",
+      "2 days",
+      "3 days",
+      "4 days",
+      "5 days",
+      "6 days",
+      "7 days"
+    ],
 
-      return String(a.label).localeCompare(
-        String(b.label),
-        undefined,
-        { numeric: true }
-      );
+    healthyResponse: [
+      "Never",
+      "1 - 2 times a week",
+      "3 - 4 times a week",
+      "5 - 6 times a week",
+      "7 times a week"
+    ],
+
+    sedentaryCat: [
+      "Low",
+      "Moderate",
+      "High"
+    ]
+  };
+
+  const normaliseCategory = value =>
+    String(value ?? "")
+      .toLowerCase()
+      .replace(/[–—−]/g, "-")
+      .replace(/\s+/g, " ")
+      .trim();
+
+  const order = categoryOrders[key] || [];
+
+  const sortedCategories = [...s.categories].sort((a, b) => {
+    const indexA = order.findIndex(
+      item => normaliseCategory(item) === normaliseCategory(a.label)
+    );
+
+    const indexB = order.findIndex(
+      item => normaliseCategory(item) === normaliseCategory(b.label)
+    );
+
+    // Both categories have a defined position.
+    if (indexA !== -1 && indexB !== -1) {
+      return indexA - indexB;
     }
-  );
+
+    // Known categories come before unexpected categories.
+    if (indexA !== -1) return -1;
+    if (indexB !== -1) return 1;
+
+    // Keep any unexpected categories in alphabetical order.
+    return String(a.label).localeCompare(
+      String(b.label),
+      undefined,
+      { numeric: true }
+    );
+  });
 
   return `
     <h5>${esc(title)}</h5>
@@ -1323,14 +1341,13 @@ function distributionTable(records, key, title) {
 
       sortedCategories.map(x => [
         esc(x.label),
-        x.count.toLocaleString("en-SG"),
-        s.n.toLocaleString("en-SG"),
+        x.count,
+        s.n,
         `${fmt(x.percent)}%`
       ])
     )}
   `;
 }
-
 
 
 /* =========================================================
