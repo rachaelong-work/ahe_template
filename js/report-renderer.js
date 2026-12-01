@@ -741,7 +741,7 @@ function stackedCategoryBars(records, title) {
         x="${left}"
         y="${y + 80}"
         class="chart-count"
-      >Valid n = ${group.summary.n}</text>
+      >Sample Size = ${group.summary.n}</text>
     `;
   }).join("");
 
@@ -1045,7 +1045,7 @@ function perceptionHTML(model, meta) {
     ${table(
       [
         "Domain",
-        "Valid n",
+        "Sample Size",
         "Company average",
         "PSD average"
       ],
@@ -1067,14 +1067,13 @@ function numericSummaryTable(measures) {
   return table(
     [
       "Fitness / health measure",
-      "Valid n",
+      "Sample Size",
       "Missing",
       "Mean",
       "Median",
       "SD",
       "Minimum",
       "Maximum",
-      "Unit"
     ],
     measures.map(item => [
       esc(item.label),
@@ -1085,7 +1084,6 @@ function numericSummaryTable(measures) {
       fmt(item.sd, 2),
       fmt(item.min, 2),
       fmt(item.max, 2),
-      esc(item.unit)
     ])
   );
 }
@@ -1141,7 +1139,7 @@ function appendix(records, model) {
     <h4>Muscle-strengthening activity</h4>
 
     ${table(
-      ["Response", "Count", "Valid n", "Percentage"],
+      ["Response", "Count", "Sample Size", "Percentage"],
       [
         [
           "Meets: at least 2 days/week",
@@ -1168,7 +1166,7 @@ function appendix(records, model) {
     <h4>Readiness to change</h4>
 
     ${table(
-      ["Stage", "Count", "Valid n", "Percentage"],
+      ["Stage", "Count", "Sample Size", "Percentage"],
       readinessStages.map(stage => {
         const count = model.readiness[stage] || 0;
 
@@ -1296,7 +1294,7 @@ export function renderReport(records, meta = {}) {
         [
           "Indicator",
           "Target",
-          "Valid n",
+          "Sample Size",
           "Missing / unclassifiable",
           "Meets n",
           "Does not meet n",
@@ -1351,7 +1349,7 @@ export function renderReport(records, meta = {}) {
       [
         "Stage of change",
         "Count",
-        "Valid n",
+        "Sample Size",
         "Percentage"
       ],
       readinessStages.map(stage => {
