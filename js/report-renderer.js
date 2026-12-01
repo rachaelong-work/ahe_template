@@ -37,6 +37,10 @@ const fmt = (value, decimals = 1) =>
 const pct = (count, total) =>
   total ? `${fmt(count / total * 100)}%` : "—";
 
+function titleWithN(title, n) {
+  return `${title} (n=${Number(n).toLocaleString("en-SG")})`;
+}
+
 function put(id, html) {
   const el = $(id);
   if (el) el.innerHTML = html;
@@ -245,20 +249,17 @@ function donutChart(records, key, title, colourMap = {}) {
 
     return `
       <path
-        d="
-          M ${startX} ${startY}
-          L ${elbowX} ${startY}
-          L ${elbowX} ${labelY}
-          L ${labelEndX} ${labelY}
-        "
+        d="M ${startX} ${startY}
+           L ${elbowX} ${startY}
+           L ${elbowX} ${labelY}
+           L ${labelEndX} ${labelY}"
         fill="none"
         stroke="${item.color}"
         stroke-width="2.5"
         stroke-linecap="square"
         stroke-linejoin="miter"
       />
-
-      <text
+<text
         x="${tx}"
         y="${labelY - 17}"
         text-anchor="${anchor}"
@@ -308,11 +309,11 @@ function donutChart(records, key, title, colourMap = {}) {
     </svg>
   `;
 
-  return figure(
-    title,
-    svg + legend(items, "donut-legend"),
-    `Valid responses: ${summary.n.toLocaleString("en-SG")}. Percentages use valid responses for this measure.`
-  );
+    return figure(
+      titleWithN(title, summary.n),
+      svg + legend(items, "donut-legend"),
+      "Percentages use valid responses for this measure."
+    );
 }
 
 /* Figure 2: sex and designation donut charts. */
@@ -354,80 +355,47 @@ function demographicDonuts(records) {
 
 function simpleBarChart(title, items, note = "") {
   const valid = items.filter(item => item.count != null);
-
-  const n = valid.reduce(
-    (sum, item) => sum + item.count,
-    0
-  );
+  const n = valid.reduce((sum, item) => sum + item.count, 0);
 
   if (!n) return empty(title);
 
-  const width = 940;
-  const left = 250;
-  const plot = 470;
-  const row = 55;
-
+  const width = 940, left = 250, plot = 470, row = 55;
   const height = 30 + valid.length * row;
 
   const bars = valid.map((item, index) => {
     const y = 12 + index * row;
-
     const percentage = item.count / n * 100;
     const barWidth = percentage / 100 * plot;
 
     return `
-      <text
-        x="${left - 12}"
-        y="${y + 22}"
-        text-anchor="end"
-        class="chart-label"
-      >${esc(item.label)}</text>
+      <text x="${left - 12}" y="${y + 22}"
+        text-anchor="end" class="chart-label">
+        ${esc(item.label)}
+      </text>
 
-      <rect
-        x="${left}"
-        y="${y}"
-        width="${plot}"
-        height="30"
-        rx="5"
-        class="bar-bg"
-      />
+      <rect x="${left}" y="${y}"
+        width="${plot}" height="30" rx="5" class="bar-bg"/>
 
-      <rect
-        x="${left}"
-        y="${y}"
-        width="${barWidth}"
-        height="30"
-        rx="5"
-        fill="${item.color}"
-      />
+      <rect x="${left}" y="${y}"
+        width="${barWidth}" height="30" rx="5"
+        fill="${item.color}"/>
 
-      <text
-        x="${left + plot + 12}"
-        y="${y + 13}"
-        class="chart-value"
-      >${fmt(percentage)}%</text>
+      <text x="${left + plot + 12}" y="${y + 13}"
+        class="chart-value">${fmt(percentage)}%</text>
 
-      <text
-        x="${left + plot + 12}"
-        y="${y + 29}"
-        class="chart-count"
-      >${item.count.toLocaleString("en-SG")} </text>
+      <text x="${left + plot + 12}" y="${y + 29}"
+        class="chart-count">
+        ${item.count.toLocaleString("en-SG")} participants
+      </text>
     `;
   }).join("");
 
   return figure(
-    title,
-    `
-      <svg
-        class="chart-svg"
-        viewBox="0 0 ${width} ${height}"
-      >
-        ${bars}
-      </svg>
-
-      ${legend(valid)}
-    `,
-    note || `Valid responses: ${n}. Labels show percentage and participant count.`
+    titleWithN(title, n),
+    `<svg class="chart-svg" viewBox="0 0 ${width} ${height}">
+      ${bars}
+    </svg>${legend(valid)}`,
+    note
   );
 }
 
@@ -737,11 +705,7 @@ function stackedCategoryBars(records, title) {
         class="stacked-breakdown"
       >${esc(breakdown)}</text>
 
-      <text
-        x="${left}"
-        y="${y + 80}"
-        class="chart-count"
-      >Sample Size = ${group.summary.n}</text>
+
     `;
   }).join("");
 
@@ -755,22 +719,18 @@ function stackedCategoryBars(records, title) {
     </div>
   `).join("");
 
-  return figure(
-    title,
-    `
-      <svg
-        class="chart-svg"
-        viewBox="0 0 ${width} ${height}"
-      >
-        ${content}
-      </svg>
+const sampleSizes = summaries
+  .map(group => `${group.label} n=${group.summary.n.toLocaleString("en-SG")}`)
+  .join("; ");
 
-      <div class="body-legends">
-        ${individualLegends}
-      </div>
-    `,
-    "BMI: under <18.5, normal 18.5–22.9, over >22.9 kg/m². PBF: male 10–20%, female 18–28%. SMM uses the source SMM Indicator."
-  );
+return figure(
+  `${title} (${sampleSizes})`,
+  `<svg class="chart-svg" viewBox="0 0 ${width} ${height}">
+    ${content}
+  </svg>
+  <div class="body-legends">${individualLegends}</div>`,
+  "BMI: under <18.5, normal 18.5–22.9, over >22.9 kg/m². PBF: male 10–20%, female 18–28%. SMM uses the source SMM Indicator."
+);
 }
 
 /* Figures 5a, 5b and 5c: guideline comparisons. */
