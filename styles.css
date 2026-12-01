@@ -1,11 +1,34 @@
+
+/* =========================================================
+   AHE CORPORATE HEALTH & FITNESS REPORT GENERATOR
+   Consolidated stylesheet
+========================================================= */
+
+
+/* =========================================================
+   1. ROOT VARIABLES AND RESET
+========================================================= */
+
 :root {
   --navy: #073b68;
   --blue: #286c9f;
+  --blue-light: #eaf3fb;
   --pale: #eaf4fb;
+
   --ink: #21384b;
   --muted: #64788b;
   --border: #d6e2ec;
+
   --green: #39977c;
+  --yellow: #e6b83f;
+  --orange: #e87525;
+  --red: #d83b36;
+
+  --background: #f3f7fa;
+  --white: #ffffff;
+
+  --radius: 10px;
+  --shadow: 0 5px 20px rgba(20, 60, 91, 0.06);
 }
 
 * {
@@ -18,22 +41,43 @@ html {
 
 body {
   margin: 0;
-  background: #f3f7fa;
+  background: var(--background);
   color: var(--ink);
-  font: 15px/1.58 "Aptos", Arial, sans-serif;
-  overflow-wrap: anywhere;
+  font-family: "Aptos", "Segoe UI", Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.58;
+  overflow-wrap: break-word;
 }
 
+img,
+svg {
+  max-width: 100%;
+}
+
+
+/* =========================================================
+   2. HEADER
+========================================================= */
+
 header {
-  background: linear-gradient(115deg, #062e52, #176fa5);
-  color: #fff;
-  padding: 28px max(20px, calc((100vw - 1280px) / 2));
+  background: linear-gradient(
+    115deg,
+    #062e52,
+    #176fa5
+  );
+
+  color: var(--white);
+
+  padding: 28px max(
+    20px,
+    calc((100vw - 1280px) / 2)
+  );
 }
 
 header h1 {
+  margin: 0;
   font-size: clamp(25px, 3vw, 38px);
   line-height: 1.2;
-  margin: 0;
 }
 
 header p {
@@ -41,61 +85,110 @@ header p {
   color: #d9eaf5;
 }
 
+
+/* =========================================================
+   3. MAIN PAGE LAYOUT
+========================================================= */
+
 main {
+  display: grid;
+
+  grid-template-columns:
+    minmax(290px, 360px)
+    minmax(0, 1fr);
+
+  align-items: start;
+  gap: 22px;
+
+  width: 100%;
   max-width: 1440px;
+
   margin: 24px auto;
   padding: 0 18px;
-  display: grid;
-  grid-template-columns: minmax(290px, 360px) minmax(0, 1fr);
-  gap: 22px;
-  align-items: start;
 }
 
 .editor,
 .report {
   min-width: 0;
-  background: #fff;
+  background: var(--white);
   border: 1px solid var(--border);
   border-radius: 15px;
-  padding: 22px;
-  box-shadow: 0 5px 20px #143c5b0a;
+  box-shadow: var(--shadow);
 }
 
+.editor {
+  padding: 22px;
+}
+
+.report {
+  padding: clamp(18px, 3vw, 42px);
+  overflow: visible;
+}
+
+
+/* =========================================================
+   4. HEADINGS AND TEXT
+========================================================= */
+
 h2 {
+  margin: 0 0 14px;
   color: var(--navy);
   font-size: 21px;
-  margin: 0 0 14px;
+  line-height: 1.35;
 }
 
 h3 {
+  margin: 22px 0 8px;
+  padding-bottom: 6px;
+
   color: var(--navy);
   font-size: 17px;
-  line-height: 1.35;
-  margin: 22px 0 8px;
+  line-height: 1.4;
+
   border-bottom: 1px solid var(--border);
-  padding-bottom: 6px;
 }
 
 h4 {
-  font-size: 15px;
-  line-height: 1.4;
-  color: #176fa5;
   margin: 18px 0 8px;
+  color: #176fa5;
+  font-size: 16px;
+  line-height: 1.4;
 }
 
 h5 {
-  font-size: 13px;
-  line-height: 1.4;
-  color: #38566d;
   margin: 15px 0 7px;
+  color: #38566d;
+  font-size: 14px;
+  line-height: 1.4;
 }
+
+p {
+  overflow-wrap: break-word;
+}
+
+.hint,
+.figure-note {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.figure-note {
+  margin: 8px 0 0;
+}
+
+
+/* =========================================================
+   5. FORM ELEMENTS
+========================================================= */
 
 label {
   display: block;
-  font-weight: 700;
-  font-size: 12px;
-  color: #486075;
   margin: 10px 0 4px;
+
+  color: #486075;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 input,
@@ -103,12 +196,23 @@ select,
 textarea {
   width: 100%;
   min-width: 0;
+
+  padding: 9px;
+
+  color: var(--ink);
+  background: var(--white);
+
   border: 1px solid #c8d7e3;
   border-radius: 7px;
-  padding: 9px;
+
   font: inherit;
-  color: var(--ink);
-  background: #fff;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid rgba(40, 108, 159, 0.2);
+  border-color: var(--blue);
 }
 
 textarea {
@@ -122,54 +226,87 @@ textarea {
   gap: 9px;
 }
 
+
+/* =========================================================
+   6. BUTTONS
+========================================================= */
+
 button {
+  max-width: 100%;
+
+  margin: 7px 5px 0 0;
+  padding: 10px 13px;
+
+  color: var(--white);
+  background: var(--navy);
+
   border: 0;
   border-radius: 8px;
-  background: var(--navy);
-  color: #fff;
-  padding: 10px 13px;
+
+  font: inherit;
   font-weight: 700;
-  cursor: pointer;
-  margin: 7px 5px 0 0;
-  max-width: 100%;
-  white-space: normal;
   line-height: 1.35;
+
+  cursor: pointer;
+  white-space: normal;
+
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+
+button:hover:not(:disabled) {
+  background: #125783;
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 button.light {
-  background: var(--pale);
   color: var(--navy);
+  background: var(--pale);
+}
+
+button.light:hover:not(:disabled) {
+  background: #d9eaf6;
 }
 
 button.good {
   background: var(--green);
 }
 
+button.good:hover:not(:disabled) {
+  background: #2e8068;
+}
+
 button:disabled {
-  opacity: .5;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
-.hint,
-.figure-note {
-  font-size: 12px;
-  color: var(--muted);
-  line-height: 1.5;
-}
+
+/* =========================================================
+   7. EDITOR AND INPUT TABLES
+========================================================= */
 
 .tablebox,
 .table-wrap {
   width: 100%;
   max-width: 100%;
+
   overflow-x: auto;
   overscroll-behavior-x: contain;
+
+  -webkit-overflow-scrolling: touch;
 }
 
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12px;
   margin: 8px 0;
+
+  font-size: 12px;
 }
 
 #inputTable {
@@ -178,29 +315,33 @@ table {
 
 th,
 td {
-  padding: 7px;
+  padding: 8px;
+
   border: 1px solid var(--border);
+
   text-align: left;
-  vertical-align: top;
-  overflow-wrap: anywhere;
+  vertical-align: middle;
+
   word-break: normal;
+  overflow-wrap: break-word;
 }
 
 th {
-  background: var(--pale);
   color: var(--navy);
+  background: var(--pale);
+  font-weight: 700;
 }
 
 td input {
-  padding: 6px;
   min-width: 68px;
+  padding: 6px;
   font-size: 12px;
 }
 
-.report {
-  padding: clamp(18px, 3vw, 42px);
-  overflow: visible;
-}
+
+/* =========================================================
+   8. REPORT COVER AND METADATA
+========================================================= */
 
 .cover {
   padding-bottom: 18px;
@@ -208,138 +349,178 @@ td input {
 }
 
 .eyebrow {
+  color: var(--blue);
+
   font-size: 11px;
+  font-weight: 800;
   letter-spacing: 1.3px;
   text-transform: uppercase;
-  color: var(--blue);
-  font-weight: 800;
 }
 
 .cover h2 {
+  margin: 7px 0;
+
   font-size: clamp(24px, 3vw, 34px);
   line-height: 1.25;
-  margin: 7px 0;
-  overflow-wrap: anywhere;
+
+  overflow-wrap: break-word;
 }
 
 .meta {
-  font-size: 12px;
   color: var(--muted);
-  overflow-wrap: anywhere;
+  font-size: 12px;
+  overflow-wrap: break-word;
 }
 
 .callout {
-  background: #f1f7fb;
-  border-left: 4px solid var(--blue);
-  padding: 14px 17px;
-  border-radius: 5px;
   margin: 15px 0;
+  padding: 14px 17px;
+
+  background: #f1f7fb;
+
+  border-left: 4px solid var(--blue);
+  border-radius: 5px;
 }
+
+
+/* =========================================================
+   9. STATISTICS CARDS
+========================================================= */
 
 .stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+
   gap: 10px;
   margin: 16px 0;
 }
 
 .stat {
-  background: var(--pale);
-  padding: 12px;
-  border-radius: 9px;
   min-width: 0;
+  padding: 12px;
+
+  background: var(--pale);
+  border-radius: 9px;
 }
 
 .stat b {
-  font-size: 22px;
-  color: var(--navy);
   display: block;
+  color: var(--navy);
+  font-size: 22px;
 }
 
 .stat span {
-  font-size: 11px;
   color: var(--muted);
+  font-size: 11px;
 }
 
+
+/* =========================================================
+   10. REPORT SECTIONS
+========================================================= */
+
 .reportsection {
-  margin: 24px 0;
   min-width: 0;
+  margin: 24px 0;
 }
 
 .reportsection p {
   margin: 9px 0;
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
+
+.reportsection > * {
+  min-width: 0;
+}
+
+
+/* =========================================================
+   11. FIGURES AND CHART CONTAINERS
+========================================================= */
 
 .figure {
   width: 100%;
   min-width: 0;
-  border: 1px solid var(--border);
-  padding: 12px;
-  border-radius: 8px;
+
   margin: 13px 0;
-  background: #fff;
+  padding: 14px;
+
+  background: var(--white);
+
+  border: 1px solid var(--border);
+  border-radius: 8px;
+
+  overflow: hidden;
+
   break-inside: avoid;
   page-break-inside: avoid;
-  overflow: hidden;
 }
 
 .figure-title {
   display: block;
-  font-size: 12px;
-  line-height: 1.5;
-  font-weight: 700;
-  color: var(--navy);
-  margin-bottom: 8px;
-  overflow-wrap: anywhere;
-}
 
-.figure-note {
-  margin: 8px 0 0;
+  margin-bottom: 8px;
+
+  color: var(--navy);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.5;
+
+  overflow-wrap: break-word;
 }
 
 .chart-svg {
   display: block;
+
   width: 100%;
-  height: auto;
   max-width: 100%;
+  height: auto;
+
   margin: 8px auto;
+
   overflow: visible;
 }
 
 .chart-svg text {
-  font-family: Arial, sans-serif;
+  font-family: "Aptos", Arial, sans-serif;
 }
 
 .chart-label {
-  font-size: 15px;
   fill: #34495e;
+  font-size: 15px;
 }
 
 .chart-value {
+  fill: #173b59;
   font-size: 16px;
   font-weight: 800;
-  fill: #173b59;
 }
 
 .chart-count {
-  font-family: Aptos, Arial, sans-serif;
+  fill: #64788b;
+  font-family: "Aptos", Arial, sans-serif;
   font-size: 13px;
   font-weight: 600;
-  fill: #64788b;
 }
 
 .bar-bg {
   fill: #edf2f6;
 }
 
+
+/* =========================================================
+   12. CHART LEGENDS
+========================================================= */
+
 .legend {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+
   gap: 9px 18px;
   margin: 12px 0;
+
   font-size: 13px;
 }
 
@@ -351,150 +532,35 @@ td input {
 
 .legend i {
   display: inline-block;
+
   width: 13px;
   height: 13px;
-  border-radius: 3px;
   flex: 0 0 13px;
+
+  border-radius: 3px;
 }
 
-.comparison {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
 
-.comparison > div {
-  min-width: 0;
-}
-
-.comparison span,
-.comparison strong {
-  display: block;
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-
-.stack {
-  height: 14px;
-  background: #edf2f6;
-  border-radius: 10px;
-  overflow: hidden;
-  margin-top: 7px;
-}
-
-.stack i {
-  display: block;
-  height: 100%;
-  border-radius: 10px;
-}
-
-.single-value {
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--navy);
-}
-
-.subgroup-block {
-  margin: 14px 0;
-  break-inside: avoid;
-}
-
-.report-table {
-  min-width: 0;
-  table-layout: auto;
-  font-size: 11.5px;
-}
-
-.report-table th,
-.report-table td {
-  padding: 7px 8px;
-  line-height: 1.4;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.report-table th small {
-  font-weight: 400;
-  color: var(--muted);
-}
-
-.report-table thead {
-  display: table-header-group;
-}
-
-.report-table tr {
-  break-inside: avoid;
-  page-break-inside: avoid;
-}
-
-.findings li,
-.recommendations li {
-  margin: 8px 0;
-  overflow-wrap: anywhere;
-}
-
-.subheading {
-  font-weight: 800;
-  color: var(--navy);
-  margin-top: 15px;
-}
-
-.pill {
-  display: inline-block;
-  background: #e1f2eb;
-  color: #236a55;
-  padding: 4px 9px;
-  border-radius: 20px;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-footer {
-  border-top: 1px solid var(--border);
-  margin-top: 28px;
-  padding-top: 13px;
-  font-size: 11px;
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
-
-.mapping {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
-  padding: 12px;
-  background: #f4f8fb;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  max-height: 420px;
-  overflow: auto;
-}
-
-.mapping-label {
-  margin: 0;
-  font-size: 11px;
-}
-
-.mapping-label select {
-  padding: 6px;
-  font-size: 12px;
-}
-
-/* Donut chart layout */
+/* =========================================================
+   13. DONUT CHARTS
+========================================================= */
 
 .donut-svg {
   display: block;
+
   width: 100%;
   max-width: 760px;
   height: auto;
   min-height: 300px;
+
+  margin: 0 auto;
+
   overflow: visible;
 }
 
 .donut-percent,
-.donut-category,
 .donut-count {
-  font-family: Aptos, Arial, sans-serif;
+  font-family: "Aptos", Arial, sans-serif;
   fill: #34495e;
 }
 
@@ -503,44 +569,49 @@ footer {
   font-weight: 800;
 }
 
-.donut-category {
-  font-size: 17px;
-  font-weight: 700;
-}
-
 .donut-count {
   font-size: 16px;
   font-weight: 600;
 }
 
 .donut-total {
-  font-family: Aptos, Arial, sans-serif;
+  fill: #173b59;
+
+  font-family: "Aptos", Arial, sans-serif;
   font-size: 34px;
   font-weight: 800;
-  fill: #173b59;
 }
 
 .donut-subtitle {
-  font-family: Aptos, Arial, sans-serif;
+  fill: #64788b;
+
+  font-family: "Aptos", Arial, sans-serif;
   font-size: 16px;
   font-weight: 700;
-  fill: #64788b;
 }
 
 .donut-legend {
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
+
   gap: 10px 22px;
   margin: 16px auto 4px;
+
   font-size: 14px;
 }
+
+
+/* =========================================================
+   14. TWO-DONUT LAYOUT
+========================================================= */
 
 .two-donuts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+
   align-items: start;
+  gap: 18px;
 }
 
 .two-donuts .figure {
@@ -558,80 +629,441 @@ footer {
   max-width: 100%;
 }
 
+
+/* =========================================================
+   15. BODY COMPOSITION LEGENDS
+========================================================= */
+
 .body-legends {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+
   gap: 12px;
   margin-top: 10px;
 }
 
 .body-legend {
+  min-width: 0;
+  padding: 9px;
+
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 9px;
-  min-width: 0;
 }
 
 .body-legend strong {
   display: block;
-  color: var(--navy);
   margin-bottom: 4px;
+  color: var(--navy);
 }
 
 .body-legend .legend {
   display: grid;
   gap: 5px;
+
   margin: 4px 0;
   font-size: 12px;
 }
 
 .stacked-breakdown {
-  font-family: Aptos, Arial, sans-serif;
+  fill: #34495e;
+
+  font-family: "Aptos", Arial, sans-serif;
   font-size: 14px;
   font-weight: 650;
-  fill: #34495e;
 }
 
+
+/* =========================================================
+   16. LIFESTYLE CHARTS
+========================================================= */
+
 .lifestyle-bar {
+  width: 100%;
   max-width: 100%;
   height: auto;
 }
 
 #lifestyleCharts .figure {
-  padding: 18px;
   margin-bottom: 18px;
+  padding: 18px;
 }
 
 #lifestyleCharts .chart-value {
+  fill: #173b59;
   font-size: 17px;
   font-weight: 800;
-  fill: #173b59;
 }
 
 #lifestyleCharts .legend {
   justify-content: center;
-  font-size: 13px;
   margin-top: 15px;
+  font-size: 13px;
 }
 
+
+/* =========================================================
+   17. AGE AND SEX CHART LABELS
+========================================================= */
+
 .chart-axis {
-  font: 13px Aptos, Arial, sans-serif;
   fill: #536b7d;
+  font: 13px "Aptos", Arial, sans-serif;
 }
 
 .chart-axis-title {
-  font: 14px Aptos, Arial, sans-serif;
-  font-weight: 700;
   fill: #34495e;
+
+  font: 14px "Aptos", Arial, sans-serif;
+  font-weight: 700;
 }
 
 .column-label {
-  font: 12px Aptos, Arial, sans-serif;
+  fill: #ffffff;
+
+  font: 12px "Aptos", Arial, sans-serif;
   font-weight: 700;
-  fill: #fff;
 }
 
-/* Responsive */
+
+/* =========================================================
+   18. COMPARISON AND STACKED COMPONENTS
+========================================================= */
+
+.comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.comparison > div {
+  min-width: 0;
+}
+
+.comparison span,
+.comparison strong {
+  display: block;
+  font-size: 12px;
+  overflow-wrap: break-word;
+}
+
+.stack {
+  height: 14px;
+  margin-top: 7px;
+
+  background: #edf2f6;
+  border-radius: 10px;
+
+  overflow: hidden;
+}
+
+.stack i {
+  display: block;
+  height: 100%;
+  border-radius: 10px;
+}
+
+.single-value {
+  color: var(--navy);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+
+/* =========================================================
+   19. REPORT TABLES — IMPORTANT LAYOUT FIX
+========================================================= */
+
+/*
+   Wide report tables must scroll horizontally instead of
+   compressing columns until their headers wrap vertically.
+
+   The wrapper handles horizontal scrolling.
+   The table itself retains a readable minimum width.
+*/
+
+.table-wrap,
+.tablebox {
+  width: 100%;
+  max-width: 100%;
+
+  overflow-x: auto;
+  overflow-y: hidden;
+
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.report-table {
+  width: 100%;
+  min-width: 1020px;
+
+  margin: 8px 0;
+
+  border-collapse: collapse;
+  table-layout: auto;
+
+  font-size: 12px;
+}
+
+.report-table th,
+.report-table td {
+  min-width: 105px;
+
+  padding: 10px 12px;
+
+  border: 1px solid var(--border);
+
+  text-align: left;
+  vertical-align: middle;
+
+  line-height: 1.45;
+
+  /*
+     Wrap at spaces, not individual characters.
+  */
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
+}
+
+/* First column usually contains the category or measure name. */
+
+.report-table th:first-child,
+.report-table td:first-child {
+  min-width: 180px;
+}
+
+/* Table header appearance. */
+
+.report-table th {
+  color: var(--navy);
+  background: var(--blue-light);
+  font-weight: 700;
+}
+
+/* Table body appearance. */
+
+.report-table td {
+  color: #354452;
+  background: #ffffff;
+}
+
+/* Keep table rows visually consistent. */
+
+.report-table tbody tr:nth-child(even) td {
+  background: #fbfdff;
+}
+
+/* Optional smaller explanatory text inside headers. */
+
+.report-table th small {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.report-table thead {
+  display: table-header-group;
+}
+
+.report-table tr {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+
+/* =========================================================
+   20. SUBGROUP TABLES
+========================================================= */
+
+.subgroup-block {
+  margin: 14px 0;
+
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+
+/* =========================================================
+   21. FINDINGS AND RECOMMENDATIONS
+========================================================= */
+
+.findings li,
+.recommendations li {
+  margin: 8px 0;
+  overflow-wrap: break-word;
+}
+
+.subheading {
+  margin-top: 15px;
+  color: var(--navy);
+  font-weight: 800;
+}
+
+.pill {
+  display: inline-block;
+
+  padding: 4px 9px;
+
+  color: #236a55;
+  background: #e1f2eb;
+
+  border-radius: 20px;
+
+  font-size: 11px;
+  font-weight: 700;
+}
+
+
+/* =========================================================
+   22. FOOTER
+========================================================= */
+
+footer {
+  margin-top: 28px;
+  padding-top: 13px;
+
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+
+  font-size: 11px;
+  overflow-wrap: break-word;
+}
+
+
+/* =========================================================
+   23. CSV FIELD MAPPING
+========================================================= */
+
+.mapping {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  gap: 7px;
+  padding: 12px;
+
+  background: #f4f8fb;
+
+  border: 1px solid var(--border);
+  border-radius: 9px;
+
+  max-height: 420px;
+  overflow: auto;
+}
+
+.mapping-label {
+  margin: 0;
+  font-size: 11px;
+}
+
+.mapping-label select {
+  padding: 6px;
+  font-size: 12px;
+}
+
+
+/* CSV mapping section */
+
+#columnMapping {
+  width: 100%;
+  max-width: 100%;
+  margin-top: 20px;
+}
+
+#columnMapping h3 {
+  margin-bottom: 8px;
+  color: #173f63;
+}
+
+#columnMapping p {
+  margin-bottom: 14px;
+  color: #64748b;
+  line-height: 1.5;
+}
+
+.mapping-table-wrapper {
+  width: 100%;
+  max-width: 100%;
+
+  overflow-x: auto;
+  overflow-y: hidden;
+
+  -webkit-overflow-scrolling: touch;
+
+  border: 1px solid #d5e0e9;
+  border-radius: 10px;
+}
+
+.mapping-table {
+  width: 100%;
+  min-width: 520px;
+
+  border-collapse: collapse;
+  table-layout: auto;
+}
+
+.mapping-table th,
+.mapping-table td {
+  padding: 12px 16px;
+
+  border: 1px solid #d5e0e9;
+
+  text-align: left;
+  vertical-align: middle;
+
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: break-word;
+
+  line-height: 1.5;
+}
+
+.mapping-table th {
+  color: #173f63;
+  background: #eaf3fb;
+  font-weight: 700;
+}
+
+.mapping-table td:first-child {
+  min-width: 220px;
+  font-weight: 600;
+}
+
+.mapping-table td:last-child {
+  min-width: 260px;
+}
+
+.mapping-table select {
+  width: 100%;
+  min-width: 220px;
+
+  padding: 10px;
+
+  color: #243b53;
+  background: #ffffff;
+
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+
+  font-size: 14px;
+}
+
+
+/* =========================================================
+   24. MISCELLANEOUS REPORT ELEMENTS
+========================================================= */
+
+.figure,
+.reportsection,
+.report-table,
+.mapping-table {
+  min-width: 0;
+}
+
+
+/* =========================================================
+   25. TABLET LAYOUT
+========================================================= */
 
 @media (max-width: 1100px) {
   main {
@@ -647,6 +1079,11 @@ footer {
   }
 }
 
+
+/* =========================================================
+   26. SMALLER DESKTOP AND TABLET
+========================================================= */
+
 @media (max-width: 800px) {
   .two-donuts {
     grid-template-columns: 1fr;
@@ -661,6 +1098,11 @@ footer {
     margin: auto;
   }
 }
+
+
+/* =========================================================
+   27. MOBILE LAYOUT
+========================================================= */
 
 @media (max-width: 650px) {
   main {
@@ -692,18 +1134,33 @@ footer {
   }
 
   .report-table {
-    font-size: 10px;
+    min-width: 1020px;
+    font-size: 11px;
   }
 
   .report-table th,
   .report-table td {
-    padding: 5px;
+    padding: 8px;
+  }
+
+  .mapping-table {
+    min-width: 520px;
+  }
+
+  .mapping-table th,
+  .mapping-table td {
+    padding: 10px;
+    font-size: 13px;
   }
 }
 
-/* Print and Word-friendly browser layout */
+
+/* =========================================================
+   28. PRINT AND PDF LAYOUT
+========================================================= */
 
 @media print {
+
   @page {
     size: A4 portrait;
     margin: 14mm 13mm 15mm;
@@ -711,9 +1168,11 @@ footer {
 
   html,
   body {
-    background: #fff !important;
-    color: #111;
+    background: #ffffff !important;
+    color: #111111;
+
     font-size: 10pt;
+
     overflow: visible !important;
   }
 
@@ -725,22 +1184,29 @@ footer {
 
   main {
     display: block;
+
+    width: 100%;
+    max-width: none;
+
     margin: 0;
     padding: 0;
-    max-width: none;
   }
 
   .report {
-    border: 0;
-    box-shadow: none;
-    border-radius: 0;
-    padding: 0;
-    overflow: visible;
     width: 100%;
+
+    padding: 0;
+
+    border: 0;
+    border-radius: 0;
+
+    box-shadow: none;
+    overflow: visible;
   }
 
   .reportsection {
     margin: 15mm 0 0;
+
     break-before: auto;
     page-break-before: auto;
   }
@@ -756,15 +1222,33 @@ footer {
     page-break-inside: avoid;
   }
 
+  /*
+     Print tables fit the A4 page.
+     Screen scrolling is disabled for printing.
+  */
+
+  .table-wrap,
+  .tablebox {
+    overflow: visible !important;
+  }
+
   .report-table {
     width: 100%;
-    font-size: 8.5pt;
+    min-width: 0;
+
+    table-layout: auto;
+
+    font-size: 8pt;
   }
 
   .report-table th,
   .report-table td {
+    min-width: 0;
+
     padding: 4pt;
-    overflow-wrap: anywhere;
+
+    word-break: normal;
+    overflow-wrap: break-word;
   }
 
   .report-table thead {
@@ -777,6 +1261,7 @@ footer {
   }
 
   .chart-svg {
+    width: 100%;
     max-width: 100%;
     height: auto;
   }
@@ -792,7 +1277,7 @@ footer {
   }
 
   button {
-    display: none;
+    display: none !important;
   }
 
   .two-donuts {
@@ -808,10 +1293,6 @@ footer {
     font-size: 19px;
   }
 
-  .donut-category {
-    font-size: 17px;
-  }
-
   .donut-count {
     font-size: 16px;
   }
@@ -824,106 +1305,5 @@ footer {
   .body-legends {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-}
 
-
-/* CSV field mapping */
-
-#columnMapping {
-    width: 100%;
-    max-width: 100%;
-    margin-top: 20px;
-}
-
-#columnMapping h3 {
-    color: #173f63;
-    margin-bottom: 8px;
-}
-
-#columnMapping p {
-    color: #64748b;
-    margin-bottom: 14px;
-    line-height: 1.5;
-}
-
-.mapping-table-wrapper {
-    width: 100%;
-    max-width: 100%;
-    overflow-x: auto;
-    overflow-y: hidden;
-    -webkit-overflow-scrolling: touch;
-    border: 1px solid #d5e0e9;
-    border-radius: 10px;
-}
-
-.mapping-table {
-    width: 100%;
-    min-width: 520px;
-    border-collapse: collapse;
-    table-layout: auto;
-}
-
-.mapping-table th,
-.mapping-table td {
-    padding: 12px 16px;
-    border: 1px solid #d5e0e9;
-    text-align: left;
-    vertical-align: middle;
-    white-space: normal;
-    word-break: normal;
-    overflow-wrap: break-word;
-    line-height: 1.5;
-}
-
-.mapping-table th {
-    background: #eaf3fb;
-    color: #173f63;
-    font-weight: 700;
-}
-
-.mapping-table td:first-child {
-    min-width: 220px;
-    font-weight: 600;
-}
-
-.mapping-table td:last-child {
-    min-width: 260px;
-}
-
-.mapping-table select {
-    width: 100%;
-    min-width: 220px;
-    padding: 10px;
-    border: 1px solid #cbd5e1;
-    border-radius: 7px;
-    background: white;
-    color: #243b53;
-    font-size: 14px;
-}
-
-@media (max-width: 768px) {
-    .mapping-table {
-        min-width: 520px;
-    }
-
-    .mapping-table th,
-    .mapping-table td {
-        padding: 10px;
-        font-size: 13px;
-    }
-}
-
-.donut-percent {
-    font-size: 19px;
-    font-weight: 800;
-}
-
-.donut-category {
-    font-size: 15px;
-    font-weight: 700;
-}
-
-.donut-count {
-    font-size: 15px;
-    font-weight: 600;
 }
