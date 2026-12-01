@@ -252,17 +252,23 @@ const cx = 500, cy = H / 2, outer = 150, inner = 88;
   `).join("");
 
 
-/* Donut labels without connector lines. */
+
+/* Donut labels positioned close to their corresponding segments.
+   No connector lines. */
 
 const labels = slices.map(item => {
   const right = item.side === "right";
 
-  const tx = right ? 790 : 210;
-  const anchor = right ? "start" : "end";
-  const labelY = item.labelY;
-
   const percentage =
     item.count / summary.n * 100;
+
+  // Position labels closer to the donut.
+  const labelRadius = outer + 65;
+
+  const tx = cx + labelRadius * Math.cos(item.mid);
+  const labelY = cy + labelRadius * Math.sin(item.mid);
+
+  const anchor = right ? "start" : "end";
 
   return `
     <text
