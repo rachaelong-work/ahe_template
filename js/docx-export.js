@@ -1,33 +1,17 @@
 
 /**
  * DOCX export for the AHE Corporate Health & Fitness Report.
- *
- * Features:
- * - A4 portrait layout
- * - Readable Aptos typography
- * - Wrapped table text
- * - Repeating table headers
- * - Visible colour legends
- * - Aspect-safe chart images
- * - Separate page for each agency report
+ * Optimised for readable A4 pages, wrapped tables, repeating headers,
+ * visible figure legends and proportionally scaled chart images.
  */
 
 const D = () => window.docx;
-
-
-/* =========================================================
-   1. PARAGRAPH HELPER
-========================================================= */
 
 function paragraph(text, options = {}) {
   const { Paragraph, TextRun } = D();
 
   return new Paragraph({
-    spacing: {
-      after: 100,
-      line: 280
-    },
-
+    spacing: { after: 100, line: 280 },
     ...options,
 
     children: [
@@ -40,19 +24,11 @@ function paragraph(text, options = {}) {
   });
 }
 
-
-/* =========================================================
-   2. CONVERT SVG CHART TO PNG
-========================================================= */
-
 async function svgToPng(svg) {
   const xml = new XMLSerializer().serializeToString(svg);
-
   const blob = new Blob(
     [xml],
-    {
-      type: "image/svg+xml;charset=utf-8"
-    }
+    { type: "image/svg+xml;charset=utf-8" }
   );
 
   const url = URL.createObjectURL(blob);
@@ -67,7 +43,6 @@ async function svgToPng(svg) {
     });
 
     const viewBox = svg.viewBox?.baseVal;
-
     const width = viewBox?.width || image.width;
     const height = viewBox?.height || image.height;
 
@@ -75,9 +50,7 @@ async function svgToPng(svg) {
       throw new Error("SVG dimensions unavailable");
     }
 
-    // High-resolution rasterisation while preserving aspect ratio.
     const canvas = document.createElement("canvas");
-
     canvas.width = 1800;
     canvas.height = Math.max(
       1,
@@ -85,23 +58,9 @@ async function svgToPng(svg) {
     );
 
     const context = canvas.getContext("2d");
-
     context.fillStyle = "#ffffff";
-
-    context.fillRect(
-      0,
-      0,
-      canvas.width,
-      canvas.height
-    );
-
-    context.drawImage(
-      image,
-      0,
-      0,
-      canvas.width,
-      canvas.height
-    );
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
 
     return {
       data: canvas.toDataURL("image/png").split(",")[1],
@@ -113,11 +72,6 @@ async function svgToPng(svg) {
     URL.revokeObjectURL(url);
   }
 }
-
-
-/* =========================================================
-   3. CONVERT HTML TABLE TO WORD TABLE
-========================================================= */
 
 function wordTable(table) {
   const {
@@ -131,14 +85,13 @@ function wordTable(table) {
   } = D();
 
   const sourceRows = [...table.rows];
-
   const columnCount = Math.max(
     1,
     sourceRows[0]?.cells.length || 1
   );
 
-  const rows = sourceRows.map((row, rowIndex) => {
-    return new TableRow({
+  const rows = sourceRows.map((row, rowIndex) =>
+    new TableRow({
       tableHeader: rowIndex === 0,
       cantSplit: true,
 
@@ -180,9 +133,7 @@ function wordTable(table) {
               children: [
                 new TextRun({
                   text,
-                  bold:
-                    rowIndex === 0 ||
-                    cell.tagName === "TH",
+                  bold: rowIndex === 0 || cell.tagName === "TH",
                   size: 18
                 })
               ]
@@ -190,27 +141,20 @@ function wordTable(table) {
           ]
         });
       })
-    });
-  });
+    })
+  );
 
   return new Table({
     rows,
-
     width: {
       size: 100,
       type: WidthType.PERCENTAGE
     },
-
     columnWidths: Array(columnCount).fill(
       Math.floor(9000 / columnCount)
     )
   });
 }
-
-
-/* =========================================================
-   4. HEADING HELPER
-========================================================= */
 
 function headingParagraph(text, level = 1) {
   const {
@@ -240,93 +184,25 @@ function headingParagraph(text, level = 1) {
         text: String(text || "").trim(),
         bold: true,
         color: level === 1 ? "073B68" : "176FA5",
-        size:
-          level === 1
-            ? 26
-            : level === 2
-              ? 22
-              : 20
+        size: level === 1 ? 26 : level === 2 ? 22 : 20
       })
     ]
   });
 }
 
-
-/* =========================================================
-   5. CONVERT LEGEND COLOUR TO HEX
-========================================================= */
-
-function getLegendColor(item) {
-  const swatch = item.querySelector("i");
-
-  let color = swatch?.style?.backgroundColor || "64788B";
-
-  // Convert rgb(r, g, b) into hexadecimal.
-  if (color.startsWith("rgb")) {
-    const values = color
-      .match(/\d+/g)
-      ?.slice(0, 3)
-      .map(Number);
-
-    if (values?.length === 3) {
-      color = values
-        .map(value =>
-          value.toString(16).padStart(2, "0")
-        )
-        .join("")
-        .toUpperCase();
-    } else {
-      color = "64788B";
-    }
-  } else {
-    color = color.replace("#", "").toUpperCase();
-  }
-
-  if (!/^[0-9A-F]{6}$/.test(color)) {
-    return "64788B";
-  }
-
-  return color;
-}
-
-
-/* =========================================================
-   6. CONVERT HTML CONTENT TO WORD ELEMENTS
-========================================================= */
-
 async function walk(node, blocks) {
-  const {
-    Paragraph,
-    TextRun,
-    ImageRun
-  } = D();
+  const { Paragraph, TextRun, ImageRun } = D();
 
-  if (!node || node.nodeType !== 1) {
-    return;
-  }
+  if (!node || node.nodeType !== 1) return;
 
   const tag = node.tagName.toLowerCase();
 
-
-  /* -------------------------------------------------------
-     HEADINGS
-  ------------------------------------------------------- */
-
   if (/^h[1-5]$/.test(tag)) {
     blocks.push(
-      headingParagraph(
-        node.innerText,
-        Number(tag.slice(1))
-      )
+      headingParagraph(node.innerText, Number(tag.slice(1)))
     );
-
     return;
   }
-
-
-  /* -------------------------------------------------------
-     SVG CHARTS
-  ------------------------------------------------------- */
 
   if (tag === "svg") {
     try {
@@ -334,14 +210,12 @@ async function walk(node, blocks) {
 
       const bytes = Uint8Array.from(
         atob(png.data),
-        character => character.charCodeAt(0)
+        c => c.charCodeAt(0)
       );
 
-      // Approximate usable A4 content width.
       const maxWidth = 6.55 * 96;
       const maxHeight = 7.25 * 96;
 
-      // Scale proportionally without distorting the chart.
       const scale = Math.min(
         maxWidth / png.width,
         maxHeight / png.height
@@ -371,10 +245,7 @@ async function walk(node, blocks) {
       );
 
     } catch (error) {
-      console.warn(
-        "Word chart conversion failed:",
-        error
-      );
+      console.warn("Word chart conversion failed:", error);
 
       blocks.push(
         paragraph(
@@ -386,102 +257,29 @@ async function walk(node, blocks) {
     return;
   }
 
-
-  /* -------------------------------------------------------
-     TABLES
-  ------------------------------------------------------- */
-
   if (tag === "table") {
     blocks.push(wordTable(node));
     return;
   }
 
-
-  /* -------------------------------------------------------
-     FIGURE CAPTIONS
-  ------------------------------------------------------- */
-
   if (tag === "figcaption") {
     const text = node.innerText?.trim();
 
     if (text) {
-      blocks.push(
-        paragraph(text, {
-          keepNext: true
-        })
-      );
+      blocks.push(paragraph(text, { keepNext: true }));
     }
 
     return;
   }
 
-
-  /* -------------------------------------------------------
-     LEGENDS
-
-     Each legend item is exported with:
-     - A coloured square
-     - Its corresponding label
-     - Wrapping text
-  ------------------------------------------------------- */
-
-  if (
-    tag === "div" &&
-    node.classList.contains("legend")
-  ) {
-    const children = [
-      new TextRun({
-        text: "Legend: ",
-        bold: true,
-        size: 18,
-        color: "34495E"
-      })
-    ];
-
-    const items = [
-      ...node.querySelectorAll("span")
-    ];
-
-    items.forEach((item, index) => {
-      const label = item.innerText
-        ?.replace(/\s+/g, " ")
-        .trim();
-
-      if (!label) return;
-
-      const color = getLegendColor(item);
-
-      if (index > 0) {
-        children.push(
-          new TextRun({
-            text: "   |   ",
-            size: 18,
-            color: "8091A0"
-          })
-        );
-      }
-
-      // Coloured square representing the chart category.
-      children.push(
-        new TextRun({
-          text: "■ ",
-          bold: true,
-          size: 18,
-          color
-        })
-      );
-
-      // Legend description.
-      children.push(
-        new TextRun({
-          text: label,
-          size: 18,
-          color: "34495E"
-        })
-      );
-    });
+  if (tag === "div" && node.classList.contains("legend")) {
+    const items = [...node.querySelectorAll("span")]
+      .map(item => item.innerText?.replace(/\s+/g, " ").trim())
+      .filter(Boolean);
 
     if (items.length) {
+      const { Paragraph, TextRun } = D();
+
       blocks.push(
         new Paragraph({
           spacing: {
@@ -490,7 +288,13 @@ async function walk(node, blocks) {
             line: 260
           },
 
-          children
+          children: [
+            new TextRun({
+              text: "Legend: " + items.join("   |   "),
+              size: 18,
+              color: "34495E"
+            })
+          ]
         })
       );
     }
@@ -498,30 +302,14 @@ async function walk(node, blocks) {
     return;
   }
 
-
-  /* -------------------------------------------------------
-     PARAGRAPHS AND LIST ITEMS
-  ------------------------------------------------------- */
-
-  if (
-    tag === "p" ||
-    tag === "li" ||
-    tag === "small"
-  ) {
+  if (tag === "p" || tag === "li" || tag === "small") {
     const text = node.innerText?.trim();
 
     if (text) {
       blocks.push(
         paragraph(
           text,
-
-          tag === "li"
-            ? {
-                bullet: {
-                  level: 0
-                }
-              }
-            : {}
+          tag === "li" ? { bullet: { level: 0 } } : {}
         )
       );
     }
@@ -529,23 +317,14 @@ async function walk(node, blocks) {
     return;
   }
 
-
-  /* -------------------------------------------------------
-     REPORT SECTIONS
-  ------------------------------------------------------- */
-
   if (
     tag === "section" &&
     node.classList.contains("reportsection")
   ) {
-    const title = node.querySelector(
-      ":scope > h3"
-    );
+    const title = node.querySelector(":scope > h3");
 
     if (title) {
-      blocks.push(
-        headingParagraph(title.innerText, 1)
-      );
+      blocks.push(headingParagraph(title.innerText, 1));
     }
 
     for (const child of [...node.children]) {
@@ -557,20 +336,10 @@ async function walk(node, blocks) {
     return;
   }
 
-
-  /* -------------------------------------------------------
-     RECURSIVE CHILDREN
-  ------------------------------------------------------- */
-
   for (const child of [...node.children]) {
     await walk(child, blocks);
   }
 }
-
-
-/* =========================================================
-   7. CREATE DOCX BLOB
-========================================================= */
 
 export async function createDocxBlob(reportNodes) {
   if (!D()) {
@@ -589,32 +358,17 @@ export async function createDocxBlob(reportNodes) {
 
   const content = [];
 
-
-  /* -------------------------------------------------------
-     PROCESS EACH AGENCY REPORT
-  ------------------------------------------------------- */
-
-  for (
-    let index = 0;
-    index < reportNodes.length;
-    index++
-  ) {
+  for (let index = 0; index < reportNodes.length; index++) {
     const report = reportNodes[index];
 
     const agencyName =
       report.querySelector("#outCompany")?.innerText ||
       `Agency ${index + 1}`;
 
-
-    /* -----------------------------------------------------
-       PAGE BREAK BETWEEN AGENCIES
-    ----------------------------------------------------- */
-
     if (index > 0) {
       content.push(
         new Paragraph({
           pageBreakBefore: true,
-
           children: [
             new TextRun({
               text: agencyName,
@@ -625,11 +379,6 @@ export async function createDocxBlob(reportNodes) {
         })
       );
     }
-
-
-    /* -----------------------------------------------------
-       COVER PAGE
-    ----------------------------------------------------- */
 
     const cover = report.querySelector(".cover");
 
@@ -645,10 +394,7 @@ export async function createDocxBlob(reportNodes) {
 
           children: [
             new TextRun({
-              text:
-                agencyName ||
-                "AHE Corporate Health & Fitness Report",
-
+              text: agencyName || "AHE Corporate Health & Fitness Report",
               bold: true,
               color: "073B68",
               size: 32
@@ -667,11 +413,6 @@ export async function createDocxBlob(reportNodes) {
       }
     }
 
-
-    /* -----------------------------------------------------
-       REPORT BODY
-    ----------------------------------------------------- */
-
     for (const child of [...report.children]) {
       if (
         child !== cover &&
@@ -680,11 +421,6 @@ export async function createDocxBlob(reportNodes) {
         await walk(child, content);
       }
     }
-
-
-    /* -----------------------------------------------------
-       FOOTER
-    ----------------------------------------------------- */
 
     const footer = report
       .querySelector("footer")
@@ -696,18 +432,10 @@ export async function createDocxBlob(reportNodes) {
     }
   }
 
-
-  /* =======================================================
-     8. WORD DOCUMENT SETTINGS
-  ======================================================= */
-
   const doc = new Document({
     creator: "AHE Corporate Report Generator",
-
     title: "AHE Corporate Health & Fitness Report",
-
-    description:
-      "Descriptive report generated from imported participant data",
+    description: "Descriptive report generated from imported participant data",
 
     styles: {
       default: {
@@ -716,7 +444,6 @@ export async function createDocxBlob(reportNodes) {
             font: "Aptos",
             size: 20
           },
-
           paragraph: {
             spacing: {
               after: 100,
@@ -733,7 +460,6 @@ export async function createDocxBlob(reportNodes) {
           color: "073B68",
           size: 28
         },
-
         paragraph: {
           spacing: {
             before: 240,
@@ -750,7 +476,6 @@ export async function createDocxBlob(reportNodes) {
           color: "176FA5",
           size: 24
         },
-
         paragraph: {
           spacing: {
             before: 180,
@@ -761,58 +486,40 @@ export async function createDocxBlob(reportNodes) {
       }
     },
 
-    sections: [
-      {
-        properties: {
-          page: {
-            size: {
-              width: 11906,
-              height: 16838
-            },
-
-            margin: {
-              top: 850,
-              right: 850,
-              bottom: 850,
-              left: 850
-            }
+    sections: [{
+      properties: {
+        page: {
+          size: {
+            width: 11906,
+            height: 16838
+          },
+          margin: {
+            top: 850,
+            right: 850,
+            bottom: 850,
+            left: 850
           }
-        },
-
-        children: content
-      }
-    ]
+        }
+      },
+      children: content
+    }]
   });
 
   return Packer.toBlob(doc);
 }
 
-
-/* =========================================================
-   9. DOWNLOAD WORD DOCUMENT
-========================================================= */
-
-export async function exportReportsToDocx(
-  reportNodes,
-  filename
-) {
+export async function exportReportsToDocx(reportNodes, filename) {
   const blob = await createDocxBlob(reportNodes);
-
   const url = URL.createObjectURL(blob);
 
   const link = document.createElement("a");
-
   link.href = url;
   link.download = filename;
   link.style.display = "none";
 
   document.body.append(link);
-
   link.click();
-
   link.remove();
 
-  setTimeout(() => {
-    URL.revokeObjectURL(url);
-  }, 2000);
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
