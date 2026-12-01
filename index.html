@@ -1,334 +1,253 @@
+
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="AHE Corporate Health and Fitness Report Generator">
+  <title>AHE Corporate Health &amp; Fitness Report Generator</title>
 
-  <title>AHE Corporate Report Generator</title>
+  <link rel="stylesheet" href="css/styles.css">
 
-  <link rel="stylesheet" href="styles.css">
-
+  <!-- DOCX export -->
   <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+
+  <!-- ZIP export -->
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 </head>
 
 <body>
-
 <header>
   <h1>AHE Corporate Health &amp; Fitness Report Generator</h1>
-
   <p>
     Import a Tableau CSV extract, map its fields, select an agency
-    and generate the report charts in the AHE 6.0 section structure.
+    and generate corporate health and fitness reports.
   </p>
 </header>
 
 <main>
+  <aside class="editor no-print">
 
-<aside class="editor no-print">
+    <h2>Report settings</h2>
 
- <h2>Report settings</h2>
+    <label for="company">Organisation / agency title</label>
+    <input id="company" placeholder="Organisation name">
 
-<label>Assessment date</label>
-<input id="date" type="date">
-
-<label>Report notes (optional)</label>
-<textarea
-  id="reportNotes"
-  placeholder="Add any relevant context or notes for this agency..."
-></textarea>
-
-  <h3>PSD perception benchmark</h3>
-
-  <p class="hint">
-    Editable benchmark means: health 6.6, sport 7.3, social 7.1,
-    productivity 6.9, leadership 6.8 (1–10 scale).
-    Update if your approved benchmark differs.
-  </p>
-
-  <div class="two">
-
-    <div>
-      <label>Health &amp; well-being</label>
-      <input id="psdHealth" type="number" step=".1" value="6.6">
+    <div class="two">
+      <div>
+        <label for="date">Assessment date</label>
+        <input id="date" type="date">
+      </div>
+      <div>
+        <label for="programme">Assessment / programme</label>
+        <input id="programme" placeholder="AHE assessment">
+      </div>
     </div>
 
-    <div>
-      <label>Sport to stay active</label>
-      <input id="psdActive" type="number" step=".1" value="7.3">
+    <label for="author">Prepared by</label>
+    <input id="author">
+
+    <label for="about">About this assessment</label>
+    <textarea id="about"></textarea>
+
+    <label for="context">Organisation context / comparison notes</label>
+    <textarea id="context"></textarea>
+
+    <h3>PSD perception benchmark — AHE 7</h3>
+
+    <p class="hint">
+      Editable benchmark means on a 1–10 scale.
+      Health 6.6, sport 7.3, social 7.1,
+      productivity 6.9 and leadership 6.8.
+    </p>
+
+    <div class="two">
+      <div>
+        <label for="psdHealth">Health &amp; well-being</label>
+        <input id="psdHealth" type="number" step=".1" value="6.6">
+      </div>
+
+      <div>
+        <label for="psdActive">Sport to stay active</label>
+        <input id="psdActive" type="number" step=".1" value="7.3">
+      </div>
+
+      <div>
+        <label for="psdSocial">Social connectedness</label>
+        <input id="psdSocial" type="number" step=".1" value="7.1">
+      </div>
+
+      <div>
+        <label for="psdProductivity">Productivity</label>
+        <input id="psdProductivity" type="number" step=".1" value="6.9">
+      </div>
+
+      <div>
+        <label for="psdLeadership">Leadership support</label>
+        <input id="psdLeadership" type="number" step=".1" value="6.8">
+      </div>
     </div>
 
-    <div>
-      <label>Social connectedness</label>
-      <input id="psdSocial" type="number" step=".1" value="7.1">
-    </div>
+    <h3>Agency selection</h3>
 
-    <div>
-      <label>Productivity</label>
-      <input id="psdProductivity" type="number" step=".1" value="6.9">
-    </div>
+    <label for="agencySelect">Agency to generate</label>
+    <select id="agencySelect">
+      <option value="__ALL__">All agencies (combined)</option>
+    </select>
 
-    <div>
-      <label>Leadership support</label>
-      <input id="psdLeadership" type="number" step=".1" value="6.8">
-    </div>
+    <p id="datasetSummary" class="hint">No CSV loaded.</p>
 
-  </div>
+    <h3>Tableau data import</h3>
 
-  <h3>Agency selection</h3>
+    <p class="hint">
+      Export the Tableau view as CSV. Review the field mapping
+      before importing the participant records.
+    </p>
 
-  <label>Agency to generate</label>
+    <label for="file">Tableau CSV file</label>
+    <input id="file" type="file" accept=".csv,text/csv">
 
-  <select id="agencySelect">
-    <option value="__ALL__">All agencies (combined)</option>
-  </select>
+    <div id="columnMapping" class="mapping" hidden></div>
 
-  <p id="datasetSummary" class="hint">
-    No CSV loaded.
-  </p>
-
-  
-<section id="diagnosticPanel" class="diagnostic-panel">
-  <h3>Import & Report Diagnostics</h3>
-
-  <p class="hint">
-    Use this panel to check CSV import, agency detection
-    and report generation.
-  </p>
-
-  <div class="diagnostic-buttons">
-    <button type="button" id="runDiagnostics" class="light">
-      Run diagnostics
+    <button class="good" id="applyMapping">
+      Apply field mapping / import rows
     </button>
 
-    <button type="button" id="clearDiagnostics" class="light">
-      Clear log
+    <button class="good" id="generateAfterImport">
+      Generate report for selected agency
     </button>
 
-    <button type="button" id="copyDiagnostics" class="light">
-      Copy diagnostic log
-    </button>
-  </div>
+    <button class="light" id="sample">Load sample data</button>
+    <button class="light" id="template">Download field mapping CSV template</button>
 
-  <div id="diagnosticStatus" class="diagnostic-status">
-    Diagnostics not run yet.
-  </div>
-
-  <pre id="diagnosticLog" class="diagnostic-log"></pre>
-</section>
-
-
-  <h3>Tableau data import</h3>
-
-  <p class="hint">
-    Export the Tableau view as CSV. Use de-identified participant IDs.
-    Review the field mapping before applying it.
-  </p>
+    <div class="tablebox">
+      <table id="inputTable">
+        <thead>
+          <tr id="inputHeaders"></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
 
     <h3>Export</h3>
 
-  <button class="good" id="build">
-    Generate / refresh report
-  </button>
+    <button class="good" id="build">Generate / refresh report</button>
+    <button id="word">Download selected agency Word (.docx)</button>
+    <button class="light" id="wordAll">Download separate agency Word files (ZIP)</button>
+    <button class="light" id="pdf">Print / Save PDF</button>
+    <button class="light" id="html">Export HTML</button>
+    <button class="light" id="htmlAll">Export all agencies HTML</button>
 
-  <button id="word">
-    Download selected agency Word (.docx)
-  </button>
+    <label for="limits">Limitations / notes</label>
+    <textarea id="limits" placeholder="Data quality, protocol and subgroup limitations"></textarea>
 
-  <button class="light" id="wordAll">
-    Download separate agency Word files (ZIP)
-  </button>
+  </aside>
 
-  <button class="light" id="pdf">
-    Print / Save PDF
-  </button>
+  <article class="report" id="report">
 
-  <button class="light" id="html">
-    Export HTML
-  </button>
-
-  <button class="light" id="htmlAll">
-    Export all agencies HTML
-  </button>
-
-
-  <label>Tableau CSV file</label>
-  <input
-    id="file"
-    type="file"
-    accept=".csv,text/csv"
-  >
-
-  <div id="columnMapping" class="mapping" hidden></div>
-
-  <button class="good" id="applyMapping">
-    Apply field mapping / import rows
-  </button>
-
-  <button class="good" id="generateAfterImport">
-    Generate report for selected agency
-  </button>
-
-  <button class="light" id="sample">
-    Load sample data
-  </button>
-
-  <button class="light" id="template">
-    Download field mapping CSV template
-  </button>
-
-  <div class="tablebox">
-    <table id="inputTable">
-      <thead>
-        <tr id="inputHeaders"></tr>
-      </thead>
-      <tbody></tbody>
-    </table>
-  </div>
-
-
-  <label>Limitations / notes</label>
-
-  <textarea
-    id="limits"
-    placeholder="Data quality, protocol, small subgroup limitations"
-  ></textarea>
-
-</aside>
-
-<article class="report" id="report">
-
-  <div class="cover">
-    <div class="eyebrow">
-      AHE 6.0 · Corporate health &amp; fitness
+    <div class="cover">
+      <div class="eyebrow">AHE 6.0 · Corporate health &amp; fitness</div>
+      <h2 id="outCompany">Agency Report</h2>
+      <div class="meta" id="outMeta"></div>
     </div>
 
-    <h2 id="outCompany">Agency Report</h2>
+    <section class="reportsection">
+      <h3>Executive Summary</h3>
+      <h4>Overview</h4>
+      <p id="overview"></p>
 
-    <div class="meta" id="outMeta"></div>
-  </div>
+      <h4>Key Findings</h4>
+      <div id="keyFindings"></div>
 
-  <section class="reportsection">
-    <h3>Executive Summary</h3>
+      <h4>Key Recommendations</h4>
+      <div id="execRecs"></div>
+    </section>
 
-    <h4>Overview</h4>
-    <p id="overview"></p>
+    <section class="reportsection">
+      <h3>About this Report</h3>
+      <p id="aboutOut"></p>
+    </section>
 
-    <h4>Key Findings</h4>
-    <div id="keyFindings"></div>
+    <section class="reportsection">
+      <h3>Staff Demographics</h3>
+      <p id="demoNarrative"></p>
+      <div id="demoBars"></div>
+    </section>
 
-    <h4>Key Recommendations</h4>
-    <div id="execRecs"></div>
-  </section>
+    <section class="reportsection">
+      <h3>Key Findings</h3>
 
-  <section class="reportsection">
-    <h3>About this Report</h3>
-    <p id="aboutOut"></p>
-  </section>
+      <h4>1. Health Indicators</h4>
+      <h5>Blood Pressure</h5>
+      <div id="bpCharts"></div>
 
-  <section class="reportsection">
-    <h3>Staff Demographics</h3>
-    <p id="demoNarrative"></p>
-    <div id="demoBars"></div>
-  </section>
+      <h5>Body Composition</h5>
+      <div id="bodyCharts"></div>
+      <div id="healthTables"></div>
 
-  <section class="reportsection">
+      <h4>2. Lifestyle Behaviours</h4>
+      <p>
+        Lifestyle indicators are calculated using the original
+        Tableau survey response categories.
+      </p>
+      <div id="lifestyleCharts"></div>
+      <div id="lifestyleTable"></div>
+      <div id="lifestyleAppendix"></div>
 
-    <h3>Key Findings</h3>
+      <h4>3. Fitness Indicators</h4>
+      <p>
+        Fitness indicators include balance, shoulder mobility,
+        hand grip, sit-to-stand and 3-minute step recovery heart rate,
+        where the corresponding fields are available.
+      </p>
+      <div id="fitnessCharts"></div>
+      <div id="fitnessTables"></div>
 
-    <h4>1. Health Indicators</h4>
+      <h4>4. Readiness to Change</h4>
+      <div id="readinessCharts"></div>
+      <div id="readinessTable"></div>
 
-    <h5>Blood Pressure</h5>
-    <div id="bpCharts"></div>
+      <h4>5. Perception of Personal and Workplace Health and Well-being</h4>
+      <div id="perceptionCharts"></div>
+      <div id="perceptionTable"></div>
+    </section>
 
-    <h5>Body Composition</h5>
-    <div id="bodyCharts"></div>
+    <section class="reportsection">
+      <h3>Recommendations</h3>
+      <div id="recommendations"></div>
+    </section>
 
-    <div id="healthTables"></div>
+    <section class="reportsection">
+      <h3>Sport Singapore / Corporate Wellness Programme Opportunities</h3>
+      <div id="programmeIdeas"></div>
+    </section>
 
-    <h4>2. Lifestyle Behaviours</h4>
+    <section class="reportsection">
+      <h3>Appendices</h3>
 
-    <p>
-      Indicators reflect the source report definitions where the
-      corresponding Tableau fields are available.
-    </p>
+      <h4>Appendix A. Demographic subgroup breakdowns</h4>
+      <div id="appendixTables"></div>
 
-    <div id="lifestyleCharts"></div>
-    <div id="lifestyleTable"></div>
-    <div id="lifestyleAppendix"></div>
+      <h4>Appendix B. Detailed lifestyle breakdowns</h4>
+      <div id="appendixLifestyle"></div>
 
-    <h4>3. Fitness Indicators</h4>
+      <h4>Appendix C. Fitness and reference data</h4>
+      <div id="appendixFitness"></div>
 
-    <p>
-      Fitness indicators include balance, shoulder mobility,
-      hand grip, sit-to-stand and 3-minute step recovery
-      heart rate when present in the extract.
-    </p>
+      <h4>Appendix D. Data limitations</h4>
+      <p id="limitations"></p>
+    </section>
 
-    <div id="fitnessCharts"></div>
-    <div id="fitnessTables"></div>
+    <footer>
+      Confidential group-level wellness report.
+      Descriptive reporting only; not a diagnosis.
+      Apply approved norms and protect participant privacy,
+      including small-cell suppression.
+    </footer>
 
-    <h4>4. Readiness to Change</h4>
-
-    <div id="readinessCharts"></div>
-    <div id="readinessTable"></div>
-
-    <h4>
-      5. Perception of Personal and Workplace Health and Well-being
-    </h4>
-
-    <div id="perceptionCharts"></div>
-    <div id="perceptionTable"></div>
-
-  </section>
-
-  <section class="reportsection">
-    <h3>Recommendations</h3>
-    <div id="recommendations"></div>
-  </section>
-
-  <section class="reportsection">
-    <h3>
-      Sport Singapore / Corporate Wellness Programme Opportunities
-    </h3>
-
-    <div id="programmeIdeas"></div>
-  </section>
-
-  <section class="reportsection">
-
-    <h3>Appendices</h3>
-
-    <h4>Appendix A. Demographic subgroup breakdowns</h4>
-    <div id="appendixTables"></div>
-
-    <h4>Appendix B. Detailed lifestyle breakdowns</h4>
-    <div id="appendixLifestyle"></div>
-
-    <h4>Appendix C. Fitness and reference data</h4>
-
-    <p>
-      Attach or include approved protocol-specific norms where applicable.
-      No cut-offs are invented by this generator.
-    </p>
-
-    <h4>Appendix D. Data limitations</h4>
-    <p id="limitations"></p>
-
-  </section>
-
-  <footer>
-    Confidential group-level wellness report.
-    Descriptive reporting only; not a diagnosis.
-    Apply approved norms and protect participant privacy,
-    including small-cell suppression.
-  </footer>
-
-</article>
-
+  </article>
 </main>
 
 <script type="module" src="js/app.js"></script>
-
 </body>
 </html>
