@@ -1,9 +1,8 @@
 
-/**
- * DOCX export for the AHE Corporate Health & Fitness Report.
- * Optimised for readable A4 pages, wrapped tables, repeating headers,
- * visible figure legends and proportionally scaled chart images.
- */
+/* =========================================================
+   AHE REPORT GENERATOR — WORD EXPORT
+   A4 layout, wrapped tables, repeated headers and charts.
+========================================================= */
 
 const D = () => window.docx;
 
@@ -11,14 +10,14 @@ function paragraph(text, options = {}) {
   const { Paragraph, TextRun } = D();
 
   return new Paragraph({
-    spacing: { after: 100, line: 280 },
+    spacing: {
+      after: 100,
+      line: 300
+    },
     ...options,
-
     children: [
       new TextRun({
-        text: String(text ?? "").replace(/\u00a0/g, " "),
-        breakLine: false,
-        size: 20
+        text: String(text ?? "").replace(/\u00a0/g, " ")
       })
     ]
   });
@@ -26,10 +25,9 @@ function paragraph(text, options = {}) {
 
 async function svgToPng(svg) {
   const xml = new XMLSerializer().serializeToString(svg);
-  const blob = new Blob(
-    [xml],
-    { type: "image/svg+xml;charset=utf-8" }
-  );
+  const blob = new Blob([xml], {
+    type: "image/svg+xml;charset=utf-8"
+  });
 
   const url = URL.createObjectURL(blob);
 
@@ -52,28 +50,32 @@ async function svgToPng(svg) {
 
     const canvas = document.createElement("canvas");
     canvas.width = 2200;
-    canvas.height = Math.max(
-      1,
-      Math.round(1800 * height / width)
-    );
+    canvas.height = Math.round(2200 * height / width);
 
     const context = canvas.getContext("2d");
+
     context.fillStyle = "#ffffff";
     context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+    context.drawImage(
+      image,
+      0,
+      0,
+      canvas.width,
+      canvas.height
+    );
 
     return {
       data: canvas.toDataURL("image/png").split(",")[1],
       width,
       height
     };
-
   } finally {
     URL.revokeObjectURL(url);
   }
 }
 
-function wordTable(table) {
+function wordTable(tableElement) {
   const {
     Table,
     TableRow,
@@ -84,65 +86,60 @@ function wordTable(table) {
     ShadingType
   } = D();
 
-  const sourceRows = [...table.rows];
+  const sourceRows = [...tableElement.rows];
   const columnCount = Math.max(
     1,
     sourceRows[0]?.cells.length || 1
   );
 
-  const rows = sourceRows.map((row, rowIndex) =>
-    new TableRow({
+  const rows = sourceRows.map((row, rowIndex) => {
+    const cells = [...row.cells].map(cell => {
+      const content = (cell.innerText || "")
+        .replace(/\s*\n\s*/g, " · ")
+        .trim();
+
+      return new TableCell({
+        verticalAlign: "center",
+        margins: {
+          top: 75,
+          bottom: 75,
+          left: 90,
+          right: 90
+        },
+        shading: rowIndex === 0
+          ? {
+              fill: "EAF4FB",
+              type: ShadingType.CLEAR
+            }
+          : undefined,
+        children: [
+          new Paragraph({
+            spacing: {
+              after: 30,
+              line: 260
+            },
+            children: [
+              new TextRun({
+                text: content,
+                bold: rowIndex === 0 || cell.tagName === "TH",
+                size: 18
+              })
+            ]
+          })
+        ],
+        width: {
+          size: 100 / columnCount,
+          type: WidthType.PERCENTAGE
+        }
+      });
+    });
+
+    return new TableRow({
       tableHeader: rowIndex === 0,
       cantSplit: true,
-
-      children: [...row.cells].map(cell => {
-        const text = (cell.innerText || "")
-          .replace(/\s*\n\s*/g, " · ")
-          .replace(/\s+/g, " ")
-          .trim();
-
-        return new TableCell({
-          verticalAlign: "center",
-
-          margins: {
-            top: 70,
-            bottom: 70,
-            left: 85,
-            right: 85
-          },
-
-          shading: rowIndex === 0
-            ? {
-                fill: "EAF4FB",
-                type: ShadingType.CLEAR
-              }
-            : undefined,
-
-          width: {
-            size: Math.floor(100 / columnCount),
-            type: WidthType.PERCENTAGE
-          },
-
-          children: [
-            new Paragraph({
-              spacing: {
-                after: 20,
-                line: 240
-              },
-
-              children: [
-                new TextRun({
-                  text,
-                  bold: rowIndex === 0 || cell.tagName === "TH",
-                  size: 18
-                })
-              ]
-            })
-          ]
-        });
-      })
-    })
-  );
+      children: cells
+    });
+  });
 
   return new Table({
     rows,
@@ -156,100 +153,84 @@ function wordTable(table) {
   });
 }
 
-function headingParagraph(text, level = 1) {
+async function walk(node, blocks) {
   const {
     Paragraph,
     TextRun,
-    HeadingLevel
+    HeadingLevel,
+    ImageRun
   } = D();
 
-  const heading =
-    level <= 1
-      ? HeadingLevel.HEADING_1
-      : level === 2
-        ? HeadingLevel.HEADING_2
-        : HeadingLevel.HEADING_3;
-
-  return new Paragraph({
-    heading,
-    keepNext: true,
-
-    spacing: {
-      before: level === 1 ? 220 : 150,
-      after: 80
-    },
-
-    children: [
-      new TextRun({
-        text: String(text || "").trim(),
-        bold: true,
-        color: level === 1 ? "073B68" : "176FA5",
-        size: level === 1 ? 26 : level === 2 ? 22 : 20
-      })
-    ]
-  });
-}
-
-async function walk(node, blocks) {
-  const { Paragraph, TextRun, ImageRun } = D();
-
-  if (!node || node.nodeType !== 1) return;
+  if (node.nodeType !== 1) return;
 
   const tag = node.tagName.toLowerCase();
 
   if (/^h[1-5]$/.test(tag)) {
+    const level = tag === "h1"
+      ? HeadingLevel.HEADING_1
+      : tag === "h2"
+        ? HeadingLevel.HEADING_2
+        : tag === "h3"
+          ? HeadingLevel.HEADING_3
+          : HeadingLevel.HEADING_4;
+
     blocks.push(
-      headingParagraph(node.innerText, Number(tag.slice(1)))
+      new Paragraph({
+        heading: level,
+        keepNext: true,
+        spacing: {
+          before: 180,
+          after: 90
+        },
+        children: [
+          new TextRun({
+            text: (node.innerText || "").trim(),
+            bold: true,
+            color: "073B68",
+            size: tag === "h1" ? 30 : tag === "h2" ? 26 : 22
+          })
+        ]
+      })
     );
+
     return;
   }
 
   if (tag === "svg") {
     try {
       const png = await svgToPng(node);
-
       const bytes = Uint8Array.from(
         atob(png.data),
-        c => c.charCodeAt(0)
+        char => char.charCodeAt(0)
       );
 
-      const maxWidth = 6.55 * 96;
-      const maxHeight = 7.25 * 96;
-
       const scale = Math.min(
-        maxWidth / png.width,
-        maxHeight / png.height
+        (6.35 * 96) / png.width,
+        (5.9 * 96) / png.height
       );
 
       blocks.push(
         new Paragraph({
           alignment: "center",
-          keepNext: false,
-
           spacing: {
-            before: 70,
-            after: 70
+            before: 90,
+            after: 90
           },
-
           children: [
             new ImageRun({
               data: bytes,
-
               transformation: {
-                width: Math.max(1, png.width * scale),
-                height: Math.max(1, png.height * scale)
+                width: png.width * scale,
+                height: png.height * scale
               }
             })
           ]
         })
       );
-
     } catch (error) {
-      console.warn("Word chart conversion failed:", error);
-
       blocks.push(
         paragraph(
-          "Chart image could not be rendered in Word. Refer to the figure's accompanying data table."
+          "Chart image could not be rendered in Word. Refer to the accompanying data table."
         )
       );
     }
@@ -259,46 +240,6 @@ async function walk(node, blocks) {
 
   if (tag === "table") {
     blocks.push(wordTable(node));
-    return;
-  }
-
-  if (tag === "figcaption") {
-    const text = node.innerText?.trim();
-
-    if (text) {
-      blocks.push(paragraph(text, { keepNext: true }));
-    }
-
-    return;
-  }
-
-  if (tag === "div" && node.classList.contains("legend")) {
-    const items = [...node.querySelectorAll("span")]
-      .map(item => item.innerText?.replace(/\s+/g, " ").trim())
-      .filter(Boolean);
-
-    if (items.length) {
-      const { Paragraph, TextRun } = D();
-
-      blocks.push(
-        new Paragraph({
-          spacing: {
-            before: 40,
-            after: 90,
-            line: 260
-          },
-
-          children: [
-            new TextRun({
-              text: "Legend: " + items.join("   |   "),
-              size: 18,
-              color: "34495E"
-            })
-          ]
-        })
-      );
-    }
-
     return;
   }
 
@@ -321,18 +262,42 @@ async function walk(node, blocks) {
     tag === "section" &&
     node.classList.contains("reportsection")
   ) {
-    const title = node.querySelector(":scope > h3");
+    const heading = node.querySelector(":scope > h3");
 
-    if (title) {
-      blocks.push(headingParagraph(title.innerText, 1));
+    if (heading) {
+      blocks.push(
+        new Paragraph({
+          heading: HeadingLevel.HEADING_1,
+          keepNext: true,
+          spacing: {
+            before: 260,
+            after: 110
+          },
+          children: [
+            new TextRun({
+              text: heading.innerText.trim(),
+              bold: true,
+              color: "073B68",
+              size: 28
+            })
+          ]
+        })
+      );
     }
 
     for (const child of [...node.children]) {
-      if (child !== title) {
+      if (child !== heading) {
         await walk(child, blocks);
       }
     }
 
+    return;
+  }
+
+  if (tag === "div" && node.classList.contains("legend")) {
+    const text = node.innerText?.trim();
+
+    if (text) blocks.push(paragraph(text));
     return;
   }
 
@@ -358,22 +323,18 @@ export async function createDocxBlob(reportNodes) {
 
   const content = [];
 
-  for (let index = 0; index < reportNodes.length; index++) {
-    const report = reportNodes[index];
+  for (let i = 0; i < reportNodes.length; i++) {
+    const report = reportNodes[i];
 
-    const agencyName =
-      report.querySelector("#outCompany")?.innerText ||
-      `Agency ${index + 1}`;
-
-    if (index > 0) {
+    if (i > 0) {
       content.push(
         new Paragraph({
           pageBreakBefore: true,
           children: [
             new TextRun({
-              text: agencyName,
-              bold: true,
-              size: 22
+              text: report.querySelector("#outCompany")?.innerText ||
+                `Agency ${i + 1}`,
+              bold: true
             })
           ]
         })
@@ -386,31 +347,22 @@ export async function createDocxBlob(reportNodes) {
       content.push(
         new Paragraph({
           heading: HeadingLevel.TITLE,
-          keepNext: true,
-
-          spacing: {
-            after: 140
-          },
-
+          spacing: { after: 140 },
           children: [
             new TextRun({
-              text: agencyName || "AHE Corporate Health & Fitness Report",
+              text: cover.querySelector("#outCompany")?.innerText ||
+                "AHE Corporate Health & Fitness Report",
               bold: true,
               color: "073B68",
-              size: 32
+              size: 34
             })
           ]
         })
       );
 
-      const metadata = cover
-        .querySelector("#outMeta")
-        ?.innerText
-        ?.trim();
+      const meta = cover.querySelector("#outMeta")?.innerText;
 
-      if (metadata) {
-        content.push(paragraph(metadata));
-      }
+      if (meta) content.push(paragraph(meta));
     }
 
     for (const child of [...report.children]) {
@@ -422,21 +374,15 @@ export async function createDocxBlob(reportNodes) {
       }
     }
 
-    const footer = report
-      .querySelector("footer")
-      ?.innerText
-      ?.trim();
+    const footer = report.querySelector("footer")?.innerText;
 
-    if (footer) {
-      content.push(paragraph(footer));
-    }
+    if (footer) content.push(paragraph(footer));
   }
 
-  const doc = new Document({
+  const document = new Document({
     creator: "AHE Corporate Report Generator",
     title: "AHE Corporate Health & Fitness Report",
     description: "Descriptive report generated from imported participant data",
-
     styles: {
       default: {
         document: {
@@ -447,77 +393,76 @@ export async function createDocxBlob(reportNodes) {
           paragraph: {
             spacing: {
               after: 100,
-              line: 280
+              line: 300
             }
           }
-        }
-      },
-
-      heading1: {
-        run: {
-          font: "Aptos",
-          bold: true,
-          color: "073B68",
-          size: 28
         },
-        paragraph: {
-          spacing: {
-            before: 240,
-            after: 100,
-            keepNext: true
+        heading1: {
+          run: {
+            font: "Aptos",
+            bold: true,
+            color: "073B68",
+            size: 30
+          },
+          paragraph: {
+            spacing: {
+              before: 260,
+              after: 120,
+              keepNext: true
+            }
           }
-        }
-      },
-
-      heading2: {
-        run: {
-          font: "Aptos",
-          bold: true,
-          color: "176FA5",
-          size: 24
         },
-        paragraph: {
-          spacing: {
-            before: 180,
-            after: 80,
-            keepNext: true
+        heading2: {
+          run: {
+            font: "Aptos",
+            bold: true,
+            color: "176FA5",
+            size: 26
+          },
+          paragraph: {
+            spacing: {
+              before: 200,
+              after: 90,
+              keepNext: true
+            }
           }
         }
       }
     },
-
-    sections: [{
-      properties: {
-        page: {
-          size: {
-            width: 11906,
-            height: 16838
-          },
-          margin: {
-            top: 850,
-            right: 850,
-            bottom: 850,
-            left: 850
+    sections: [
+      {
+        properties: {
+          page: {
+            size: {
+              width: 11906,
+              height: 16838
+            },
+            margin: {
+              top: 850,
+              right: 850,
+              bottom: 850,
+              left: 850
+            }
           }
-        }
-      },
-      children: content
-    }]
+        },
+        children: content
+      }
+    ]
   });
 
-  return Packer.toBlob(doc);
+  return Packer.toBlob(document);
 }
 
 export async function exportReportsToDocx(reportNodes, filename) {
   const blob = await createDocxBlob(reportNodes);
   const url = URL.createObjectURL(blob);
-
   const link = document.createElement("a");
+
   link.href = url;
   link.download = filename;
   link.style.display = "none";
 
-  document.body.append(link);
+  document.body.appendChild(link);
   link.click();
   link.remove();
 
