@@ -411,7 +411,7 @@ function simpleBarChart(title, items, note = "") {
         x="${left + plot + 12}"
         y="${y + 29}"
         class="chart-count"
-      >${item.count.toLocaleString("en-SG")} participants</text>
+      >${item.count.toLocaleString("en-SG")} </text>
     `;
   }).join("");
 
@@ -837,7 +837,7 @@ function comparisonBar(title, behavior) {
         x="${left + plot + 12}"
         y="${y + 34}"
         class="chart-count"
-      >${item.count.toLocaleString("en-SG")} participants</text>
+      >${item.count.toLocaleString("en-SG")} </text>
     `;
   }).join("");
 
