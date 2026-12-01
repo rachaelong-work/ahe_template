@@ -738,3 +738,121 @@ footer {
     display: none;
   }
 }
+
+
+/* =====================================================
+   DONUT CHARTS — LARGE EXTERNAL LABELS
+===================================================== */
+
+.chart-center {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  overflow: visible;
+}
+
+.donut-svg {
+  display: block;
+  width: 100%;
+  max-width: 650px;
+  height: auto;
+  overflow: visible;
+}
+
+.donut-percent {
+  font-family: Aptos, Arial, sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+  fill: #173b59;
+}
+
+.donut-category {
+  font-family: Aptos, Arial, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  fill: #34495e;
+}
+
+.donut-count {
+  font-family: Aptos, Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  fill: #64788b;
+}
+
+.donut-total {
+  font-family: Aptos, Arial, sans-serif;
+  font-size: 29px;
+  font-weight: 800;
+  fill: #173b59;
+}
+
+.donut-subtitle {
+  font-family: Aptos, Arial, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  fill: #64788b;
+}
+
+.figure .legend {
+  justify-content: center;
+  gap: 12px 24px;
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.figure .legend i {
+  width: 13px;
+  height: 13px;
+  flex-basis: 13px;
+}
+
+.figure .figure-note {
+  font-size: 12px;
+  line-height: 1.5;
+  margin-top: 12px;
+}
+
+@media (max-width: 650px) {
+  .donut-svg {
+    max-width: 100%;
+  }
+
+  .donut-percent {
+    font-size: 17px;
+  }
+
+  .donut-category {
+    font-size: 14px;
+  }
+
+  .donut-count {
+    font-size: 13px;
+  }
+}
+
+@media print {
+  .donut-svg {
+    max-width: 6.4in;
+    width: 100%;
+  }
+
+  .donut-percent {
+    font-size: 18px;
+  }
+
+  .donut-category {
+    font-size: 15px;
+  }
+
+  .donut-count {
+    font-size: 14px;
+  }
+
+  .figure .legend {
+    font-size: 10pt;
+  }
+}
+
