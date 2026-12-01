@@ -4,7 +4,7 @@
  * Report figures use calculated categories from participant-data.js.
  *
  * Chart formatting:
- * - Donut connector lines use perpendicular 90-degree elbows.
+ * - Donut charts have no connector lines; labels sit near their segments.
  * - Donut labels show percentage, category and participant count.
  * - Figure sample sizes appear in figure titles.
  * - No separate sample-size lines appear beneath figures.
@@ -135,7 +135,7 @@ function table(headers, rows) {
 
 /**
  * Donut chart with:
- * - Right-angle connector lines.
+ * - No connector lines.
  * - Percentage on first line.
  * - Category on second line.
  * - Participant count on third line.
@@ -168,7 +168,10 @@ function donutChart(records, key, title, colourMap = {}) {
   const W = 1000;
   const H = Math.max(500, 150 + items.length * 76);
 
-const cx = 500, cy = H / 2, outer = 150, inner = 88;
+  const cx = 500;
+  const cy = H / 2;
+  const outer = 150;
+  const inner = 88;
 
   let angle = -Math.PI / 2;
 
@@ -221,25 +224,6 @@ const cx = 500, cy = H / 2, outer = 150, inner = 88;
   });
 
 
-  /* Position labels evenly on both sides. */
-
-  for (const side of ["left", "right"]) {
-    const sideItems = slices
-      .filter(x => x.side === side)
-      .sort((a, b) => Math.sin(a.mid) - Math.sin(b.mid));
-
-    const top = 62;
-    const bottom = H - 58;
-
-    sideItems.forEach((item, index) => {
-      item.labelY = sideItems.length === 1
-        ? cy
-        : top + index * (bottom - top) /
-          (sideItems.length - 1);
-    });
-  }
-
-
   /* Donut segments. */
 
   const paths = slices.map(item => `
@@ -252,57 +236,56 @@ const cx = 500, cy = H / 2, outer = 150, inner = 88;
   `).join("");
 
 
+  /*
+   * Donut labels positioned close to their corresponding segments.
+   * No connector lines are drawn.
+   */
 
-/* Donut labels positioned close to their corresponding segments.
-   No connector lines. */
+  const labels = slices.map(item => {
+    const right = item.side === "right";
 
-const labels = slices.map(item => {
-  const right = item.side === "right";
+    const percentage =
+      item.count / summary.n * 100;
 
-  const percentage =
-    item.count / summary.n * 100;
+    const labelRadius = outer + 65;
 
-  // Position labels closer to the donut.
-  const labelRadius = outer + 65;
+    const tx = cx + labelRadius * Math.cos(item.mid);
+    const labelY = cy + labelRadius * Math.sin(item.mid);
 
-  const tx = cx + labelRadius * Math.cos(item.mid);
-  const labelY = cy + labelRadius * Math.sin(item.mid);
+    const anchor = right ? "start" : "end";
 
-  const anchor = right ? "start" : "end";
+    return `
+      <text
+        x="${tx}"
+        y="${labelY - 17}"
+        text-anchor="${anchor}"
+        class="donut-percent"
+        fill="${item.color}"
+      >${fmt(percentage)}%</text>
 
-  return `
-    <text
-      x="${tx}"
-      y="${labelY - 17}"
-      text-anchor="${anchor}"
-      class="donut-percent"
-      fill="${item.color}"
-    >${fmt(percentage)}%</text>
+      <text
+        x="${tx}"
+        y="${labelY + 7}"
+        text-anchor="${anchor}"
+        class="donut-category"
+        fill="${item.color}"
+      >${esc(item.label)}</text>
 
-    <text
-      x="${tx}"
-      y="${labelY + 7}"
-      text-anchor="${anchor}"
-      class="donut-category"
-      fill="${item.color}"
-    >${esc(item.label)}</text>
-
-    <text
-      x="${tx}"
-      y="${labelY + 31}"
-      text-anchor="${anchor}"
-      class="donut-count"
-      fill="${item.color}"
-    >${item.count.toLocaleString("en-SG")}</text>
-  `;
-}).join("");
-
+      <text
+        x="${tx}"
+        y="${labelY + 31}"
+        text-anchor="${anchor}"
+        class="donut-count"
+        fill="${item.color}"
+      >${item.count.toLocaleString("en-SG")}</text>
+    `;
+  }).join("");
 
 
   const svg = `
     <svg
       class="chart-svg donut-svg"
-      viewBox="0 ${0} ${W} ${H}"
+      viewBox="0 0 ${W} ${H}"
       role="img"
       aria-label="${esc(title)}"
     >
@@ -332,6 +315,7 @@ const labels = slices.map(item => {
     "Percentages use valid responses for this measure."
   );
 }
+
 
 /* =========================================================
    4. DEMOGRAPHIC DONUT CHARTS
@@ -901,11 +885,11 @@ function stackedCategoryBars(records, title) {
 
 
 /* =========================================================
-   8. FIGURE 5a–5c — LIFESTYLE COMPARISON
+   8. FIGURES 5a–5d — LIFESTYLE COMPARISON
 ========================================================= */
 
 function comparisonBar(title, behavior) {
-  if (!behavior.n) {
+  if (!behavior || !behavior.n) {
     return empty(title);
   }
 
@@ -990,13 +974,13 @@ function comparisonBar(title, behavior) {
       ${legend(items)}
     `,
 
-    `${behavior.target}. Missing or unclassifiable responses are excluded.`
+    `${behavior.target || "Percentages use valid responses for this measure."} Missing or unclassifiable responses are excluded.`
   );
 }
 
 
 /* =========================================================
-   9. FIGURE 5d — SEDENTARY BEHAVIOUR
+   9. FIGURE 5e — SEDENTARY BEHAVIOUR
 ========================================================= */
 
 function sedentaryChart(records) {
@@ -1007,7 +991,7 @@ function sedentaryChart(records) {
 
   if (!summary.n) {
     return empty(
-      "Figure 5d. Distribution of staff daily sedentary behaviour (%)"
+      "Figure 5e. Distribution of staff daily sedentary behaviour (%)"
     );
   }
 
@@ -1102,7 +1086,7 @@ function subgroupHTML(records, category, group, title) {
   const categories = [
     ...new Set(
       rows.flatMap(row =>
-        row.categories.map(x => x.label)
+        row.categories.map(x => `${x} n (%)`)
       )
     )
   ];
@@ -1121,7 +1105,7 @@ function subgroupHTML(records, category, group, title) {
       [
         label,
         "Responded n",
-        ...categories.map(x => `${x} n (%)`)
+        ...categories.map(x => `${x} (%)`)
       ],
 
       rows.map(row => [
@@ -1493,36 +1477,45 @@ export function renderReport(records, meta = {}) {
   );
 
 
+  /* -------------------------------------------------------
+     FIGURES 5a–5e — LIFESTYLE
+  ------------------------------------------------------- */
 
+  const behaviorTitles = [
+    "Figure 5a. Staff meeting the guideline of at least 150 minutes of aerobic exercise per week (%)",
 
-/* -------------------------------------------------------
-   FIGURES 5a–5d — LIFESTYLE
-------------------------------------------------------- */
+    "Figure 5b. Staff choosing healthier meals and beverages at least 5 times per week (%)",
 
-const behaviorTitles = [
-  "Figure 5a. Staff meeting the guideline of at least 150 minutes of aerobic exercise per week (%)",
+    "Figure 5c. Staff meeting the muscle-strengthening guideline of at least 2 days per week (%)",
 
-  "Figure 5b. Staff choosing healthier meals and beverages at least 5 times per week (%)",
+    "Figure 5d. Staff meeting the sedentary behaviour guideline of 8 hours or less per day (%)"
+  ];
 
-  "Figure 5c. Staff meeting the muscle-strengthening guideline of at least 2 days per week (%)"
+  /*
+   * Figures 5a–5c use the first three behaviour indicators.
+   * Figure 5d uses the fourth behaviour indicator, if supplied.
+   * Figure 5e shows the low, moderate and high sedentary categories.
+   */
 
-  "Figure 5d. Staff meeting the sedentary behaviour guideline of 8 hours or less per day (%)"
-];
+  const lifestyleFigures = model.behavior
+    .slice(0, 3)
+    .map((item, index) =>
+      comparisonBar(behaviorTitles[index], item)
+    )
+    .join("");
 
-const lifestyleFigures = model.behavior
-  .slice(0, 4)
-  .map((item, index) =>
-    comparisonBar(behaviorTitles[index], item)
-  )
-  .join("");
+  const sedentaryGuideline = model.behavior[3];
 
-put(
-  "lifestyleCharts",
+  const figure5d = sedentaryGuideline
+    ? comparisonBar(behaviorTitles[3], sedentaryGuideline)
+    : "";
 
-  lifestyleFigures +
-
-  sedentaryChart(records)
-);
+  put(
+    "lifestyleCharts",
+    lifestyleFigures +
+    figure5d +
+    sedentaryChart(records)
+  );
 
 
   /* -------------------------------------------------------
@@ -1662,14 +1655,14 @@ put(
     )
   );
 
-
+  
   /* -------------------------------------------------------
      KEY FINDINGS
   ------------------------------------------------------- */
 
-  const aerobic = model.behavior[0];
-  const healthy = model.behavior[1];
-  const strength = model.behavior[2];
+  const aerobic = model.behavior[0] || {};
+  const healthy = model.behavior[1] || {};
+  const strength = model.behavior[2] || {};
 
   put(
     "keyFindings",
@@ -1848,3 +1841,4 @@ put(
 
   return model;
 }
+
