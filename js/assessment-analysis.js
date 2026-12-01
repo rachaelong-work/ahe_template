@@ -751,6 +751,48 @@ export function smmCategory(value) {
   return String(value).trim();
 }
 
+/* =========================================================
+   READINESS RESPONSE MAPPING
+========================================================= */
+
+export function classifyReadiness(value) {
+  const answer = normalise(value);
+
+  if (!answer) return null;
+
+  if (
+    answer.includes("no interest in making a change")
+  ) {
+    return "Precontemplation";
+  }
+
+  if (
+    answer.includes("planned a change in the next 6 months")
+  ) {
+    return "Contemplation";
+  }
+
+  if (
+    answer.includes("plan to change this month")
+  ) {
+    return "Preparation";
+  }
+
+  if (
+    answer.includes("recently started working on this")
+  ) {
+    return "Action";
+  }
+
+  if (
+    answer.includes("already made changes") &&
+    answer.includes("more than 6 months")
+  ) {
+    return "Maintenance";
+  }
+
+  return null;
+}
 
 /* =========================================================
    14. MAIN ANALYSIS FUNCTION
@@ -879,78 +921,29 @@ export function analyse(records = []) {
   );
 
 
-  /* -------------------------------------------------------
-     C. READINESS TO CHANGE
-  ------------------------------------------------------- */
+ /* -------------------------------------------------------
+   C. READINESS TO CHANGE
+------------------------------------------------------- */
 
-  const readinessRaw = counts(
-    records,
-    "readiness"
-  );
+const readiness = Object.fromEntries(
+  readinessStages.map(stage => [stage, 0])
+);
 
-  const readiness = {};
+let readinessMissing = 0;
 
-  for (const stage of readinessStages) {
-    const found = Object.entries(readinessRaw).find(
-      ([label]) => {
-        const value = normalise(label);
-        const target = normalise(stage);
+records.forEach(record => {
+  const response = record.readiness;
+  const stage = classifyReadiness(response);
 
-        if (value === target) {
-          return true;
-        }
-
-        if (
-          stage === "Precontemplation" &&
-          value.includes("precontempl")
-        ) {
-          return true;
-        }
-
-        if (
-          stage === "Contemplation" &&
-          value.includes("contempl") &&
-          !value.includes("precontempl")
-        ) {
-          return true;
-        }
-
-        if (
-          stage === "Preparation" &&
-          (
-            value.includes("prepar") ||
-            value.includes("plan to change")
-          )
-        ) {
-          return true;
-        }
-
-        if (
-          stage === "Action" &&
-          value.includes("action")
-        ) {
-          return true;
-        }
-
-        if (
-          stage === "Maintenance" &&
-          value.includes("maint")
-        ) {
-          return true;
-        }
-
-        return false;
-      }
-    );
-
-    readiness[stage] = found
-      ? found[1]
-      : 0;
+  if (stage) {
+    readiness[stage]++;
+  } else {
+    readinessMissing++;
   }
+});
 
-  const rN = Object.values(readiness)
-    .reduce((sum, value) => sum + value, 0);
-
+const rN = Object.values(readiness)
+  .reduce((sum, value) => sum + value, 0);
 
   /* -------------------------------------------------------
      D. PERCEPTION OF HEALTH AND WELL-BEING
@@ -1009,6 +1002,8 @@ export function analyse(records = []) {
     readiness,
 
     rN,
+
+    readinessMissing,
 
     perception,
 
