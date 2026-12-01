@@ -1,7 +1,6 @@
-
 /**
  * AHE Corporate Health & Fitness Report Generator
- * 
+ *
  * Complete CSV import and participant data module.
  *
  * Supports:
@@ -389,11 +388,12 @@ function findHeader(headers, candidates) {
   }
 
   index = normalisedHeaders.findIndex(header =>
+    header.length >= 8 &&
     wanted.some(candidate =>
       candidate.length >= 18 &&
       (
         header.includes(candidate) ||
-        candidate.includes(header)
+        (candidate.length >= 18 && candidate.includes(header))
       )
     )
   );
@@ -743,10 +743,7 @@ function ageGroupFromBirthYear(value, assessmentYear = 2026) {
  *
  * The more severe of the two readings determines the category.
  *
- * Important:
- * Some Tableau exports have blank completion flags even when
- * valid systolic and diastolic readings are present. Therefore,
- * valid readings are accepted unless the completion answer
+ * Valid readings are accepted unless the completion answer
  * explicitly says "No".
  */
 
@@ -868,7 +865,7 @@ function smmCategory(value) {
 /**
  * User-specified sedentary thresholds:
  * Low:      <6 hours
- * Moderate: 6–8 hours inclusive
+ * Moderate: 6–8 hours
  * High:     >8 hours
  */
 function sedentaryCategory(hours) {
@@ -891,29 +888,52 @@ function sedentaryCategory(hours) {
 ========================================================= */
 
 /**
- * The Tableau Agency column contains the type of agency,
- * not necessarily the actual organisation name.
+ * IMPORTANT:
  *
- * If Agency = Ministry / Organ of State:
- *     use Ministry / Organ of State
+ * The Tableau CSV contains three separate agency fields:
  *
- * If Agency = Statutory Board:
- *     use Statutory Board
+ * Agency:
+ *   Ministry / Organ of State
+ *   Statutory Board
+ *
+ * Ministry / Organ of State:
+ *   Actual ministry or organisation name
+ *
+ * Statutory Board:
+ *   Actual statutory board name
+ *
+ * The Agency field must NOT be used as the organisation name.
+ *
+ * This function uses the correct organisation name column
+ * based on the Agency type.
  */
+
+function normaliseAgencyName(value) {
+  return String(value ?? "")
+    .replace(/\u00a0/g, " ")
+    .replace(/\u2007/g, " ")
+    .replace(/\u202F/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function agencyName(row) {
   const type = normalise(
     getValue(row, mapping.agencyType)
   );
 
-  const ministry = cleanText(
+  const ministry = normaliseAgencyName(
     getValue(row, mapping.ministry)
   );
 
-  const statutory = cleanText(
+  const statutory = normaliseAgencyName(
     getValue(row, mapping.statutory)
   );
 
-  if (type.includes("statutory board")) {
+  if (
+    type.includes("statutory board") ||
+    type.includes("statutory")
+  ) {
     return statutory || "Unspecified statutory board";
   }
 
@@ -927,8 +947,7 @@ function agencyName(row) {
   return (
     ministry ||
     statutory ||
-    cleanText(getValue(row, mapping.agencyType)) ||
-    "Unassigned"
+    "Unspecified agency"
   );
 }
 
@@ -944,7 +963,11 @@ function convertRows() {
 
     /*
      * Read all defined report fields.
+     *
+     * Text fields remain text.
+     * Numeric fields are converted to numbers.
      */
+
     FIELDS.forEach(field => {
       const value = getValue(
         row,
@@ -977,11 +1000,17 @@ function convertRows() {
       output[field.id] = String(value).trim();
     });
 
+    /* -----------------------------------------------
+       11A. PRESERVE ORIGINAL SURVEY RESPONSES
+    ------------------------------------------------ */
+
     /*
-     * Preserve the original survey response text.
-     * The analysis module uses these values to classify
-     * aerobic, strength and healthier-choice responses.
+     * Keep the exact original CSV response text.
+     *
+     * The assessment-analysis.js file uses these values
+     * to calculate the lifestyle indicators.
      */
+
     output.aerobicResponse = cleanText(
       getValue(row, mapping.aerobic)
     );
@@ -995,29 +1024,53 @@ function convertRows() {
     );
 
     /*
-     * Keep the original response categories available
-     * to the renderer and appendix tables.
+     * Retain compatibility with the existing report renderer.
      */
+
     output.aerobicCat = output.aerobicResponse;
+
     output.strengthCat = output.strengthResponse;
+
     output.healthyCat = output.healthyResponse;
 
+    /* -----------------------------------------------
+       11B. AGENCY NAME
+    ------------------------------------------------ */
+
     /*
-     * Demographics.
+     * Use the actual ministry or statutory board name.
+     * Do not use the generic Agency type as the name.
      */
+
+    output.agencyType = cleanText(
+      getValue(row, mapping.agencyType)
+    );
+
     output.agency = agencyName(row);
 
-    output.designation = managementLabel(
-      getValue(row, mapping.designation)
-    );
+    /* -----------------------------------------------
+       11C. DEMOGRAPHICS
+    ------------------------------------------------ */
 
     output.sex = cleanText(
       getValue(row, mapping.sex)
     );
 
+    output.designation = managementLabel(
+      getValue(row, mapping.designation)
+    );
+
     /*
-     * Age group from Birth Year.
+     * Calculate age group using Birth Year.
+     *
+     * Age groups:
+     * Under 30
+     * 30–39
+     * 40–49
+     * 50–59
+     * 60+
      */
+
     const birthYear = getValue(
       row,
       mapping.birthYear
@@ -1028,40 +1081,77 @@ function convertRows() {
       assessmentYear
     );
 
-    /*
-     * Blood pressure.
-     */
+    /* -----------------------------------------------
+       11D. BLOOD PRESSURE
+    ------------------------------------------------ */
+
     output.bpCategory = bpCategory(
       output.sbp,
       output.dbp,
       output.bpComplete
     );
 
+    /* -----------------------------------------------
+       11E. BODY COMPOSITION
+    ------------------------------------------------ */
+
     /*
-     * Body composition.
+     * SMM:
+     * Use the supplied Tableau SMM Indicator.
+     * Do not calculate new SMM cut-offs.
      */
+
     output.smmCat = smmCategory(
       getValue(row, mapping.smmCat)
     );
 
-    output.bmiCat = bmiCategory(output.bmi);
+    /*
+     * BMI:
+     * Under: <18.5
+     * Normal: 18.5–22.9
+     * Over: >22.9
+     */
+
+    output.bmiCat = bmiCategory(
+      output.bmi
+    );
+
+    /*
+     * PBF:
+     * Male: 10–20%
+     * Female: 18–28%
+     */
 
     output.pbfCategory = pbfCategory(
       output.fat,
       output.sex
     );
 
+    /* -----------------------------------------------
+       11F. SEDENTARY BEHAVIOUR
+    ------------------------------------------------ */
+
     /*
-     * Sedentary behaviour.
+     * Low: <6 hours
+     * Moderate: 6–8 hours
+     * High: >8 hours
      */
+
     output.sedentaryCat = sedentaryCategory(
       output.sedentary
     );
 
+    /* -----------------------------------------------
+       11G. SHOULDER MOBILITY
+    ------------------------------------------------ */
+
     /*
-     * Shoulder mobility:
-     * average left and right measurements when available.
+     * Calculate left/right average when both values
+     * are available.
+     *
+     * If only one side is available, retain that value.
      */
+
     const left = parseNumeric(
       getValue(row, mapping.shoulderLeft)
     );
@@ -1070,18 +1160,30 @@ function convertRows() {
       getValue(row, mapping.shoulderRight)
     );
 
-    if (left !== null && right !== null) {
+    if (
+      left !== null &&
+      right !== null
+    ) {
       output.shoulder = (left + right) / 2;
+
     } else if (left !== null) {
       output.shoulder = left;
+
     } else if (right !== null) {
       output.shoulder = right;
     }
 
+    /* -----------------------------------------------
+       11H. REMOVE UNNECESSARY PERSONAL IDENTIFIERS
+    ------------------------------------------------ */
+
     /*
-     * Do not retain names, email addresses or other
-     * unnecessary personal identifiers.
+     * Names and email addresses are not included.
+     *
+     * The report only needs anonymised participant
+     * records and assessment information.
      */
+
     return output;
 
   }).filter(record =>
@@ -1102,11 +1204,12 @@ function convertRows() {
 ========================================================= */
 
 /**
- * The Tableau CSV may contain metadata before the header.
+ * The Tableau CSV may contain metadata before the headers.
  *
  * This function searches for the actual header row instead
- * of assuming a fixed row number.
+ * of assuming that the headers are always on row 6.
  */
+
 function findHeaderRow(rows) {
   const searchLimit = Math.min(
     rows.length,
@@ -1151,6 +1254,14 @@ function findHeaderRow(rows) {
    13. MANUAL PARTICIPANT ENTRY
 ========================================================= */
 
+/**
+ * Create one participant row for manual data entry.
+ *
+ * Imported CSV records are NOT rendered as thousands of
+ * editable rows. This function is only used for manual entry
+ * and the small CSV preview.
+ */
+
 export function createParticipantRow(values = {}) {
   const tr = document.createElement("tr");
 
@@ -1159,7 +1270,11 @@ export function createParticipantRow(values = {}) {
     const input = document.createElement("input");
 
     input.dataset.key = field.id;
-    input.type = field.type;
+
+    input.type = field.type === "number"
+      ? "number"
+      : "text";
+
     input.value = values[field.id] ?? "";
 
     if (field.type === "number") {
@@ -1171,11 +1286,13 @@ export function createParticipantRow(values = {}) {
   });
 
   const actionCell = document.createElement("td");
+
   const removeButton = document.createElement("button");
 
   removeButton.type = "button";
   removeButton.className = "light";
   removeButton.textContent = "Remove";
+
   removeButton.setAttribute(
     "aria-label",
     "Remove participant row"
@@ -1193,19 +1310,40 @@ export function createParticipantRow(values = {}) {
   if (tbody) {
     tbody.append(tr);
   }
+
+  return tr;
 }
 
+/* =========================================================
+   14. READ PARTICIPANT RECORDS
+========================================================= */
+
 /**
- * Read manual rows when no CSV data has been imported.
+ * Read the participant records.
+ *
+ * If a CSV has been imported, return the full dataset
+ * directly from memory.
+ *
+ * Otherwise, read manually entered participant rows.
  */
+
 export function readParticipants() {
-  if (importedRecords.length) {
+
+  /*
+   * Imported CSV records.
+   */
+  if (Array.isArray(importedRecords)) {
     return importedRecords;
   }
 
+  /*
+   * Manual participant records.
+   */
   const tbody = $("inputTable")?.querySelector("tbody");
 
-  if (!tbody) return [];
+  if (!tbody) {
+    return [];
+  }
 
   return [...tbody.querySelectorAll("tr")]
     .map(row => {
@@ -1216,15 +1354,17 @@ export function readParticipants() {
 
         if (!value) {
           record[input.dataset.key] = null;
+
         } else if (input.type === "number") {
           record[input.dataset.key] = parseNumeric(value);
+
         } else {
           record[input.dataset.key] = value;
         }
       });
 
       /*
-       * Keep manual entries compatible with the report renderer.
+       * Keep manual records compatible with the analysis module.
        */
       record.aerobicResponse =
         record.aerobicResponse ?? record.aerobic;
@@ -1244,20 +1384,27 @@ export function readParticipants() {
       record.healthyCat =
         record.healthyCat ?? record.healthyResponse;
 
+      /*
+       * Calculate classifications for manually entered records.
+       */
       record.bpCategory = bpCategory(
         record.sbp,
         record.dbp,
         record.bpComplete
       );
 
-      record.bmiCat = bmiCategory(record.bmi);
+      record.bmiCat = bmiCategory(
+        record.bmi
+      );
 
       record.pbfCategory = pbfCategory(
         record.fat,
         record.sex
       );
 
-      record.smmCat = smmCategory(record.smmCat);
+      record.smmCat = smmCategory(
+        record.smmCat
+      );
 
       record.sedentaryCat = sedentaryCategory(
         record.sedentary
@@ -1276,11 +1423,16 @@ export function readParticipants() {
     );
 }
 
+/* =========================================================
+   15. CLEAR PARTICIPANT RECORDS
+========================================================= */
+
 /**
- * Clear imported and manually entered participants.
+ * Clear imported records and manually entered rows.
  */
+
 export function clearParticipants() {
-  importedRecords = [];
+  importedRecords = null;
 
   const tbody = $("inputTable")?.querySelector("tbody");
 
@@ -1290,32 +1442,56 @@ export function clearParticipants() {
 }
 
 /* =========================================================
-   14. CSV IMPORT
+   16. CSV IMPORT
 ========================================================= */
+
+/**
+ * Import a Tableau CSV file.
+ *
+ * The importer:
+ * 1. Reads the CSV file.
+ * 2. Detects the actual header row.
+ * 3. Identifies the required columns.
+ * 4. Keeps the participant rows in memory.
+ * 5. Does not create thousands of HTML input fields.
+ */
 
 export async function importCSV(file) {
   if (!file) {
-    throw new Error("No CSV file was selected.");
+    throw new Error(
+      "No CSV file was selected."
+    );
   }
+
+  /*
+   * Clear previous import.
+   */
+  clearParticipants();
 
   const text = await file.text();
+
   const rows = parseCSV(text);
 
-  if (!rows.length) {
-    throw new Error("The CSV file is empty.");
+  if (!rows || !rows.length) {
+    throw new Error(
+      "The CSV file is empty or could not be read."
+    );
   }
 
+  /*
+   * Identify the actual Tableau header row.
+   */
   const headerIndex = findHeaderRow(rows);
 
   rawHeaders = rows[headerIndex].map(value =>
     String(value ?? "")
       .replace(/^\uFEFF/, "")
+      .replace(/\u00a0/g, " ")
       .trim()
   );
 
   /*
-   * Keep the full row arrays so column positions remain
-   * aligned with the original headers.
+   * Keep participant rows aligned with the headers.
    */
   rawRows = rows
     .slice(headerIndex + 1)
@@ -1332,10 +1508,13 @@ export async function importCSV(file) {
   }
 
   /*
-   * Automatically detect all report fields.
+   * Automatically detect the CSV columns.
    */
   renderMapping(rawHeaders);
 
+  /*
+   * Return import information for app.js.
+   */
   return {
     count: rawRows.length,
     headers: rawHeaders,
@@ -1344,47 +1523,41 @@ export async function importCSV(file) {
 }
 
 /* =========================================================
-   15. APPLY FIELD MAPPING
+   17. APPLY CSV MAPPING
 ========================================================= */
 
+/**
+ * Convert the imported CSV rows into report records.
+ *
+ * IMPORTANT:
+ * Do not create one editable input for every imported record.
+ *
+ * This keeps the browser responsive when processing
+ * thousands of participants.
+ */
+
 export function applyCSVMapping() {
-  if (!rawHeaders.length || !rawRows.length) {
+  if (
+    !rawHeaders.length ||
+    !rawRows.length
+  ) {
     throw new Error(
       "Please select a CSV file before applying the mapping."
     );
   }
 
-  const required = [
-    "id",
-    "sex",
-    "designation",
-    "bmi",
-    "fat",
-    "smm",
-    "sbp",
-    "dbp"
-  ];
-
-  const missing = required.filter(key =>
-    !mapping[key]
-  );
-
   /*
-   * Do not stop the import for optional fields.
-   * Only report missing fields in the browser console.
+   * Convert every CSV row.
    */
-  if (missing.length) {
-    console.warn(
-      "Some optional or report fields were not detected:",
-      missing
-    );
-  }
-
-  importedRecords = convertRows();
+  const records = convertRows();
 
   /*
-   * Do not create thousands of editable HTML input rows.
-   * Keep the imported records in memory to avoid browser lag.
+   * Store all records in memory.
+   */
+  importedRecords = records;
+
+  /*
+   * Clear the manual-entry table.
    */
   const tbody = $("inputTable")?.querySelector("tbody");
 
@@ -1392,24 +1565,41 @@ export function applyCSVMapping() {
     tbody.replaceChildren();
   }
 
-  return importedRecords.length;
+  /*
+   * Do not generate 2,598 editable rows.
+   * The full imported dataset remains available through
+   * readParticipants().
+   */
+
+  return records.length;
 }
 
 /* =========================================================
-   16. CSV TEMPLATE
+   18. CSV TEMPLATE
 ========================================================= */
+
+/**
+ * Generate a blank CSV template using the report fields.
+ */
 
 export function csvTemplate() {
   const headers = FIELDS.map(field =>
-    `"${field.label.replaceAll('"', '""')}"`
+    `"${String(field.label).replace(/"/g, '""')}"`
   );
 
   return headers.join(",") + "\n";
 }
 
 /* =========================================================
-   17. SAMPLE DATA
+   19. SAMPLE DATA
 ========================================================= */
+
+/**
+ * Load a small sample dataset for testing the report.
+ *
+ * These are illustrative records only.
+ * They must not be used as actual company results.
+ */
 
 export function loadSample() {
   importedRecords = [
@@ -1435,17 +1625,17 @@ export function loadSample() {
       sitStand: 35,
       stepHR: 124,
 
-      aerobic: "90 to <150 minutes",
-      aerobicResponse: "90 to <150 minutes",
-      aerobicCat: "90 to <150 minutes",
+      aerobic: "90 to <150 mins",
+      aerobicResponse: "90 to <150 mins",
+      aerobicCat: "90 to <150 mins",
 
       strengthDays: "1 day",
       strengthResponse: "1 day",
       strengthCat: "1 day",
 
-      healthyChoices: "3 - 4 times a week",
-      healthyResponse: "3 - 4 times a week",
-      healthyCat: "3 - 4 times a week",
+      healthyChoices: "3-4 times",
+      healthyResponse: "3-4 times",
+      healthyCat: "3-4 times",
 
       sedentary: 9,
       sedentaryCat: "High",
@@ -1485,17 +1675,17 @@ export function loadSample() {
       sitStand: 29,
       stepHR: 132,
 
-      aerobic: "150 to 300 minutes",
-      aerobicResponse: "150 to 300 minutes",
-      aerobicCat: "150 to 300 minutes",
+      aerobic: "150 to <300 mins",
+      aerobicResponse: "150 to <300 mins",
+      aerobicCat: "150 to <300 mins",
 
       strengthDays: "2 days",
       strengthResponse: "2 days",
       strengthCat: "2 days",
 
-      healthyChoices: "5 - 6 times a week",
-      healthyResponse: "5 - 6 times a week",
-      healthyCat: "5 - 6 times a week",
+      healthyChoices: "5-6 times",
+      healthyResponse: "5-6 times",
+      healthyCat: "5-6 times",
 
       sedentary: 7,
       sedentaryCat: "Moderate",
@@ -1535,17 +1725,17 @@ export function loadSample() {
       sitStand: 38,
       stepHR: 115,
 
-      aerobic: "<30 minutes",
-      aerobicResponse: "<30 minutes",
-      aerobicCat: "<30 minutes",
+      aerobic: "<30 mins",
+      aerobicResponse: "<30 mins",
+      aerobicCat: "<30 mins",
 
       strengthDays: "0 days",
       strengthResponse: "0 days",
       strengthCat: "0 days",
 
-      healthyChoices: "1 - 2 times a week",
-      healthyResponse: "1 - 2 times a week",
-      healthyCat: "1 - 2 times a week",
+      healthyChoices: "1-2 times",
+      healthyResponse: "1-2 times",
+      healthyCat: "1-2 times",
 
       sedentary: 10,
       sedentaryCat: "High",
