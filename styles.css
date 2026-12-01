@@ -7,6 +7,8 @@
   --muted: #64788b;
   --border: #d6e2ec;
   --green: #39977c;
+  --amber: #d49a32;
+  --red: #d83b36;
 }
 
 * {
@@ -21,11 +23,9 @@ body {
   margin: 0;
   background: #f3f7fa;
   color: var(--ink);
-  font: 15px/1.58 "Aptos", Arial, sans-serif;
+  font: 15px/1.58 Aptos, Arial, sans-serif;
   overflow-wrap: anywhere;
 }
-
-/* Header */
 
 header {
   background: linear-gradient(115deg, #062e52, #176fa5);
@@ -43,8 +43,6 @@ header p {
   margin: 9px 0 0;
   color: #d9eaf5;
 }
-
-/* Main layout */
 
 main {
   max-width: 1440px;
@@ -65,8 +63,6 @@ main {
   padding: 22px;
   box-shadow: 0 5px 20px #143c5b0a;
 }
-
-/* Headings */
 
 h2 {
   color: var(--navy);
@@ -96,8 +92,6 @@ h5 {
   color: #38566d;
   margin: 15px 0 7px;
 }
-
-/* Forms */
 
 label {
   display: block;
@@ -131,8 +125,6 @@ textarea {
   gap: 9px;
 }
 
-/* Buttons */
-
 button {
   border: 0;
   border-radius: 8px;
@@ -161,8 +153,6 @@ button:disabled {
   cursor: not-allowed;
 }
 
-/* General text */
-
 .hint,
 .figure-note {
   font-size: 12px;
@@ -174,14 +164,16 @@ button:disabled {
   margin: 8px 0 0;
 }
 
-/* Tables */
-
 .tablebox,
 .table-wrap {
   width: 100%;
   max-width: 100%;
   overflow-x: auto;
   overscroll-behavior-x: contain;
+}
+
+#inputTable {
+  min-width: 850px;
 }
 
 table {
@@ -191,10 +183,6 @@ table {
   margin: 8px 0;
 }
 
-#inputTable {
-  min-width: 850px;
-}
-
 th,
 td {
   padding: 7px;
@@ -202,7 +190,6 @@ td {
   text-align: left;
   vertical-align: top;
   overflow-wrap: anywhere;
-  word-break: normal;
 }
 
 th {
@@ -215,37 +202,6 @@ td input {
   min-width: 68px;
   font-size: 12px;
 }
-
-.report-table {
-  min-width: 0;
-  table-layout: auto;
-  font-size: 11.5px;
-}
-
-.report-table th,
-.report-table td {
-  padding: 7px 8px;
-  line-height: 1.4;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  word-break: normal;
-}
-
-.report-table th small {
-  font-weight: 400;
-  color: var(--muted);
-}
-
-.report-table thead {
-  display: table-header-group;
-}
-
-.report-table tr {
-  break-inside: avoid;
-  page-break-inside: avoid;
-}
-
-/* Report container */
 
 .report {
   padding: clamp(18px, 3vw, 42px);
@@ -269,13 +225,11 @@ td input {
   font-size: clamp(24px, 3vw, 34px);
   line-height: 1.25;
   margin: 7px 0;
-  overflow-wrap: anywhere;
 }
 
 .meta {
   font-size: 12px;
   color: var(--muted);
-  overflow-wrap: anywhere;
 }
 
 .callout {
@@ -285,8 +239,6 @@ td input {
   border-radius: 5px;
   margin: 15px 0;
 }
-
-/* Statistics */
 
 .stats {
   display: grid;
@@ -313,8 +265,6 @@ td input {
   color: var(--muted);
 }
 
-/* Report sections */
-
 .reportsection {
   margin: 24px 0;
   min-width: 0;
@@ -322,19 +272,16 @@ td input {
 
 .reportsection p {
   margin: 9px 0;
-  white-space: normal;
   overflow-wrap: anywhere;
 }
-
-/* Figures */
 
 .figure {
   width: 100%;
   min-width: 0;
   border: 1px solid var(--border);
-  padding: 12px;
+  padding: 16px;
   border-radius: 8px;
-  margin: 13px 0;
+  margin: 14px 0;
   background: #fff;
   break-inside: avoid;
   page-break-inside: avoid;
@@ -342,15 +289,12 @@ td input {
 
 .figure-title {
   display: block;
-  font-size: 12px;
+  font-size: 15px;
   line-height: 1.5;
   font-weight: 700;
   color: var(--navy);
-  margin-bottom: 8px;
-  overflow-wrap: anywhere;
+  margin-bottom: 12px;
 }
-
-/* SVG charts */
 
 .chart-svg {
   display: block;
@@ -362,38 +306,73 @@ td input {
 }
 
 .chart-svg text {
-  font-family: Arial, sans-serif;
+  font-family: Aptos, Arial, sans-serif;
 }
 
 .chart-label {
-  font-size: 12px;
+  font-size: 13px;
   fill: #34495e;
 }
 
 .chart-value {
-  font-size: 11px;
-  fill: #20384c;
+  font-size: 14px;
+  font-weight: 700;
+  fill: #173b59;
+}
+
+.chart-count {
+  font-size: 13px;
+  font-weight: 600;
+  fill: #64788b;
 }
 
 .bar-bg {
   fill: #edf2f6;
 }
 
+.legend {
+  font-size: 13px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 10px 18px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  line-height: 1.5;
+}
 
-/* =====================================================
-   DONUT CHART — CONSISTENT TYPOGRAPHY
-===================================================== */
+.legend span {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 7px;
+  max-width: 100%;
+}
+
+.legend i {
+  display: inline-block;
+  flex: 0 0 12px;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  margin-top: 4px;
+}
+
+.chart-center {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+}
 
 .donut-svg {
   display: block;
   width: 100%;
-  max-width: 650px;
+  max-width: 720px;
   height: auto;
   overflow: visible;
   font-family: Aptos, Arial, sans-serif;
 }
 
-/* Percentage, category and participant count */
 .donut-percent,
 .donut-category,
 .donut-count {
@@ -403,7 +382,6 @@ td input {
   fill: #34495e;
 }
 
-/* Centre total */
 .donut-total {
   font-family: Aptos, Arial, sans-serif;
   font-size: 29px;
@@ -411,7 +389,6 @@ td input {
   fill: #173b59;
 }
 
-/* Centre subtitle */
 .donut-subtitle {
   font-family: Aptos, Arial, sans-serif;
   font-size: 14px;
@@ -419,76 +396,66 @@ td input {
   fill: #64788b;
 }
 
-/* Consistent legend */
-.figure .legend {
-  font-family: Aptos, Arial, sans-serif;
-  font-size: 14px;
+.donut-connector {
+  fill: none;
+  stroke-width: 2;
+}
+
+.lifestyle-bar {
+  max-width: 100%;
+}
+
+.lifestyle-bar .chart-value {
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.stacked-value {
+  font-size: 11px;
+  font-weight: 700;
+  fill: #fff;
+}
+
+.stacked-breakdown {
+  font-size: 11px;
   font-weight: 600;
-  color: #34495e;
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 12px 22px;
-  margin-top: 14px;
+  fill: #34495e;
 }
 
-.figure .legend i {
-  width: 13px;
-  height: 13px;
-  flex: 0 0 13px;
-  border-radius: 3px;
+.report-table {
+  min-width: 0;
+  table-layout: auto;
+  font-size: 11.5px;
 }
 
-/* Word and PDF */
-@media print {
-  .donut-percent,
-  .donut-category,
-  .donut-count {
-    font-size: 16px;
-  }
-
-  .donut-total {
-    font-size: 29px;
-  }
-
-  .donut-subtitle {
-    font-size: 14px;
-  }
+.report-table th,
+.report-table td {
+  padding: 7px 8px;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
+.report-table thead {
+  display: table-header-group;
+}
 
-/* Figure legends */
-
-.legend {
-  font-size: 12px;
-  display: flex;
-  align-items: flex-start;
-  gap: 10px 18px;
-  flex-wrap: wrap;
-  margin-top: 8px;
-  line-height: 1.55;
+.report-table tr {
   break-inside: avoid;
   page-break-inside: avoid;
 }
 
-.legend span {
-  display: inline-flex;
-  align-items: flex-start;
-  gap: 6px;
-  max-width: 100%;
-  overflow-wrap: anywhere;
+.subgroup-block {
+  margin: 14px 0;
+  break-inside: avoid;
+  page-break-inside: avoid;
 }
 
-.legend i {
-  display: inline-block;
-  flex: 0 0 11px;
-  width: 11px;
-  height: 11px;
-  border-radius: 3px;
-  margin-top: 4px;
+.single-value {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--navy);
 }
-
-/* Comparisons */
 
 .comparison {
   display: grid;
@@ -500,66 +467,10 @@ td input {
   min-width: 0;
 }
 
-.comparison span,
-.comparison strong {
-  display: block;
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-
-.stack {
-  height: 14px;
-  background: #edf2f6;
-  border-radius: 10px;
-  overflow: hidden;
-  margin-top: 7px;
-}
-
-.stack i {
-  display: block;
-  height: 100%;
-  border-radius: 10px;
-}
-
-.single-value {
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--navy);
-}
-
-/* Subgroup tables */
-
-.subgroup-block {
-  margin: 14px 0;
-  break-inside: avoid;
-  page-break-inside: avoid;
-}
-
-/* Findings and recommendations */
-
 .findings li,
 .recommendations li {
   margin: 8px 0;
-  overflow-wrap: anywhere;
 }
-
-.subheading {
-  font-weight: 800;
-  color: var(--navy);
-  margin-top: 15px;
-}
-
-.pill {
-  display: inline-block;
-  background: #e1f2eb;
-  color: #236a55;
-  padding: 4px 9px;
-  border-radius: 20px;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-/* Footer */
 
 footer {
   border-top: 1px solid var(--border);
@@ -567,10 +478,7 @@ footer {
   padding-top: 13px;
   font-size: 11px;
   color: var(--muted);
-  overflow-wrap: anywhere;
 }
-
-/* CSV mapping */
 
 .mapping {
   display: grid;
@@ -594,8 +502,6 @@ footer {
   font-size: 12px;
 }
 
-/* Paired demographic donuts */
-
 .two-donuts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -603,16 +509,9 @@ footer {
   align-items: start;
 }
 
-.two-donuts .figure {
-  margin: 4px 0;
-  box-shadow: none;
+.two-donuts .donut-svg {
+  max-width: 100%;
 }
-
-.two-donuts .chart-svg {
-  max-width: 230px;
-}
-
-/* Tablet */
 
 @media (max-width: 1100px) {
   main {
@@ -622,13 +521,7 @@ footer {
   .editor {
     position: static;
   }
-
-  .report {
-    padding: clamp(15px, 4vw, 30px);
-  }
 }
-
-/* Mobile */
 
 @media (max-width: 650px) {
   main {
@@ -647,7 +540,8 @@ footer {
   }
 
   .two,
-  .comparison {
+  .comparison,
+  .two-donuts {
     grid-template-columns: 1fr;
   }
 
@@ -656,7 +550,7 @@ footer {
   }
 
   .chart-label {
-    font-size: 10px;
+    font-size: 11px;
   }
 
   .report-table {
@@ -668,12 +562,12 @@ footer {
     padding: 5px;
   }
 
-  .two-donuts {
-    grid-template-columns: 1fr;
+  .donut-percent,
+  .donut-category,
+  .donut-count {
+    font-size: 15px;
   }
 }
-
-/* Print and PDF */
 
 @media print {
   @page {
@@ -713,8 +607,6 @@ footer {
 
   .reportsection {
     margin: 15mm 0 0;
-    break-before: auto;
-    page-break-before: auto;
   }
 
   .reportsection h3 {
@@ -736,16 +628,10 @@ footer {
   .report-table th,
   .report-table td {
     padding: 4pt;
-    overflow-wrap: anywhere;
   }
 
   .report-table thead {
     display: table-header-group;
-  }
-
-  .report-table tr {
-    break-inside: avoid;
-    page-break-inside: avoid;
   }
 
   .chart-svg {
@@ -764,69 +650,25 @@ footer {
   }
 
   .legend {
-    font-size: 8pt;
-    gap: 4pt 10pt;
+    font-size: 9pt;
+    gap: 5pt 10pt;
   }
 
-  .donut-svg {
-    max-width: 2.9in;
+  .donut-percent,
+  .donut-category,
+  .donut-count {
+    font-size: 16px;
   }
 
-  .figure {
-    padding: 8pt;
+  .donut-total {
+    font-size: 29px;
   }
 
-  .chart-center {
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
-
-  .two-donuts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .donut-subtitle {
+    font-size: 14px;
   }
 
   button {
     display: none;
   }
 }
-
-
-
-/* Bar chart percentage and participant count labels */
-
-.chart-value {
-  font-family: Aptos, Arial, sans-serif;
-  font-size: 14px;
-  font-weight: 700;
-  fill: #173b59;
-}
-
-.stacked-value {
-  font-family: Aptos, Arial, sans-serif;
-  font-size: 11px;
-  font-weight: 700;
-  fill: #ffffff;
-}
-
-.stacked-breakdown {
-  font-family: Aptos, Arial, sans-serif;
-  font-size: 11px;
-  font-weight: 600;
-  fill: #34495e;
-}
-
-@media print {
-  .chart-value {
-    font-size: 13px;
-  }
-
-  .stacked-value {
-    font-size: 10px;
-  }
-
-  .stacked-breakdown {
-    font-size: 10px;
-  }
-}
-
-
