@@ -1,35 +1,33 @@
+/**
+ * Shared browser utilities used by the AHE report generator.
+ */
 
-/* =========================================================
-   AHE REPORT GENERATOR — SHARED UTILITIES
-========================================================= */
-
-export function $(id) {
-  return document.getElementById(id);
-}
+export const $ = id => document.getElementById(id);
 
 export function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
+  return String(value ?? "").replace(/[&<>"']/g, character => ({
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
     '"': "&quot;",
     "'": "&#39;"
-  })[char]);
+  }[character]));
 }
 
 export function formatNumber(value, decimals = 1) {
-  const number = Number(value);
-
-  if (!Number.isFinite(number)) {
+  if (value == null || !Number.isFinite(Number(value))) {
     return "—";
   }
 
-  return number.toLocaleString("en-SG", {
+  return Number(value).toLocaleString("en-SG", {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals
   });
 }
 
+/**
+ * Convert common CSV number formats into JavaScript numbers.
+ */
 export function parseNumeric(value) {
   if (value === null || value === undefined || value === "") {
     return null;
@@ -37,9 +35,10 @@ export function parseNumeric(value) {
 
   const cleaned = String(value)
     .replace(/,/g, "")
-    .replace(/[^\d.-]/g, "");
+    .replace(/%/g, "")
+    .trim();
 
-  if (!cleaned || cleaned === "-" || cleaned === ".") {
+  if (!cleaned || cleaned === "-" || cleaned.toLowerCase() === "n/a") {
     return null;
   }
 
@@ -48,32 +47,16 @@ export function parseNumeric(value) {
   return Number.isFinite(number) ? number : null;
 }
 
-export function downloadFile(content, filename, mimeType = "text/plain;charset=utf-8") {
-  const blob = content instanceof Blob
-    ? content
-    : new Blob([content], { type: mimeType });
-
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-
-  link.href = url;
-  link.download = filename;
-  link.style.display = "none";
-
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-
-  window.setTimeout(() => URL.revokeObjectURL(url), 2000);
-}
-
-/* CSV parser supporting quoted cells, commas and line breaks. */
+/**
+ * Parse CSV including quoted commas, escaped quotes
+ * and quoted newlines.
+ */
 export function parseCSV(text) {
   const source = String(text ?? "").replace(/^\uFEFF/, "");
-  const rows = [];
 
+  const rows = [];
   let row = [];
-  let cell = "";
+  let field = "";
   let quoted = false;
 
   for (let i = 0; i < source.length; i++) {
@@ -82,51 +65,66 @@ export function parseCSV(text) {
 
     if (quoted) {
       if (char === '"' && next === '"') {
-        cell += '"';
+        field += '"';
         i++;
       } else if (char === '"') {
         quoted = false;
       } else {
-        cell += char;
+        field += char;
       }
+
       continue;
     }
 
-    if (char === '"') {
+    if (char === '"' && field.length === 0) {
       quoted = true;
     } else if (char === ",") {
-      row.push(cell);
-      cell = "";
+      row.push(field);
+      field = "";
     } else if (char === "\n") {
-      row.push(cell);
+      row.push(field);
       rows.push(row);
       row = [];
-      cell = "";
+      field = "";
     } else if (char === "\r") {
-      if (next !== "\n") {
-        row.push(cell);
-        rows.push(row);
-        row = [];
-        cell = "";
-      }
+      // Ignore CR; LF closes the row.
     } else {
-      cell += char;
+      field += char;
     }
   }
 
-  if (cell.length || row.length) {
-    row.push(cell);
+  if (field.length || row.length) {
+    row.push(field);
     rows.push(row);
   }
 
-  return rows.filter(r => r.some(v => String(v).trim() !== ""));
+  return rows.filter(cells =>
+    cells.some(value => String(value).trim() !== "")
+  );
 }
 
-export function slugify(value) {
-  return String(value ?? "report")
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-zA-Z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .toLowerCase() || "report";
+/**
+ * Download a string or Blob as a file.
+ */
+export function downloadFile(
+  filename,
+  content,
+  mimeType = "application/octet-stream"
+) {
+  const blob = content instanceof Blob
+    ? content
+    : new Blob([content], { type: mimeType });
+
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.style.display = "none";
+
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+
+  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
