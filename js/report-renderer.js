@@ -1226,7 +1226,7 @@ function subgroupHTML(records, category, group, title) {
     ${table(
       [
         groupLabel,
-        "Responded n",
+        "Sample Size",
         ...categories.map(name => `${esc(name)} n (%)`)
       ],
       rows
@@ -1234,7 +1234,7 @@ function subgroupHTML(records, category, group, title) {
 
     <p class="figure-note">
       Percentages use valid category responses within each subgroup.
-      Responded n is the number of participants with a classifiable
+      Responded is the number of participants with a classifiable
       response in that subgroup.
     </p>
   `;
@@ -1281,14 +1281,44 @@ function distributionTable(records, key, title) {
    13. PERCEPTION TABLE
 ========================================================= */
 
-function perceptionHTML(model, meta) {
-  const benchmarks = meta.psd || {};
 
-  const rows = model.perception.map(x => [
-    esc(x.label),
-    x.n,
-    fmt(x.mean, 2),
-    fmt(benchmarks[x.key], 1)
+function perceptionHTML(model, meta = {}) {
+  /*
+   * PSD AHE 7 benchmark averages.
+   * These defaults ensure the table is populated even if
+   * the report settings have not supplied benchmark values.
+   *
+   * Values in the report settings override these defaults.
+   */
+
+  const defaultPSD = {
+    perHealth: 6.6,
+    perActive: 7.3,
+    perSocial: 7.1,
+    perProductivity: 6.9,
+    perLeadership: 6.8
+  };
+
+  const suppliedPSD = meta.psd || {};
+
+  const benchmarks = {};
+
+  for (const [key, defaultValue] of Object.entries(defaultPSD)) {
+    const suppliedValue = suppliedPSD[key];
+
+    benchmarks[key] =
+      suppliedValue !== "" &&
+      suppliedValue != null &&
+      Number.isFinite(Number(suppliedValue))
+        ? Number(suppliedValue)
+        : defaultValue;
+  }
+
+  const rows = model.perception.map(item => [
+    esc(item.label),
+    item.n.toLocaleString("en-SG"),
+    fmt(item.mean, 2),
+    fmt(benchmarks[item.key], 1)
   ]);
 
   return `
@@ -1306,6 +1336,7 @@ function perceptionHTML(model, meta) {
       ],
       rows
     )}
+
 
     <p class="figure-note">
       PSD AHE 7 benchmark means: health & well-being 6.6;
