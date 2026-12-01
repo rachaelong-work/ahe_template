@@ -9,11 +9,6 @@
   --green: #39977c;
 }
 
-
-/* =========================================================
-   1. GLOBAL
-========================================================= */
-
 * {
   box-sizing: border-box;
 }
@@ -30,14 +25,11 @@ body {
   overflow-wrap: anywhere;
 }
 
-
-/* =========================================================
-   2. HEADER
-========================================================= */
+/* Header */
 
 header {
   background: linear-gradient(115deg, #062e52, #176fa5);
-  color: #ffffff;
+  color: #fff;
   padding: 28px max(20px, calc((100vw - 1280px) / 2));
 }
 
@@ -52,21 +44,14 @@ header p {
   color: #d9eaf5;
 }
 
-
-/* =========================================================
-   3. MAIN LAYOUT
-========================================================= */
+/* Main layout */
 
 main {
   max-width: 1440px;
   margin: 24px auto;
   padding: 0 18px;
-
   display: grid;
-  grid-template-columns:
-    minmax(290px, 360px)
-    minmax(0, 1fr);
-
+  grid-template-columns: minmax(290px, 360px) minmax(0, 1fr);
   gap: 22px;
   align-items: start;
 }
@@ -74,17 +59,14 @@ main {
 .editor,
 .report {
   min-width: 0;
-  background: #ffffff;
+  background: #fff;
   border: 1px solid var(--border);
   border-radius: 15px;
   padding: 22px;
   box-shadow: 0 5px 20px #143c5b0a;
 }
 
-
-/* =========================================================
-   4. HEADINGS
-========================================================= */
+/* Headings */
 
 h2 {
   color: var(--navy);
@@ -115,10 +97,7 @@ h5 {
   margin: 15px 0 7px;
 }
 
-
-/* =========================================================
-   5. FORMS
-========================================================= */
+/* Forms */
 
 label {
   display: block;
@@ -138,7 +117,7 @@ textarea {
   padding: 9px;
   font: inherit;
   color: var(--ink);
-  background: #ffffff;
+  background: #fff;
 }
 
 textarea {
@@ -152,16 +131,13 @@ textarea {
   gap: 9px;
 }
 
-
-/* =========================================================
-   6. BUTTONS
-========================================================= */
+/* Buttons */
 
 button {
   border: 0;
   border-radius: 8px;
   background: var(--navy);
-  color: #ffffff;
+  color: #fff;
   padding: 10px 13px;
   font-weight: 700;
   cursor: pointer;
@@ -181,14 +157,11 @@ button.good {
 }
 
 button:disabled {
-  opacity: 0.5;
+  opacity: .5;
   cursor: not-allowed;
 }
 
-
-/* =========================================================
-   7. GENERAL TEXT
-========================================================= */
+/* General text */
 
 .hint,
 .figure-note {
@@ -201,16 +174,7 @@ button:disabled {
   margin: 8px 0 0;
 }
 
-.reportsection p {
-  margin: 9px 0;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-
-/* =========================================================
-   8. TABLES
-========================================================= */
+/* Tables */
 
 .tablebox,
 .table-wrap {
@@ -272,7 +236,6 @@ td input {
   color: var(--muted);
 }
 
-/* Repeat table headings across pages where supported. */
 .report-table thead {
   display: table-header-group;
 }
@@ -282,10 +245,7 @@ td input {
   page-break-inside: avoid;
 }
 
-
-/* =========================================================
-   9. REPORT CONTAINER
-========================================================= */
+/* Report container */
 
 .report {
   padding: clamp(18px, 3vw, 42px);
@@ -326,10 +286,7 @@ td input {
   margin: 15px 0;
 }
 
-
-/* =========================================================
-   10. REPORT STATISTICS
-========================================================= */
+/* Statistics */
 
 .stats {
   display: grid;
@@ -356,20 +313,20 @@ td input {
   color: var(--muted);
 }
 
-
-/* =========================================================
-   11. REPORT SECTIONS
-========================================================= */
+/* Report sections */
 
 .reportsection {
   margin: 24px 0;
   min-width: 0;
 }
 
+.reportsection p {
+  margin: 9px 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 
-/* =========================================================
-   12. FIGURES
-========================================================= */
+/* Figures */
 
 .figure {
   width: 100%;
@@ -378,8 +335,7 @@ td input {
   padding: 12px;
   border-radius: 8px;
   margin: 13px 0;
-  background: #ffffff;
-
+  background: #fff;
   break-inside: avoid;
   page-break-inside: avoid;
 }
@@ -394,10 +350,7 @@ td input {
   overflow-wrap: anywhere;
 }
 
-
-/* =========================================================
-   13. SVG CHARTS
-========================================================= */
+/* SVG charts */
 
 .chart-svg {
   display: block;
@@ -426,10 +379,7 @@ td input {
   fill: #edf2f6;
 }
 
-
-/* =========================================================
-   14. DONUT CHARTS
-========================================================= */
+/* Donut charts */
 
 .chart-center {
   display: flex;
@@ -456,22 +406,16 @@ td input {
   fill: #526779;
 }
 
-
-/* =========================================================
-   15. FIGURE LEGENDS
-========================================================= */
+/* Figure legends */
 
 .legend {
+  font-size: 12px;
   display: flex;
   align-items: flex-start;
-  flex-wrap: wrap;
   gap: 10px 18px;
-
+  flex-wrap: wrap;
   margin-top: 8px;
-
-  font-size: 12px;
   line-height: 1.55;
-
   break-inside: avoid;
   page-break-inside: avoid;
 }
@@ -480,27 +424,20 @@ td input {
   display: inline-flex;
   align-items: flex-start;
   gap: 6px;
-
   max-width: 100%;
   overflow-wrap: anywhere;
 }
 
 .legend i {
   display: inline-block;
-
   flex: 0 0 11px;
-
   width: 11px;
   height: 11px;
-
   border-radius: 3px;
   margin-top: 4px;
 }
 
-
-/* =========================================================
-   16. COMPARISON FIGURES
-========================================================= */
+/* Comparisons */
 
 .comparison {
   display: grid;
@@ -539,22 +476,15 @@ td input {
   color: var(--navy);
 }
 
-
-/* =========================================================
-   17. SUBGROUP TABLES
-========================================================= */
+/* Subgroup tables */
 
 .subgroup-block {
   margin: 14px 0;
-
   break-inside: avoid;
   page-break-inside: avoid;
 }
 
-
-/* =========================================================
-   18. FINDINGS AND RECOMMENDATIONS
-========================================================= */
+/* Findings and recommendations */
 
 .findings li,
 .recommendations li {
@@ -578,10 +508,7 @@ td input {
   font-weight: 700;
 }
 
-
-/* =========================================================
-   19. FOOTER
-========================================================= */
+/* Footer */
 
 footer {
   border-top: 1px solid var(--border);
@@ -592,22 +519,16 @@ footer {
   overflow-wrap: anywhere;
 }
 
-
-/* =========================================================
-   20. CSV MAPPING
-========================================================= */
+/* CSV mapping */
 
 .mapping {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 7px;
-
   padding: 12px;
-
   background: #f4f8fb;
   border: 1px solid var(--border);
   border-radius: 9px;
-
   max-height: 420px;
   overflow: auto;
 }
@@ -622,10 +543,25 @@ footer {
   font-size: 12px;
 }
 
+/* Paired demographic donuts */
 
-/* =========================================================
-   21. TABLET AND SMALLER DESKTOP
-========================================================= */
+.two-donuts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.two-donuts .figure {
+  margin: 4px 0;
+  box-shadow: none;
+}
+
+.two-donuts .chart-svg {
+  max-width: 230px;
+}
+
+/* Tablet */
 
 @media (max-width: 1100px) {
   main {
@@ -641,10 +577,7 @@ footer {
   }
 }
 
-
-/* =========================================================
-   22. MOBILE
-========================================================= */
+/* Mobile */
 
 @media (max-width: 650px) {
   main {
@@ -683,12 +616,13 @@ footer {
   .report-table td {
     padding: 5px;
   }
+
+  .two-donuts {
+    grid-template-columns: 1fr;
+  }
 }
 
-
-/* =========================================================
-   23. PRINT AND PDF
-========================================================= */
+/* Print and PDF */
 
 @media print {
   @page {
@@ -698,8 +632,8 @@ footer {
 
   html,
   body {
-    background: #ffffff !important;
-    color: #111111;
+    background: #fff !important;
+    color: #111;
     font-size: 10pt;
     overflow: visible !important;
   }
@@ -794,6 +728,10 @@ footer {
   .chart-center {
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+
+  .two-donuts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   button {
