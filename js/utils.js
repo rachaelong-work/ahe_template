@@ -1,84 +1,54 @@
-/** Shared utilities */
 
-export const $ = id => document.getElementById(id);
+/* =========================================================
+   AHE REPORT GENERATOR — SHARED UTILITIES
+========================================================= */
 
-export const formatNumber = (value, digits = 1) =>
-  value == null || !Number.isFinite(Number(value))
-    ? "Not available"
-    : Number(value).toFixed(digits);
-
-export function parseCSV(text) {
-  text = String(text ?? "").replace(/^\uFEFF/, "");
-
-  const firstLine = text.split(/\r?\n/, 1)[0] || "";
-
-  const countOutsideQuotes = delimiter => {
-    let count = 0;
-    let quoted = false;
-
-    for (let i = 0; i < firstLine.length; i++) {
-      if (firstLine[i] === '"') {
-        if (quoted && firstLine[i + 1] === '"') {
-          i++;
-        } else {
-          quoted = !quoted;
-        }
-      } else if (firstLine[i] === delimiter && !quoted) {
-        count++;
-      }
-    }
-
-    return count;
-  };
-
-  const delimiter = [",", ";", "\t"]
-    .sort((a, b) => countOutsideQuotes(b) - countOutsideQuotes(a))[0];
-
-  const rows = [];
-  let row = [];
-  let cell = "";
-  let quoted = false;
-
-  for (let i = 0; i < text.length; i++) {
-    const char = text[i];
-    const next = text[i + 1];
-
-    if (char === '"' && quoted && next === '"') {
-      cell += '"';
-      i++;
-    } else if (char === '"') {
-      quoted = !quoted;
-    } else if (char === delimiter && !quoted) {
-      row.push(cell.trim());
-      cell = "";
-    } else if ((char === "\n" || char === "\r") && !quoted) {
-      if (char === "\r" && next === "\n") i++;
-
-      row.push(cell.trim());
-
-      if (row.some(value => value !== "")) {
-        rows.push(row);
-      }
-
-      row = [];
-      cell = "";
-    } else {
-      cell += char;
-    }
-  }
-
-  if (cell !== "" || row.length) {
-    row.push(cell.trim());
-
-    if (row.some(value => value !== "")) {
-      rows.push(row);
-    }
-  }
-
-  return rows;
+export function $(id) {
+  return document.getElementById(id);
 }
 
-export function downloadFile(filename, content, mimeType) {
+export function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+export function formatNumber(value, decimals = 1) {
+  const number = Number(value);
+
+  if (!Number.isFinite(number)) {
+    return "—";
+  }
+
+  return number.toLocaleString("en-SG", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals
+  });
+}
+
+export function parseNumeric(value) {
+  if (value === null || value === undefined || value === "") {
+    return null;
+  }
+
+  const cleaned = String(value)
+    .replace(/,/g, "")
+    .replace(/[^\d.-]/g, "");
+
+  if (!cleaned || cleaned === "-" || cleaned === ".") {
+    return null;
+  }
+
+  const number = Number(cleaned);
+
+  return Number.isFinite(number) ? number : null;
+}
+
+export function downloadFile(content, filename, mimeType = "text/plain;charset=utf-8") {
   const blob = content instanceof Blob
     ? content
     : new Blob([content], { type: mimeType });
@@ -88,21 +58,75 @@ export function downloadFile(filename, content, mimeType) {
 
   link.href = url;
   link.download = filename;
+  link.style.display = "none";
 
   document.body.appendChild(link);
   link.click();
   link.remove();
 
-  // Do not revoke the URL immediately.
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  window.setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-export function escapeHTML(value = "") {
-  return String(value).replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  }[char]));
+/* CSV parser supporting quoted cells, commas and line breaks. */
+export function parseCSV(text) {
+  const source = String(text ?? "").replace(/^\uFEFF/, "");
+  const rows = [];
+
+  let row = [];
+  let cell = "";
+  let quoted = false;
+
+  for (let i = 0; i < source.length; i++) {
+    const char = source[i];
+    const next = source[i + 1];
+
+    if (quoted) {
+      if (char === '"' && next === '"') {
+        cell += '"';
+        i++;
+      } else if (char === '"') {
+        quoted = false;
+      } else {
+        cell += char;
+      }
+      continue;
+    }
+
+    if (char === '"') {
+      quoted = true;
+    } else if (char === ",") {
+      row.push(cell);
+      cell = "";
+    } else if (char === "\n") {
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = "";
+    } else if (char === "\r") {
+      if (next !== "\n") {
+        row.push(cell);
+        rows.push(row);
+        row = [];
+        cell = "";
+      }
+    } else {
+      cell += char;
+    }
+  }
+
+  if (cell.length || row.length) {
+    row.push(cell);
+    rows.push(row);
+  }
+
+  return rows.filter(r => r.some(v => String(v).trim() !== ""));
+}
+
+export function slugify(value) {
+  return String(value ?? "report")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-zA-Z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .toLowerCase() || "report";
 }
