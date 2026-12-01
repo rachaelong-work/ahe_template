@@ -233,9 +233,22 @@ function convertRows() {
     // Preserve the original categorical survey responses. The numeric
     // prefixes of ranges (e.g. "30 to <90 minutes") are not sufficient
     // to decide whether the 150-minute guideline was met.
-    output.aerobicRaw = getValue(row, mapping.aerobic);
-    output.strengthRaw = getValue(row, mapping.strengthDays);
-    output.healthyRaw = getValue(row, mapping.healthyChoices);
+
+    // Preserve the original survey response labels.
+    // These fields must not be interpreted as numeric values
+    // because the first number does not represent the full answer.
+    output.aerobicResponse = String(
+      getValue(row, mapping.aerobic) ?? ""
+    ).trim();
+
+    output.strengthResponse = String(
+      getValue(row, mapping.strengthDays) ?? ""
+    ).trim();
+
+    output.healthyResponse = String(
+      getValue(row, mapping.healthyChoices) ?? ""
+    ).trim();
+
     output.sedentaryRaw = getValue(row, mapping.sedentary);
 
     // The CSV "Agency" field (AG) is a category:
