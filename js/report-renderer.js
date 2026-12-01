@@ -245,7 +245,7 @@ function donutChart(records, key, title, colourMap = {}) {
     const right = item.side === "right";
     const percentage = item.count / summary.n * 100;
 
-    const labelRadius = outer + 75;
+    const labelRadius = outer + 30;
     const tx = cx + labelRadius * Math.cos(item.mid);
     const labelY = cy + labelRadius * Math.sin(item.mid);
     const anchor = right ? "start" : "end";
