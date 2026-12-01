@@ -4,8 +4,9 @@
  * Report figures use calculated categories from participant-data.js.
  *
  * Chart formatting:
- * - Donut charts have no connector lines; labels sit near their segments.
- * - Donut labels show percentage, category and participant count.
+ * - Donut charts have no connector lines.
+ * - Donut labels show percentage and participant count only.
+ * - Category names are shown in the legend.
  * - Figure sample sizes appear in figure titles.
  * - No separate sample-size lines appear beneath figures.
  * - Bar charts show percentage and participant count.
@@ -16,7 +17,6 @@ import { $, escapeHTML } from "./utils.js";
 import {
   analyse,
   categorySummary,
-  subgroupTable as calculateSubgroupTable,
   readinessStages
 } from "./assessment-analysis.js";
 
@@ -136,9 +136,9 @@ function table(headers, rows) {
 /**
  * Donut chart with:
  * - No connector lines.
- * - Percentage on first line.
- * - Category on second line.
- * - Participant count on third line.
+ * - Percentage labels.
+ * - Participant count labels.
+ * - Category names shown in the legend only.
  * - Valid sample size in chart title.
  */
 
@@ -237,27 +237,23 @@ function donutChart(records, key, title, colourMap = {}) {
 
 
   /*
-   * Donut labels positioned close to their corresponding segments.
-   * No connector lines are drawn.
+   * Donut labels show percentage and count only.
+   * Category names are already shown in the legend.
    */
 
   const labels = slices.map(item => {
     const right = item.side === "right";
+    const percentage = item.count / summary.n * 100;
 
-    const percentage =
-      item.count / summary.n * 100;
-
-    const labelRadius = outer + 65;
-
+    const labelRadius = outer + 75;
     const tx = cx + labelRadius * Math.cos(item.mid);
     const labelY = cy + labelRadius * Math.sin(item.mid);
-
     const anchor = right ? "start" : "end";
 
     return `
       <text
         x="${tx}"
-        y="${labelY - 17}"
+        y="${labelY - 7}"
         text-anchor="${anchor}"
         class="donut-percent"
         fill="${item.color}"
@@ -265,15 +261,7 @@ function donutChart(records, key, title, colourMap = {}) {
 
       <text
         x="${tx}"
-        y="${labelY + 7}"
-        text-anchor="${anchor}"
-        class="donut-category"
-        fill="${item.color}"
-      >${esc(item.label)}</text>
-
-      <text
-        x="${tx}"
-        y="${labelY + 31}"
+        y="${labelY + 25}"
         text-anchor="${anchor}"
         class="donut-count"
         fill="${item.color}"
@@ -1069,65 +1057,179 @@ function readinessFigure(model) {
    11. SUBGROUP TABLES
 ========================================================= */
 
+/*
+ * Safely convert a table value into readable text.
+ *
+ * Some source values may be objects rather than strings.
+ * String(object) would produce "[object Object]".
+ *
+ * This helper checks common display fields first.
+ */
+
+function normaliseTableValue(value) {
+  if (value == null) return "";
+
+  if (typeof value === "object") {
+    const candidate =
+      value.label ??
+      value.name ??
+      value.value ??
+      value.category ??
+      value.text ??
+      value.display ??
+      "";
+
+    return String(candidate).trim();
+  }
+
+  return String(value).trim();
+}
+
 
 function subgroupHTML(records, category, group, title) {
-  const rows = calculateSubgroupTable(
-    records,
-    category,
-    group
-  );
+  /*
+   * Build the cross-tab directly from the filtered records.
+   * This avoids relying on a returned category object being
+   * converted to text, which can produce "[object Object]".
+   */
 
-  if (!rows.length) {
+  const matrix = new Map();
+
+  for (const record of records) {
+    const groupName = normaliseTableValue(record[group]);
+    const categoryName = normaliseTableValue(record[category]);
+
+    if (!groupName || !categoryName) continue;
+
+    if (!matrix.has(groupName)) {
+      matrix.set(groupName, new Map());
+    }
+
+    const cells = matrix.get(groupName);
+    cells.set(categoryName, (cells.get(categoryName) || 0) + 1);
+  }
+
+  if (!matrix.size) {
     return `
       <h5>${esc(title)}</h5>
       <p class="hint">No valid data.</p>
     `;
   }
 
-  /*
-   * Extract category LABELS from the category objects.
-   * Do not interpolate the objects themselves, as this
-   * produces "[object Object]".
-   */
-  const categories = [
-    ...new Set(
-      rows.flatMap(row =>
-        (row.categories || []).map(item => item.label)
-      )
-    )
-  ];
 
-  const label =
+  /* Preferred ordering for demographic groups. */
+
+  const groupOrder = {
+    age: ["Under 30", "30–39", "40–49", "50–59", "60+"],
+    sex: ["Female", "Male"],
+    designation: ["Management", "Non-management"]
+  };
+
+
+  /* Collect category names from the actual data. */
+
+  const categories = [...new Set(
+    [...matrix.values()].flatMap(cells => [...cells.keys()])
+  )];
+
+
+  /* Preferred ordering for the report's categories. */
+
+  const preferredCategoryOrder = {
+    bpCategory: [
+      "Normal",
+      "High-normal",
+      "Grade 1 hypertension",
+      "Grade 2 hypertension"
+    ],
+    smmCat: ["Under", "Normal", "Over"],
+    bmiCat: ["Under", "Normal", "Over"],
+    pbfCategory: ["Under", "Normal", "Over"]
+  };
+
+  const categoryOrder = preferredCategoryOrder[category] || [];
+
+  categories.sort((a, b) => {
+    const ai = categoryOrder.indexOf(a);
+    const bi = categoryOrder.indexOf(b);
+
+    if (ai !== -1 && bi !== -1) return ai - bi;
+    if (ai !== -1) return -1;
+    if (bi !== -1) return 1;
+
+    return a.localeCompare(b, undefined, {
+      numeric: true
+    });
+  });
+
+
+  /* Sort demographic rows consistently. */
+
+  const groupNames = [...matrix.keys()];
+  const preferredGroupOrder = groupOrder[group] || [];
+
+  groupNames.sort((a, b) => {
+    const ai = preferredGroupOrder.indexOf(a);
+    const bi = preferredGroupOrder.indexOf(b);
+
+    if (ai !== -1 && bi !== -1) return ai - bi;
+    if (ai !== -1) return -1;
+    if (bi !== -1) return 1;
+
+    return a.localeCompare(b, undefined, {
+      numeric: true
+    });
+  });
+
+
+  const groupLabel =
     group === "age"
       ? "Age group"
       : group === "sex"
         ? "Sex"
         : "Designation";
 
+
+  /*
+   * Each subgroup has its own valid denominator.
+   * Missing or unclassifiable responses are not included.
+   */
+
+  const rows = groupNames.map(groupName => {
+    const cells = matrix.get(groupName);
+
+    const respondedN = [...cells.values()].reduce(
+      (sum, count) => sum + count,
+      0
+    );
+
+    return [
+      esc(groupName),
+      respondedN,
+
+      ...categories.map(categoryName => {
+        const count = cells.get(categoryName) || 0;
+
+        const percentage = respondedN
+          ? count / respondedN * 100
+          : 0;
+
+        return `${count.toLocaleString("en-SG")} (${fmt(percentage)}%)`;
+      })
+    ];
+  });
+
+
   return `
     <h5>${esc(title)}</h5>
 
     ${table(
       [
-        label,
+        groupLabel,
         "Responded n",
         ...categories.map(name => `${esc(name)} n (%)`)
       ],
-
-      rows.map(row => [
-        esc(row.group),
-        row.n,
-
-        ...categories.map(categoryName => {
-          const item = (row.categories || []).find(
-            x => x.label === categoryName
-          );
-
-          return item
-            ? `${item.count} (${fmt(item.percent)}%)`
-            : "0 (0.0%)";
-        })
-      ])
+      rows
     )}
 
     <p class="figure-note">
@@ -1308,6 +1410,19 @@ function appendix(records, model) {
   );
 
 
+  /* Muscle-strengthening activity. */
+
+  const strength = model.behavior[2] || {
+    met: 0,
+    notMet: 0,
+    n: 0,
+    percent: null
+  };
+
+  const strengthNotMetPercent = strength.n
+    ? strength.notMet / strength.n * 100
+    : 0;
+
   html += `
     <h4>Muscle-strengthening activity</h4>
 
@@ -1322,25 +1437,24 @@ function appendix(records, model) {
       [
         [
           "Meets: at least 2 days/week",
-          model.behavior[2].met,
-          model.behavior[2].n,
-          `${fmt(model.behavior[2].percent)}%`
+          strength.met,
+          strength.n,
+          strength.percent == null
+            ? "—"
+            : `${fmt(strength.percent)}%`
         ],
         [
           "Does not meet",
-          model.behavior[2].notMet,
-          model.behavior[2].n,
-          `${fmt(
-            model.behavior[2].n
-              ? model.behavior[2].notMet /
-                model.behavior[2].n * 100
-              : 0
-          )}%`
+          strength.notMet,
+          strength.n,
+          `${fmt(strengthNotMetPercent)}%`
         ]
       ]
     )}
   `;
 
+
+  /* Readiness to change. */
 
   html += `
     <h4>Readiness to change</h4>
@@ -1369,11 +1483,15 @@ function appendix(records, model) {
   `;
 
 
+  /* Perception of health and well-being. */
+
   html += `
     <h4>Perception of health and well-being</h4>
     ${perceptionHTML(model, {})}
   `;
 
+
+  /* Fitness results. */
 
   html += `
     <h4>Fitness results of staff</h4>
@@ -1661,7 +1779,7 @@ export function renderReport(records, meta = {}) {
     )
   );
 
-  
+
   /* -------------------------------------------------------
      KEY FINDINGS
   ------------------------------------------------------- */
@@ -1847,4 +1965,3 @@ export function renderReport(records, meta = {}) {
 
   return model;
 }
-
