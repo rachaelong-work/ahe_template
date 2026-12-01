@@ -913,3 +913,17 @@ footer {
     }
 }
 
+.donut-percent {
+    font-size: 19px;
+    font-weight: 800;
+}
+
+.donut-category {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.donut-count {
+    font-size: 15px;
+    font-weight: 600;
+}
