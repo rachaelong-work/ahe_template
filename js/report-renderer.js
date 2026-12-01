@@ -267,7 +267,7 @@ function donut(title, items, note = "") {
           y="${cy + 21}"
           text-anchor="middle"
           class="donut-subtitle"
-        >TOTAL n</text>
+        >TOTAL</text>
 
         ${labels}
       </svg>
