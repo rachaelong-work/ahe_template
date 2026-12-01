@@ -51,7 +51,7 @@ async function svgToPng(svg) {
     }
 
     const canvas = document.createElement("canvas");
-    canvas.width = 1800;
+    canvas.width = 2200;
     canvas.height = Math.max(
       1,
       Math.round(1800 * height / width)
