@@ -1241,9 +1241,46 @@ function subgroupHTML(records, category, group, title) {
 }
 
 
+
 /* =========================================================
-   12. DISTRIBUTION TABLES
+   DISTRIBUTION TABLES — ASCENDING CATEGORY ORDER
 ========================================================= */
+
+function categorySortValue(label) {
+  const value = String(label ?? "")
+    .trim()
+    .toLowerCase();
+
+  // Categories representing no activity or zero frequency.
+  if (
+    value === "never" ||
+    value === "none" ||
+    value === "no activity"
+  ) {
+    return 0;
+  }
+
+  // Less-than categories come before numerical ranges.
+  if (value.startsWith("<")) {
+    return -1;
+  }
+
+  // Greater-than categories come after numerical ranges.
+  if (value.startsWith(">")) {
+    return Number.MAX_SAFE_INTEGER;
+  }
+
+  // Sort ranges and frequency categories by their first number.
+  const match = value.match(/-?\d+(?:\.\d+)?/);
+
+  if (match) {
+    return Number(match[0]);
+  }
+
+  // Unrecognised labels are placed after numeric categories.
+  return Number.MAX_SAFE_INTEGER - 1;
+}
+
 
 function distributionTable(records, key, title) {
   const s = categorySummary(records, key);
@@ -1254,6 +1291,24 @@ function distributionTable(records, key, title) {
       <p class="hint">No valid responses.</p>
     `;
   }
+
+  // Sort categories in ascending order.
+  const sortedCategories = [...s.categories].sort(
+    (a, b) => {
+      const valueA = categorySortValue(a.label);
+      const valueB = categorySortValue(b.label);
+
+      if (valueA !== valueB) {
+        return valueA - valueB;
+      }
+
+      return String(a.label).localeCompare(
+        String(b.label),
+        undefined,
+        { numeric: true }
+      );
+    }
+  );
 
   return `
     <h5>${esc(title)}</h5>
@@ -1266,15 +1321,16 @@ function distributionTable(records, key, title) {
         "Percentage"
       ],
 
-      s.categories.map(x => [
+      sortedCategories.map(x => [
         esc(x.label),
-        x.count,
-        s.n,
+        x.count.toLocaleString("en-SG"),
+        s.n.toLocaleString("en-SG"),
         `${fmt(x.percent)}%`
       ])
     )}
   `;
 }
+
 
 
 /* =========================================================
