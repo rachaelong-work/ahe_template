@@ -252,60 +252,45 @@ const cx = 500, cy = H / 2, outer = 150, inner = 88;
   `).join("");
 
 
-  /* Donut labels and perpendicular connector lines. */
+/* Donut labels without connector lines. */
 
-  /* Cleaner donut labels with shorter angled connectors. */
+const labels = slices.map(item => {
+  const right = item.side === "right";
 
-  const labels = slices.map(item => {
-    const right = item.side === "right";
+  const tx = right ? 790 : 210;
+  const anchor = right ? "start" : "end";
+  const labelY = item.labelY;
 
-    const tx = right ? 790 : 210;
-    const anchor = right ? "start" : "end";
+  const percentage =
+    item.count / summary.n * 100;
 
-    const startX =
-      cx + (outer + 3) * Math.cos(item.mid);
+  return `
+    <text
+      x="${tx}"
+      y="${labelY - 17}"
+      text-anchor="${anchor}"
+      class="donut-percent"
+      fill="${item.color}"
+    >${fmt(percentage)}%</text>
 
-    const startY =
-      cy + (outer + 3) * Math.sin(item.mid);
+    <text
+      x="${tx}"
+      y="${labelY + 7}"
+      text-anchor="${anchor}"
+      class="donut-category"
+      fill="${item.color}"
+    >${esc(item.label)}</text>
 
-    const labelEndX = right ? tx - 14 : tx + 14;
-    const labelY = item.labelY;
+    <text
+      x="${tx}"
+      y="${labelY + 31}"
+      text-anchor="${anchor}"
+      class="donut-count"
+      fill="${item.color}"
+    >${item.count.toLocaleString("en-SG")}</text>
+  `;
+}).join("");
 
-    const percentage =
-      item.count / summary.n * 100;
-
-    return `
-      <path
-        d="M ${startX} ${startY} L ${labelEndX} ${labelY - 5}"
-        fill="none"
-        stroke="${item.color}"
-        stroke-width="2"
-        stroke-linecap="round"
-        opacity="0.85"
-      />
-
-      <text
-        x="${tx}"
-        y="${labelY - 17}"
-        text-anchor="${anchor}"
-        class="donut-percent"
-      >${fmt(percentage)}%</text>
-
-      <text
-        x="${tx}"
-        y="${labelY + 7}"
-        text-anchor="${anchor}"
-        class="donut-category"
-      >${esc(item.label)}</text>
-
-      <text
-        x="${tx}"
-        y="${labelY + 31}"
-        text-anchor="${anchor}"
-        class="donut-count"
-      >${item.count.toLocaleString("en-SG")}</text>
-    `;
-  }).join("");
 
 
   const svg = `
@@ -481,31 +466,42 @@ function simpleBarChart(title, items, note = "") {
 ========================================================= */
 
 function ageSexFigure(records) {
-const AGE_GROUP_ORDER = [
-  "Under 30",
-  "30–39",
-  "40–49",
-  "50–59",
-  "60+"
-];
+  const AGE_GROUP_ORDER = [
+    "Under 30",
+    "30–39",
+    "40–49",
+    "50–59",
+    "60+"
+  ];
 
-const ageGroups = [
-  ...new Set(records.map(r => r.age).filter(Boolean))
-].sort((a, b) => {
-  const indexA = AGE_GROUP_ORDER.indexOf(a);
-  const indexB = AGE_GROUP_ORDER.indexOf(b);
+  const normaliseAgeGroup = value =>
+    String(value)
+      .trim()
+      .replace(/-/g, "–")
+      .replace(/\s+/g, " ");
 
-  // Known age groups follow the specified order.
-  if (indexA !== -1 && indexB !== -1) {
-    return indexA - indexB;
-  }
+  const ageGroups = [
+    ...new Set(records.map(r => r.age).filter(Boolean))
+  ].sort((a, b) => {
+    const indexA = AGE_GROUP_ORDER.indexOf(
+      normaliseAgeGroup(a)
+    );
 
-  // Keep any unexpected categories after the known groups.
-  if (indexA !== -1) return -1;
-  if (indexB !== -1) return 1;
+    const indexB = AGE_GROUP_ORDER.indexOf(
+      normaliseAgeGroup(b)
+    );
 
-  return a.localeCompare(b, undefined, { numeric: true });
-});
+    if (indexA !== -1 && indexB !== -1) {
+      return indexA - indexB;
+    }
+
+    if (indexA !== -1) return -1;
+    if (indexB !== -1) return 1;
+
+    return String(a).localeCompare(String(b), undefined, {
+      numeric: true
+    });
+  });
 
   if (!ageGroups.length) {
     return empty(
