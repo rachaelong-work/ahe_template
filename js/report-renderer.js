@@ -1,1444 +1,1357 @@
 
-/** Responsive report renderer. All counts and percentages are computed from selected records. */
-import { $, escapeHTML } from "./utils.js";
-import {
-  analyse,
-  categorySummary,
-  subgroupTable as calculateSubgroupTable,
-  readinessStages
-} from "./assessment-analysis.js";
+import {$,escapeHTML} from "./utils.js";
+import {analyse,subgroupTable as crossTab,readinessStages} from "./assessment-analysis.js";
 
-const esc = escapeHTML;
+const e=escapeHTML;
 
-const colors = [
-  "#286c9f",
-  "#39977c",
-  "#d49a32",
-  "#7c69a8",
-  "#d45d62",
-  "#5d91b8",
-  "#88a94e",
-  "#b87543"
-];
-
-const fmt = (value, decimals = 1) => {
-  if (value == null || !Number.isFinite(Number(value))) return "—";
-
-  return Number(value).toLocaleString("en-SG", {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals
-  });
+const C={
+  Normal:"#39a96b",
+  "High-normal":"#e6b83f",
+  "Grade 1 hypertension":"#e87525",
+  "Grade 2 hypertension":"#d83b36",
+  Under:"#d83b36",
+  Over:"#d83b36",
+  Female:"#d66b9b",
+  Male:"#286c9f",
+  Management:"#286c9f",
+  "Non-management":"#69a9c9"
 };
 
-const pct = (numerator, denominator) =>
-  denominator ? `${fmt(numerator / denominator * 100, 1)}%` : "—";
+const fmt=(v,d=1)=>
+  v==null||!Number.isFinite(Number(v))
+    ?"—"
+    :Number(v).toLocaleString("en-SG",{
+      minimumFractionDigits:d,
+      maximumFractionDigits:d
+    });
 
+const color=(label,i=0)=>
+  C[label]||[
+    "#286c9f",
+    "#39977c",
+    "#d49a32",
+    "#7c69a8",
+    "#d45d62",
+    "#5d91b8"
+  ][i%6];
 
-/* =========================================================
-   1. SHARED FIGURE HELPERS
-========================================================= */
-
-function legend(items) {
-  if (!items || !items.length) return "";
-
+function legend(items){
   return `
-    <div class="legend" role="list" aria-label="Figure legend">
-      ${items.map(item => `
-        <span role="listitem">
-          <i style="background:${item.color}"></i>
-          ${esc(item.label)}
+    <div class="legend">
+      ${items.map((x,i)=>`
+        <span>
+          <i style="background:${x.color||color(x.label,i)}"></i>
+          ${e(x.label)}
         </span>
       `).join("")}
     </div>
   `;
 }
 
-function empty(title) {
+function table(headers,rows){
   return `
-    <figure class="figure">
-      <figcaption class="figure-title">${esc(title)}</figcaption>
-      <p class="hint">
-        No valid responses for this measure in the selected dataset.
-      </p>
-    </figure>
-  `;
-}
-
-function figure(title, content, note = "") {
-  return `
-    <figure class="figure">
-      <figcaption class="figure-title">${esc(title)}</figcaption>
-      ${content}
-      ${note ? `<p class="figure-note">${esc(note)}</p>` : ""}
-    </figure>
-  `;
-}
-
-
-/* =========================================================
-   2. CATEGORICAL BAR CHART
-   Used for blood pressure, readiness and other categories.
-========================================================= */
-
-function categoryChart(records, key, title) {
-  const summary = categorySummary(records, key);
-
-  if (!summary.n) return empty(title);
-
-  const palette = summary.categories.map(
-    (_, index) => colors[index % colors.length]
-  );
-
-  const maxCount = Math.max(
-    1,
-    ...summary.categories.map(item => item.count)
-  );
-
-  const height = Math.max(
-    90,
-    summary.categories.length * 30 + 20
-  );
-
-  const left = 18;
-  const plotWidth = 510;
-
-  const bars = summary.categories.map((item, index) => {
-    const y = 12 + index * 30;
-    const width = item.count / maxCount * plotWidth;
-
-    return `
-      <g>
-        <rect
-          x="${left}"
-          y="${y}"
-          width="${plotWidth}"
-          height="18"
-          rx="4"
-          class="bar-bg"
-        />
-
-        <rect
-          x="${left}"
-          y="${y}"
-          width="${width}"
-          height="18"
-          rx="4"
-          fill="${palette[index]}"
-        />
-
-        <text
-          x="${left + width + 7}"
-          y="${y + 14}"
-          class="chart-value"
-        >
-          ${item.count} · ${fmt(item.percent, 1)}%
-        </text>
-      </g>
-    `;
-  }).join("");
-
-  const details = `
     <div class="table-wrap">
       <table class="report-table">
         <thead>
-          <tr>
-            <th>Source category label (full text)</th>
-            <th>Count</th>
-            <th>Valid n</th>
-            <th>Percentage</th>
-          </tr>
+          <tr>${headers.map(x=>`<th>${x}</th>`).join("")}</tr>
         </thead>
-
         <tbody>
-          ${summary.categories.map(item => `
+          ${rows.map(r=>`
             <tr>
-              <th>${esc(item.label)}</th>
-              <td>${item.count}</td>
-              <td>${summary.n}</td>
-              <td>${fmt(item.percent, 1)}%</td>
+              ${r.map((x,i)=>
+                i===0?`<th>${x}</th>`:`<td>${x}</td>`
+              ).join("")}
             </tr>
           `).join("")}
         </tbody>
       </table>
     </div>
   `;
+}
 
-  const chartLegend = legend(
-    summary.categories.map((item, index) => ({
-      label: `${item.label} — ${item.count} (${fmt(item.percent, 1)}%)`,
-      color: palette[index]
-    }))
-  );
-
-  return figure(
-    title,
-
-    `
-      <svg
-        class="chart-svg"
-        viewBox="0 0 680 ${height}"
-        role="img"
-        aria-label="${esc(title)}"
-      >
-        ${bars}
-      </svg>
-
-      ${chartLegend}
-      ${details}
-    `,
-
-    `Valid n=${summary.n}; missing/blank=${summary.missing}. Percentage denominator is valid nonblank responses for this field.`
-  );
+function fig(title,svg,items,note=""){
+  return `
+    <figure class="figure">
+      <figcaption class="figure-title">${e(title)}</figcaption>
+      ${svg}
+      ${legend(items)}
+      ${note?`<p class="figure-note">${e(note)}</p>`:""}
+    </figure>
+  `;
 }
 
 
 /* =========================================================
-   3. DEMOGRAPHIC DONUT CHART
-   Used for age group, sex and designation.
+   DONUT CHART
 ========================================================= */
 
-function donutChart(records, key, title) {
-  const summary = categorySummary(records, key);
+function donut(title,items,note=""){
+  const data=items.filter(x=>x.count>0);
+  const n=data.reduce((a,x)=>a+x.count,0);
 
-  if (!summary.n) return empty(title);
+  if(!n){
+    return `<p class="hint">${e(title)}: no valid responses.</p>`;
+  }
 
-  const cx = 150;
-  const cy = 150;
-  const outerRadius = 105;
-  const innerRadius = 62;
+  let a=-Math.PI/2;
 
-  let angle = -Math.PI / 2;
+  const paths=data.map((x,i)=>{
+    const end=a+x.count/n*2*Math.PI;
+    const large=end-a>Math.PI?1:0;
+    const r=100,ri=58,cx=115,cy=115;
 
-  const paths = [];
-  const legendItems = [];
-
-  summary.categories.forEach((item, index) => {
-    const portion = item.count / summary.n;
-    const nextAngle = angle + portion * Math.PI * 2;
-
-    const x1 = cx + outerRadius * Math.cos(angle);
-    const y1 = cy + outerRadius * Math.sin(angle);
-
-    const x2 = cx + outerRadius * Math.cos(nextAngle);
-    const y2 = cy + outerRadius * Math.sin(nextAngle);
-
-    const innerX1 = cx + innerRadius * Math.cos(angle);
-    const innerY1 = cy + innerRadius * Math.sin(angle);
-
-    const innerX2 = cx + innerRadius * Math.cos(nextAngle);
-    const innerY2 = cy + innerRadius * Math.sin(nextAngle);
-
-    const largeArc = nextAngle - angle > Math.PI ? 1 : 0;
-
-    const path = `
-      M ${x1} ${y1}
-      A ${outerRadius} ${outerRadius} 0 ${largeArc} 1 ${x2} ${y2}
-      L ${innerX2} ${innerY2}
-      A ${innerRadius} ${innerRadius} 0 ${largeArc} 0 ${innerX1} ${innerY1}
+    const p=`
+      M ${cx+r*Math.cos(a)} ${cy+r*Math.sin(a)}
+      A ${r} ${r} 0 ${large} 1
+      ${cx+r*Math.cos(end)} ${cy+r*Math.sin(end)}
+      L ${cx+ri*Math.cos(end)} ${cy+ri*Math.sin(end)}
+      A ${ri} ${ri} 0 ${large} 0
+      ${cx+ri*Math.cos(a)} ${cy+ri*Math.sin(a)}
       Z
     `;
 
-    const color = colors[index % colors.length];
-
-    paths.push(`
+    const s=`
       <path
-        d="${path}"
-        fill="${color}"
-        stroke="#ffffff"
+        d="${p}"
+        fill="${x.color||color(x.label,i)}"
+        stroke="white"
         stroke-width="2"
-      >
-        <title>
-          ${esc(item.label)}: ${item.count} (${fmt(item.percent, 1)}%)
-        </title>
-      </path>
-    `);
+      />
+    `;
 
-    legendItems.push({
-      label: `${item.label} — ${item.count} (${fmt(item.percent, 1)}%)`,
-      color
-    });
+    a=end;
+    return s;
+  }).join("");
 
-    angle = nextAngle;
-  });
+  const itemsLegend=data.map(x=>({
+    label:`${x.label}: ${x.count} (${fmt(x.count/n*100)}%)`,
+    color:x.color||color(x.label)
+  }));
 
-  const chartLegend = legend(legendItems);
-
-  const details = `
-    <div class="table-wrap">
-      <table class="report-table">
-        <thead>
-          <tr>
-            <th>Category</th>
-            <th>Count</th>
-            <th>Valid n</th>
-            <th>Percentage</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          ${summary.categories.map(item => `
-            <tr>
-              <th>${esc(item.label)}</th>
-              <td>${item.count}</td>
-              <td>${summary.n}</td>
-              <td>${fmt(item.percent, 1)}%</td>
-            </tr>
-          `).join("")}
-        </tbody>
-      </table>
-    </div>
-  `;
-
-  return figure(
+  return fig(
     title,
-
     `
       <div class="chart-center">
-        <svg
-          class="chart-svg donut-svg"
-          viewBox="0 0 300 300"
-          role="img"
-          aria-label="${esc(title)} donut chart"
-        >
-          ${paths.join("")}
-
+        <svg class="chart-svg donut-svg" viewBox="0 0 230 230">
+          <g>${paths}</g>
           <text
-            x="${cx}"
-            y="${cy - 3}"
+            x="115"
+            y="111"
             text-anchor="middle"
             class="donut-total"
-          >
-            ${summary.n}
-          </text>
-
+          >${n}</text>
           <text
-            x="${cx}"
-            y="${cy + 19}"
+            x="115"
+            y="132"
             text-anchor="middle"
             class="donut-subtitle"
-          >
-            valid n
-          </text>
+          >valid n</text>
         </svg>
       </div>
-
-      ${chartLegend}
-      ${details}
     `,
-
-    `Valid n=${summary.n}; missing/blank=${summary.missing}. Donut segments show the share of valid nonblank responses.`
+    itemsLegend,
+    note||`Valid n=${n}; percentages use nonblank classified responses.`
   );
 }
 
 
 /* =========================================================
-   4. NUMERIC HISTOGRAM
-   Used for BMI, PBF, blood pressure and fitness measures.
+   CATEGORICAL BAR CHART
 ========================================================= */
 
-function numericHistogram(records, key, title, unit) {
-  const values = records
-    .map(record => record[key])
-    .filter(value =>
-      typeof value === "number" &&
-      Number.isFinite(value)
-    );
+function barChart(title,groups,note=""){
+  const rows=groups.map((g,i)=>({
+    label:g.label,
+    values:g.values||[
+      {
+        label:g.label,
+        count:g.count,
+        color:g.color||color(g.label,i)
+      }
+    ]
+  }));
 
-  if (!values.length) return empty(title);
+  const width=760;
+  const left=190;
+  const plot=430;
+  const rowH=38;
+  const height=rows.length*rowH+30;
 
-  const sorted = [...values].sort((a, b) => a - b);
-
-  const min = sorted[0];
-  const max = sorted[sorted.length - 1];
-
-  if (min === max) {
-    return figure(
-      title,
-
-      `
-        <p class="single-value">
-          All ${values.length} valid values are ${fmt(min, 2)} ${esc(unit)}.
-        </p>
-
-        ${legend([
-          {
-            label: `Observed value (${unit})`,
-            color: colors[0]
-          }
-        ])}
-      `,
-
-      `n=${values.length}; all observed values are identical.`
-    );
-  }
-
-  const binCount = 6;
-  const step = (max - min) / binCount;
-
-  const bins = Array.from(
-    { length: binCount },
-    (_, index) => ({
-      label:
-        `${fmt(min + index * step, 1)}–` +
-        `${fmt(index === binCount - 1 ? max : min + (index + 1) * step, 1)} ${unit}`,
-      count: 0
-    })
+  let max=Math.max(
+    1,
+    ...rows.flatMap(r=>r.values.map(v=>v.count||0))
   );
 
-  values.forEach(value => {
-    const index = Math.min(
-      binCount - 1,
-      Math.floor((value - min) / step)
-    );
-
-    bins[index].count++;
-  });
-
-  const maxCount = Math.max(
-    ...bins.map(item => item.count)
-  );
-
-  const left = 190;
-  const plotWidth = 500;
-  const height = bins.length * 36 + 34;
-
-  const bars = bins.map((item, index) => {
-    const y = 20 + index * 36;
-    const width = item.count / maxCount * plotWidth;
+  const bars=rows.map((r,i)=>{
+    let y=18+i*rowH;
 
     return `
       <text
-        x="${left - 8}"
-        y="${y + 17}"
+        x="${left-9}"
+        y="${y+16}"
         text-anchor="end"
         class="chart-label"
-      >
-        ${esc(item.label)}
-      </text>
+      >${e(r.label)}</text>
 
-      <rect
-        x="${left}"
-        y="${y}"
-        width="${plotWidth}"
-        height="21"
-        rx="4"
-        class="bar-bg"
-      />
+      ${r.values.map(v=>{
+        const w=(v.count||0)/max*plot;
 
-      <rect
-        x="${left}"
-        y="${y}"
-        width="${width}"
-        height="21"
-        rx="4"
-        fill="${colors[index % colors.length]}"
-      />
+        return `
+          <rect
+            x="${left}"
+            y="${y}"
+            width="${plot}"
+            height="21"
+            rx="3"
+            fill="#edf2f6"
+          />
 
-      <text
-        x="${left + width + 7}"
-        y="${y + 16}"
-        class="chart-value"
-      >
-        ${item.count} (${pct(item.count, values.length)})
-      </text>
+          <rect
+            x="${left}"
+            y="${y}"
+            width="${w}"
+            height="21"
+            rx="3"
+            fill="${v.color||color(v.label)}"
+          />
+
+          <text
+            x="${left+w+6}"
+            y="${y+15}"
+            class="chart-value"
+          >${v.display??v.count}</text>
+        `;
+      }).join("")}
     `;
   }).join("");
 
-  const chartLegend = legend(
-    bins.map((item, index) => ({
-      label: `${item.label}: ${item.count} (${pct(item.count, values.length)})`,
-      color: colors[index % colors.length]
-    }))
-  );
+  const lg=[];
 
-  return figure(
+  rows.forEach(r=>{
+    r.values.forEach(v=>{
+      const key=v.label;
+
+      if(!lg.some(x=>x.label===key)){
+        lg.push({
+          label:key,
+          color:v.color||color(key)
+        });
+      }
+    });
+  });
+
+  return fig(
     title,
-
-    `
-      <svg
-        class="chart-svg"
-        viewBox="0 0 ${left + plotWidth + 120} ${height}"
-        role="img"
-        aria-label="${esc(title)}"
-      >
-        ${bars}
-      </svg>
-
-      ${chartLegend}
-    `,
-
-    `n=${values.length}; intervals are descriptive bins across the observed range, not clinical categories.`
+    `<svg class="chart-svg" viewBox="0 0 ${width} ${height}" role="img">${bars}</svg>`,
+    lg,
+    note
   );
 }
 
 
 /* =========================================================
-   5. SUBGROUP TABLES
+   STACKED BAR CHART
 ========================================================= */
 
-function subgroupTable(records, category, group, title) {
-  const rows = calculateSubgroupTable(
-    records,
-    category,
-    group
-  );
+function stackedBar(title,groups,legendItems,note=""){
+  const w=760;
+  const left=190;
+  const plot=450;
+  const rh=42;
+  const h=groups.length*rh+25;
 
-  if (!rows.length) return empty(title);
+  const bars=groups.map((g,i)=>{
+    let x=left;
+    const y=15+i*rh;
 
-  const categories = [
-    ...new Set(
-      rows.flatMap(row =>
-        row.categories.map(category => category.label)
-      )
-    )
-  ];
-
-  return `
-    <div class="subgroup-block">
-      <h5>${esc(title)}</h5>
-
-      <div class="table-wrap">
-        <table class="report-table">
-          <thead>
-            <tr>
-              <th>${esc(groupLabel(group))}</th>
-              <th>Valid n</th>
-
-              ${categories.map(category => `
-                <th>
-                  ${esc(category)}
-                  <br>
-                  <small>n · % within group</small>
-                </th>
-              `).join("")}
-            </tr>
-          </thead>
-
-          <tbody>
-            ${rows.map(row => `
-              <tr>
-                <th>${esc(row.group)}</th>
-                <td>${row.n}</td>
-
-                ${categories.map(category => {
-                  const item = row.categories.find(
-                    value => value.label === category
-                  );
-
-                  return `
-                    <td>
-                      ${item
-                        ? `${item.count}<br>${fmt(item.percent, 1)}%`
-                        : "0<br>0.0%"}
-                    </td>
-                  `;
-                }).join("")}
-              </tr>
-            `).join("")}
-          </tbody>
-        </table>
-      </div>
-
-      <p class="figure-note">
-        Within each subgroup, percentages use that subgroup's valid
-        category responses as denominator. Categories with zero
-        responses are displayed as 0.
-      </p>
-    </div>
-  `;
-}
-
-function groupLabel(group) {
-  return {
-    age: "Age group",
-    sex: "Sex",
-    designation: "Designation"
-  }[group] || group;
-}
-
-
-/* =========================================================
-   6. TABLE HELPERS
-========================================================= */
-
-function numericTable(measures) {
-  return `
-    <div class="table-wrap">
-      <table class="report-table">
-        <thead>
-          <tr>
-            <th>Measure</th>
-            <th>Valid n</th>
-            <th>Missing</th>
-            <th>Mean</th>
-            <th>Median</th>
-            <th>SD</th>
-            <th>Min</th>
-            <th>Max</th>
-            <th>Unit</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          ${measures.map(item => `
-            <tr>
-              <th>${esc(item.label)}</th>
-              <td>${item.n}</td>
-              <td>${item.missing ?? "—"}</td>
-              <td>${fmt(item.mean, 2)}</td>
-              <td>${fmt(item.median, 2)}</td>
-              <td>${fmt(item.sd, 2)}</td>
-              <td>${fmt(item.min, 2)}</td>
-              <td>${fmt(item.max, 2)}</td>
-              <td>${esc(item.unit)}</td>
-            </tr>
-          `).join("")}
-        </tbody>
-      </table>
-    </div>
-  `;
-}
-
-function exactPercentTable(items, title) {
-  if (!items.length) return empty(title);
-
-  return `
-    <div class="table-wrap">
-      <table class="report-table">
-        <thead>
-          <tr>
-            <th>Response / category</th>
-            <th>Count</th>
-            <th>Valid n</th>
-            <th>Percentage</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          ${items.map(item => `
-            <tr>
-              <th>${esc(item.label)}</th>
-              <td>${item.count ?? item.value}</td>
-              <td>${item.denominator ?? item.n ?? "—"}</td>
-              <td>
-                ${item.percent == null
-                  ? "—"
-                  : `${fmt(item.percent, 1)}%`}
-              </td>
-            </tr>
-          `).join("")}
-        </tbody>
-      </table>
-    </div>
-  `;
-}
-
-
-/* =========================================================
-   7. LIFESTYLE COMPARISON FIGURE
-========================================================= */
-
-function barComparison(title, met, n, target) {
-  if (!n) return empty(title);
-
-  const notMet = n - met;
-
-  const metPercent = met / n * 100;
-  const notMetPercent = notMet / n * 100;
-
-  return figure(
-    title,
-
-    `
-      <div class="comparison">
-        <div>
-          <span>Meeting criterion</span>
-
-          <strong>
-            ${met} / ${n} (${fmt(metPercent, 1)}%)
-          </strong>
-
-          <div class="stack">
-            <i
-              style="width:${metPercent}%;background:#39977c"
-            ></i>
-          </div>
-        </div>
-
-        <div>
-          <span>Not meeting criterion</span>
-
-          <strong>
-            ${notMet} / ${n} (${fmt(notMetPercent, 1)}%)
-          </strong>
-
-          <div class="stack">
-            <i
-              style="width:${notMetPercent}%;background:#d49a32"
-            ></i>
-          </div>
-        </div>
-      </div>
-
-      ${legend([
-        {
-          label: `Meeting: ${met} (${fmt(metPercent, 1)}%)`,
-          color: "#39977c"
-        },
-        {
-          label: `Not meeting: ${notMet} (${fmt(notMetPercent, 1)}%)`,
-          color: "#d49a32"
-        }
-      ])}
-    `,
-
-    `Criterion: ${target}. Valid numeric responses only; missing responses excluded from denominator.`
-  );
-}
-
-
-/* =========================================================
-   8. PERCEPTION CHART
-========================================================= */
-
-function perceptionChart(data, benchmarks) {
-  const valid = data.filter(
-    item => item.n && item.mean != null
-  );
-
-  if (!valid.length) {
-    return empty("Perception scores");
-  }
-
-  const width = 780;
-  const left = 230;
-  const plotWidth = 400;
-  const rowHeight = 48;
-  const height = valid.length * rowHeight + 30;
-
-  const bars = valid.map((item, index) => {
-    const y = 20 + index * rowHeight;
-
-    const meanWidth =
-      item.mean / 10 * plotWidth;
-
-    const benchmark = Number(
-      benchmarks[item.key]
+    const total=g.values.reduce(
+      (s,v)=>s+v.count,
+      0
     );
 
-    const hasBenchmark =
-      Number.isFinite(benchmark);
+    const label=`${g.label}`;
 
-    const benchmarkWidth = hasBenchmark
-      ? benchmark / 10 * plotWidth
-      : 0;
+    const seg=g.values.map(v=>{
+      const ww=total?v.count/total*plot:0;
 
-    return `
-      <text
-        x="${left - 8}"
-        y="${y + 15}"
-        text-anchor="end"
-        class="chart-label"
-      >
-        ${esc(item.label)}
-      </text>
-
-      <rect
-        x="${left}"
-        y="${y}"
-        width="${plotWidth}"
-        height="15"
-        class="bar-bg"
-      />
-
-      <rect
-        x="${left}"
-        y="${y}"
-        width="${meanWidth}"
-        height="15"
-        fill="#286c9f"
-      />
-
-      <text
-        x="${left + meanWidth + 6}"
-        y="${y + 12}"
-        class="chart-value"
-      >
-        ${fmt(item.mean, 2)}
-      </text>
-
-      ${hasBenchmark ? `
+      const t=`
         <rect
-          x="${left}"
-          y="${y + 20}"
-          width="${plotWidth}"
-          height="15"
-          class="bar-bg"
-        />
-
-        <rect
-          x="${left}"
-          y="${y + 20}"
-          width="${benchmarkWidth}"
-          height="15"
-          fill="#d49a32"
+          x="${x}"
+          y="${y}"
+          width="${ww}"
+          height="23"
+          fill="${v.color}"
         />
 
         <text
-          x="${left + benchmarkWidth + 6}"
-          y="${y + 32}"
-          class="chart-value"
-        >
-          PSD ${fmt(benchmark, 1)}
-        </text>
-      ` : ""}
+          x="${x+ww/2}"
+          y="${y+16}"
+          text-anchor="middle"
+          fill="#fff"
+          font-size="11"
+        >${total?fmt(v.count/total*100,0)+"%":""}</text>
+      `;
+
+      x+=ww;
+      return t;
+    }).join("");
+
+    return `
+      <text
+        x="${left-9}"
+        y="${y+16}"
+        text-anchor="end"
+        class="chart-label"
+      >${e(label)}</text>
+      ${seg}
     `;
   }).join("");
 
-  return figure(
-    "Agency perception mean compared with PSD benchmark",
-
-    `
-      <svg
-        class="chart-svg"
-        viewBox="0 0 ${width} ${height}"
-        role="img"
-        aria-label="Agency perception mean compared with PSD benchmark"
-      >
-        ${bars}
-      </svg>
-
-      ${legend([
-        {
-          label: "Agency mean",
-          color: "#286c9f"
-        },
-        {
-          label: "PSD benchmark",
-          color: "#d49a32"
-        }
-      ])}
-    `,
-
-    "Scale is 1–10. Means are calculated from valid numeric responses; PSD benchmark values are editable report settings, not calculated from this dataset."
+  return fig(
+    title,
+    `<svg class="chart-svg" viewBox="0 0 ${w} ${h}">${bars}</svg>`,
+    legendItems,
+    note
   );
 }
 
 
 /* =========================================================
-   9. MAIN REPORT RENDERER
+   DISTRIBUTION TABLE
 ========================================================= */
 
-function renderReport(records, meta = {}) {
-  const m = analyse(records);
+function distributionTable(title,records,key,groupKey=null){
+  const vals=records.filter(r=>r[key]);
 
-  const company = meta.company || "Agency";
+  if(!vals.length){
+    return `
+      <h4>${e(title)}</h4>
+      <p class="hint">No valid classified responses.</p>
+    `;
+  }
 
-  const allMeasures = m.measures.map(item => ({
-    ...item,
-    missing: m.n - item.n
-  }));
+  if(!groupKey){
+    const counts={};
 
+    vals.forEach(r=>{
+      counts[r[key]]=(counts[r[key]]||0)+1;
+    });
 
-  /* -------------------------------------------------------
-     COVER AND OVERVIEW
-  ------------------------------------------------------- */
+    const n=vals.length;
 
-  $("outCompany").textContent =
-    `${company} | Corporate Health & Fitness Report`;
+    return `
+      <h4>${e(title)}</h4>
+      ${table(
+        ["Category","Count","Valid n","Percentage"],
+        Object.entries(counts).map(([k,v])=>[
+          e(k),
+          v,
+          n,
+          fmt(v/n*100)+"%"
+        ])
+      )}
+    `;
+  }
 
-  $("outMeta").textContent =
-    `Assessment: ${meta.programme || "AHE assessment"} · ` +
-    `Date: ${meta.date || "Not stated"} · ` +
-    `Participants: ${m.n.toLocaleString("en-SG")} · ` +
-    `Prepared by: ${meta.author || "Not stated"}`;
-
-  $("overview").textContent =
-    `This report describes ${m.n.toLocaleString("en-SG")} participant records selected for ${company}. ` +
-    "Counts and percentages are calculated from the imported records. " +
-    "For each metric, the valid-response denominator is reported; missing or invalid values are not silently treated as zero.";
-
-  $("aboutOut").textContent =
-    meta.about ||
-    "This report follows the section structure of the supplied AHE 6.0 report template. It presents descriptive group-level results from the imported Tableau extract. Results are not clinical diagnoses.";
-
-  $("demoNarrative").textContent =
-    "Demographic distributions are based on non-blank responses. Each chart reports its valid sample size and missing responses.";
-
-
-  /* -------------------------------------------------------
-     DEMOGRAPHICS
-     All three demographic figures use donut charts.
-  ------------------------------------------------------- */
-
-  $("demoBars").innerHTML = [
-    donutChart(
-      records,
-      "age",
-      "Figure 1. Age-group distribution"
-    ),
-
-    donutChart(
-      records,
-      "sex",
-      "Figure 2a. Sex distribution"
-    ),
-
-    donutChart(
-      records,
-      "designation",
-      "Figure 2b. Designation distribution"
+  const groups=[
+    ...new Set(
+      records.map(r=>r[groupKey]).filter(Boolean)
     )
-  ].join("");
+  ];
 
+  const cats=[
+    ...new Set(vals.map(r=>r[key]))
+  ];
 
-  /* -------------------------------------------------------
-     BLOOD PRESSURE
-  ------------------------------------------------------- */
+  return `
+    <h4>${e(title)}</h4>
+    ${table(
+      [
+        groupKey==="age"?"Age group":
+        groupKey==="sex"?"Sex":"Designation",
+        "Responded n",
+        ...cats.map(e)
+      ],
+      groups.map(g=>{
+        const subset=vals.filter(r=>r[groupKey]===g);
+        const n=subset.length;
 
-  $("bpCharts").innerHTML =
-    categoryChart(
-      records,
-      "bpCategory",
-      "Figure 3. Blood-pressure categories as supplied in Tableau"
-    ) +
+        return [
+          e(g),
+          n,
+          ...cats.map(c=>{
+            const count=subset.filter(r=>r[key]===c).length;
 
-    numericHistogram(
-      records,
-      "sbp",
-      "Systolic blood pressure distribution",
-      "mmHg"
-    ) +
-
-    numericHistogram(
-      records,
-      "dbp",
-      "Diastolic blood pressure distribution",
-      "mmHg"
-    );
-
-
-  /* -------------------------------------------------------
-     BODY COMPOSITION
-
-     BMI and PBF are shown as observed numeric values.
-     No category cut-offs are inferred.
-  ------------------------------------------------------- */
-
-  $("bodyCharts").innerHTML =
-    numericHistogram(
-      records,
-      "bmi",
-      "BMI distribution (observed values)",
-      "kg/m²"
-    ) +
-
-    numericHistogram(
-      records,
-      "fat",
-      "Percentage body-fat distribution (observed values)",
-      "%"
-    ) +
-
-    categoryChart(
-      records,
-      "smmCat",
-      "Skeletal muscle mass category (source labels)"
-    ) +
-
-    numericHistogram(
-      records,
-      "smm",
-      "Skeletal muscle mass distribution",
-      "kg"
-    );
-
-
-  /* -------------------------------------------------------
-     HEALTH TABLES
-  ------------------------------------------------------- */
-
-  $("healthTables").innerHTML = `
-    <h4>Health indicator descriptive statistics</h4>
-
-    ${numericTable(
-      allMeasures.filter(item =>
-        ["bmi", "fat", "smm", "sbp", "dbp"].includes(item.key)
-      )
+            return `${count} (${fmt(n?count/n*100:0)}%)`;
+          })
+        ];
+      })
     )}
-
-    <h4>Blood-pressure category by demographic subgroup</h4>
-
-    ${subgroupTable(records, "bpCategory", "age", "Blood pressure by age group")}
-    ${subgroupTable(records, "bpCategory", "sex", "Blood pressure by sex")}
-    ${subgroupTable(records, "bpCategory", "designation", "Blood pressure by designation")}
-
-    <h4>SMM category by demographic subgroup</h4>
-
-    ${subgroupTable(records, "smmCat", "age", "SMM by age group")}
-    ${subgroupTable(records, "smmCat", "sex", "SMM by sex")}
-    ${subgroupTable(records, "smmCat", "designation", "SMM by designation")}
   `;
+}
 
 
-  /* -------------------------------------------------------
-     LIFESTYLE FIGURES
-  ------------------------------------------------------- */
+/* =========================================================
+   CROSS-TABULATION
+========================================================= */
 
-  $("lifestyleCharts").innerHTML =
-    m.behavior.map(item =>
-      barComparison(
-        `${item.label}: criterion attainment`,
-        item.met,
-        item.n,
-        item.target
-      )
-    ).join("");
+function crossTable(title,records,key,group){
+  const rows=crossTab(records,key,group);
 
-
-  $("lifestyleTable").innerHTML = `
-    <h4>Exact lifestyle indicator counts and percentages</h4>
-
-    <div class="table-wrap">
-      <table class="report-table">
-        <thead>
-          <tr>
-            <th>Indicator</th>
-            <th>Target</th>
-            <th>Valid n</th>
-            <th>Missing</th>
-            <th>Meeting target</th>
-            <th>Not meeting target</th>
-            <th>Meeting %</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          ${m.behavior.map(item => `
-            <tr>
-              <th>${esc(item.label)}</th>
-              <td>${esc(item.target)}</td>
-              <td>${item.n}</td>
-              <td>${item.missing}</td>
-              <td>${item.met}</td>
-              <td>${item.notMet}</td>
-              <td>
-                ${item.percent == null
-                  ? "—"
-                  : `${fmt(item.percent, 1)}%`}
-              </td>
-            </tr>
-          `).join("")}
-        </tbody>
-      </table>
-    </div>
-
-    <p class="figure-note">
-      The threshold descriptions are displayed transparently.
-      They are applied only to numeric responses present in the CSV;
-      they do not establish clinical diagnoses.
-    </p>
-  `;
-
-
-  /* -------------------------------------------------------
-     LIFESTYLE APPENDIX
-  ------------------------------------------------------- */
-
-  const lifestyleKeys = [
-    "aerobicCat",
-    "strengthCat",
-    "healthyCat",
-    "sedentaryCat"
+  const cats=[
+    ...new Set(
+      rows.flatMap(r=>r.categories.map(c=>c.label))
+    )
   ];
 
-  const lifestyleLabels = [
-    "Aerobic activity category (source labels)",
-    "Strength-training category (source labels)",
-    "Healthier-choice category (source labels)",
-    "Sedentary category (source labels)"
-  ];
+  return `
+    <h4>${e(title)}</h4>
+    ${table(
+      [
+        group==="age"?"Age group":
+        group==="sex"?"Sex":"Designation",
+        "Responded n",
+        ...cats.map(e)
+      ],
+      rows.map(r=>[
+        e(r.group),
+        r.n,
+        ...cats.map(c=>{
+          const x=r.categories.find(v=>v.label===c);
 
-  const lifestyleNames = [
-    "Aerobic activity",
-    "Strength training",
-    "Healthier choices",
-    "Sedentary behaviour"
-  ];
-
-  const lifestyleCharts = lifestyleKeys.map(
-    (key, index) =>
-      categoryChart(records, key, lifestyleLabels[index])
-  ).join("");
-
-  const lifestyleSubgroups = lifestyleKeys.map(
-    (key, index) =>
-      ["age", "sex", "designation"].map(group =>
-        subgroupTable(
-          records,
-          key,
-          group,
-          `${lifestyleNames[index]} by ${groupLabel(group)}`
-        )
-      ).join("")
-  ).join("");
-
-  $("lifestyleAppendix").innerHTML =
-    lifestyleCharts + lifestyleSubgroups;
-
-
-  /* -------------------------------------------------------
-     FITNESS FIGURES AND TABLES
-  ------------------------------------------------------- */
-
-  const fitnessKeys = [
-    "bal",
-    "shoulder",
-    "grip",
-    "sitStand",
-    "stepHR"
-  ];
-
-  const fitnessLabels = [
-    "Balance",
-    "Shoulder mobility",
-    "Handgrip strength",
-    "Sit-to-Stand",
-    "3-minute step-test recovery heart rate"
-  ];
-
-  $("fitnessCharts").innerHTML =
-    fitnessKeys.map((key, index) =>
-      numericHistogram(
-        records,
-        key,
-        fitnessLabels[index],
-        allMeasures.find(item => item.key === key)?.unit || ""
-      )
-    ).join("") +
-
-    categoryChart(
-      records,
-      "fitnessCat",
-      "Fitness category (source labels, if supplied)"
-    );
-
-
-  $("fitnessTables").innerHTML = `
-    <h4>Fitness descriptive statistics</h4>
-
-    ${numericTable(
-      allMeasures.filter(item =>
-        fitnessKeys.includes(item.key)
-      )
+          return `${x?.count||0} (${fmt(x?.percent||0)}%)`;
+        })
+      ])
     )}
-
-    ${["fitnessCat"].map(key =>
-      ["age", "sex", "designation"].map(group =>
-        subgroupTable(
-          records,
-          key,
-          group,
-          `Fitness category by ${groupLabel(group)}`
-        )
-      ).join("")
-    ).join("")}
   `;
+}
 
 
-  /* -------------------------------------------------------
-     READINESS
-  ------------------------------------------------------- */
+/* =========================================================
+   FIGURE 1 AND TABLE 1: AGE GROUP BY SEX
+========================================================= */
 
-  $("readinessCharts").innerHTML =
-    categoryChart(
-      records,
-      "readiness",
-      "Figure 6. Readiness stage distribution"
+function ageSex(records){
+  const ages=[
+    ...new Set(records.map(r=>r.age).filter(Boolean))
+  ].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+
+  const groups=ages.map(age=>{
+    const s=records.filter(
+      r=>r.age===age&&r.sex
     );
-
-  const ready = readinessStages.map(stage => {
-    const count = m.readiness[stage] || 0;
 
     return {
-      label: stage,
-      count,
-      denominator: m.rN,
-      percent: m.rN
-        ? count / m.rN * 100
-        : null
+      label:age,
+      values:["Female","Male"].map(sex=>({
+        label:sex,
+        count:s.filter(r=>r.sex===sex).length,
+        color:color(sex)
+      }))
     };
   });
 
-  $("readinessTable").innerHTML = `
-    <h4>Readiness counts and valid-response percentages</h4>
+  return {
+    chart:stackedBar(
+      "Figure 1. Sex distribution within each age group (%)",
+      groups,
+      [
+        {label:"Female",color:color("Female")},
+        {label:"Male",color:color("Male")}
+      ],
+      "Each age-group bar totals 100%; denominator is participants with a recorded sex in that age group."
+    ),
 
-    ${exactPercentTable(ready, "Readiness")}
+    table:`
+      <h4>Table 1. Percentage breakdown of sex distribution across age groups (%)</h4>
+      ${table(
+        ["Age group","Responded n","Female n (%)","Male n (%)"],
+        groups.map(g=>{
+          const n=g.values.reduce((s,v)=>s+v.count,0);
 
-    <p class="figure-note">
-      Unrecognised nonblank readiness labels are retained in the
-      category chart; named stage rows follow the AHE 5-stage model.
-    </p>
-  `;
+          return [
+            e(g.label),
+            n,
+            ...g.values.map(v=>
+              `${v.count} (${fmt(n?v.count/n*100:0)}%)`
+            )
+          ];
+        })
+      )}
+    `
+  };
+}
 
 
-  /* -------------------------------------------------------
-     PERCEPTION
-  ------------------------------------------------------- */
+/* =========================================================
+   BINARY GUIDELINE FIGURES
+========================================================= */
 
-  $("perceptionCharts").innerHTML =
-    perceptionChart(
-      m.perception,
-      meta.psd || {}
+function binaryFigure(title,records,field,kind){
+  const vals=records
+    .map(r=>r[field])
+    .filter(v=>
+      v!==null&&
+      v!==undefined&&
+      String(v).trim()!==""
     );
 
+  const yes=vals.filter(v=>kind(v)===true).length;
+  const no=vals.filter(v=>kind(v)===false).length;
+  const n=yes+no;
 
-  $("perceptionTable").innerHTML = `
-    <div class="table-wrap">
-      <table class="report-table">
-        <thead>
-          <tr>
-            <th>Domain</th>
-            <th>Valid n</th>
-            <th>Missing</th>
-            <th>Mean (1–10)</th>
-            <th>Median</th>
-            <th>SD</th>
-            <th>PSD benchmark</th>
-          </tr>
-        </thead>
+  return stackedBar(
+    title,
+    [{
+      label:"Staff",
+      values:[
+        {
+          label:"Meets guideline",
+          count:yes,
+          color:"#39977c"
+        },
+        {
+          label:"Does not meet",
+          count:no,
+          color:"#d49a32"
+        }
+      ]
+    }],
+    [
+      {
+        label:`Meets guideline: ${yes} (${fmt(n?yes/n*100:0)}%)`,
+        color:"#39977c"
+      },
+      {
+        label:`Does not meet: ${no} (${fmt(n?no/n*100:0)}%)`,
+        color:"#d49a32"
+      }
+    ],
+    `Valid n=${n}; counts shown in legend. Responses not classifiable from the source response are excluded.`
+  );
+}
 
-        <tbody>
-          ${m.perception.map(item => `
-            <tr>
-              <th>${esc(item.label)}</th>
-              <td>${item.n}</td>
-              <td>${m.n - item.n}</td>
-              <td>${fmt(item.mean, 2)}</td>
-              <td>${fmt(item.median, 2)}</td>
-              <td>${fmt(item.sd, 2)}</td>
-              <td>${fmt(meta.psd?.[item.key], 1)}</td>
-            </tr>
-          `).join("")}
-        </tbody>
-      </table>
-    </div>
-  `;
 
+/* =========================================================
+   MAIN REPORT RENDERER
+========================================================= */
 
-  /* -------------------------------------------------------
-     KEY FINDINGS
-  ------------------------------------------------------- */
+function renderReport(records,meta={}){
+  const m=analyse(records);
+  const r=m.records;
+  const company=meta.company||"Company";
 
-  const strongest = m.measures
-    .filter(item => item.n && item.mean != null)
-    .slice(0, 3)
-    .map(item =>
-      `${item.label}: mean ${fmt(item.mean, 2)} ${item.unit} (n=${item.n})`
-    );
+  const put=(id,html)=>{
+    const el=$(id);
+    if(el)el.innerHTML=html;
+  };
 
-  const aerobic = m.behavior.find(
-    item => item.key === "aerobic"
+  const text=(id,value)=>{
+    const el=$(id);
+    if(el)el.textContent=value;
+  };
+
+  text(
+    "outCompany",
+    `${company} | Corporate Health & Fitness Report`
   );
 
-  $("keyFindings").innerHTML = `
-    <ul class="findings">
-      <li>
-        Selected dataset:
-        <strong>${m.n.toLocaleString("en-SG")}</strong>
-        participant records.
-      </li>
+  text(
+    "outMeta",
+    `Assessment: ${meta.programme||"AHE assessment"} · Date: ${meta.date||"Not stated"} · Participants: ${m.n} · Prepared by: ${meta.author||"Not stated"}`
+  );
 
-      <li>
-        ${
-          aerobic?.percent == null
-            ? "Aerobic activity target attainment is unavailable."
-            : `${fmt(aerobic.percent, 1)}% (${aerobic.met}/${aerobic.n}) of valid aerobic responses meet the displayed 150-minute target.`
-        }
-      </li>
+  text(
+    "overview",
+    `This report summarises ${m.n.toLocaleString("en-SG")} participant records for ${company}. Percentages use valid responses for the relevant measure; missing or unclassifiable responses are excluded and reported.`
+  );
 
-      <li>
-        ${m.perception.filter(item => item.n).length}
-        of 5 perception domains have valid responses.
-      </li>
+  text(
+    "aboutOut",
+    meta.about||"This report presents group-level descriptive results using the supplied AHE adapted norms."
+  );
 
-      <li>
-        Selected available mean measures:
-        ${
-          strongest.length
-            ? esc(strongest.join("; "))
-            : "no numeric measure values"
-        }.
-      </li>
-    </ul>
-  `;
+  text(
+    "demoNarrative",
+    "Demographic percentages are calculated within each age group or from valid sex/designation responses, as specified in each figure."
+  );
 
 
   /* -------------------------------------------------------
-     EXECUTIVE RECOMMENDATIONS
+     STAFF DEMOGRAPHICS
   ------------------------------------------------------- */
 
-  $("execRecs").innerHTML = `
-    <ul>
-      <li>
-        Use the actual subgroup counts and response denominators
-        when planning targeted programmes.
-      </li>
+  const as=ageSex(r);
 
-      <li>
-        Where response coverage is low, prioritise data completeness
-        before drawing conclusions.
-      </li>
+  const sexDonut=donut(
+    "Sex",
+    [
+      {
+        label:"Female",
+        count:r.filter(x=>x.sex==="Female").length,
+        color:color("Female")
+      },
+      {
+        label:"Male",
+        count:r.filter(x=>x.sex==="Male").length,
+        color:color("Male")
+      }
+    ]
+  );
 
-      <li>
-        Use approved assessment norms and clinical protocols for
-        interpretation; this generator reports descriptive values only.
-      </li>
-    </ul>
-  `;
+  const desDonut=donut(
+    "Designation",
+    [
+      {
+        label:"Management",
+        count:r.filter(x=>x.designation==="Management").length,
+        color:color("Management")
+      },
+      {
+        label:"Non-management",
+        count:r.filter(x=>x.designation==="Non-management").length,
+        color:color("Non-management")
+      }
+    ]
+  );
+
+  put(
+    "demoBars",
+    as.chart+
+    as.table+
+    `
+      <figure class="figure">
+        <figcaption class="figure-title">
+          Figure 2. Distribution of staff across sex and designation (%)
+        </figcaption>
+
+        <div class="two-donuts">
+          ${sexDonut.replace(/^<figure[^>]*><figcaption[^>]*>.*?<\/figcaption>/s,"").replace(/<\/figure>$/s,"")}
+          ${desDonut.replace(/^<figure[^>]*><figcaption[^>]*>.*?<\/figcaption>/s,"").replace(/<\/figure>$/s,"")}
+        </div>
+
+        <p class="figure-note">
+          Each donut has its own valid-response denominator:
+          recorded sex or recorded designation, respectively.
+        </p>
+      </figure>
+    `
+  );
 
 
   /* -------------------------------------------------------
-     RECOMMENDATIONS
+     FIGURE 3: BLOOD PRESSURE
   ------------------------------------------------------- */
 
-  $("recommendations").innerHTML = `
-    <ol>
-      <li>
-        Review health and fitness measures alongside their valid
-        sample sizes and missing-data counts.
-      </li>
+  const bpItems=[
+    "Normal",
+    "High-normal",
+    "Grade 1 hypertension",
+    "Grade 2 hypertension"
+  ].map(label=>({
+    label,
+    count:r.filter(x=>x.bpCategory===label).length,
+    color:color(label)
+  }));
 
-      <li>
-        Use subgroup percentages with the subgroup-specific
-        denominators shown in the appendix; avoid interpreting
-        small groups without safeguards.
-      </li>
-
-      <li>
-        Support behaviour change through accessible activity,
-        nutrition and wellbeing opportunities aligned with
-        reported readiness.
-      </li>
-
-      <li>
-        Repeat assessments under consistent protocols to compare
-        change over time, using comparable cohorts and measures.
-      </li>
-    </ol>
-  `;
+  put(
+    "bpCharts",
+    donut(
+      "Figure 3. Distribution of staff blood pressure categories (%)",
+      bpItems,
+      "Adapted AHE norms: Normal SBP <130 and DBP <85; High-normal 130–139 or 85–89; Grade 1 140–159 or 90–99; Grade 2 ≥160 or ≥100. Where SBP and DBP differ, higher category is used."
+    )
+  );
 
 
   /* -------------------------------------------------------
-     PROGRAMME IDEAS
+     FIGURE 4: SMM, BMI AND PBF
   ------------------------------------------------------- */
 
-  $("programmeIdeas").innerHTML = `
-    <p>
-      Potential programme areas, subject to agency priorities and
-      practitioner review: health assessment and check-in,
-      progressive strength and balance sessions, aerobic
-      conditioning, nutrition workshops and behaviour-change coaching.
-    </p>
-  `;
+  const compCats=["Under","Normal","Over"];
+
+  const comp=[
+    {
+      name:"SMM",
+      key:"smmCat",
+      colors:{
+        Under:"#d83b36",
+        Normal:"#e6b83f",
+        Over:"#39a96b"
+      }
+    },
+    {
+      name:"BMI",
+      key:"bmiCategory",
+      colors:{
+        Under:"#39a96b",
+        Normal:"#e6b83f",
+        Over:"#d83b36"
+      }
+    },
+    {
+      name:"PBF",
+      key:"pbfCategory",
+      colors:{
+        Under:"#39a96b",
+        Normal:"#e6b83f",
+        Over:"#d83b36"
+      }
+    }
+  ];
+
+  const compGroups=comp.map(c=>({
+    label:c.name,
+    values:compCats.map(k=>({
+      label:`${c.name} ${k}`,
+      count:r.filter(x=>x[c.key]===k).length,
+      color:c.colors[k]
+    }))
+  }));
+
+  put(
+    "bodyCharts",
+    stackedBar(
+      "Figure 4. Proportion of staff by SMM, BMI and PBF categories (%)",
+      compGroups,
+      comp.flatMap(c=>
+        compCats.map(k=>({
+          label:`${c.name}: ${k}`,
+          color:c.colors[k]
+        }))
+      ),
+      "SMM indicator uses the supplied SMM Indicator field. BMI: Under <18.5; Normal 18.5–22.9; Over >22.9 kg/m². PBF: Male Under <10%, Normal 10–20%, Over >20%; Female Under <18%, Normal 18–28%, Over >28%."
+    )
+  );
+
+  put(
+    "healthTables",
+    distributionTable(
+      "Appendix-ready body composition category counts",
+      r,
+      "smmCat"
+    )+
+    distributionTable("BMI categories",r,"bmiCategory")+
+    distributionTable("PBF categories",r,"pbfCategory")
+  );
 
 
   /* -------------------------------------------------------
-     APPENDIX TABLES
+     FIGURES 5a, 5b AND 5c: LIFESTYLE
   ------------------------------------------------------- */
 
-  $("appendixTables").innerHTML = `
-    <h4>Data completeness by measure</h4>
+  const findRaw=x=>String(x??"").toLowerCase();
 
-    <div class="table-wrap">
-      <table class="report-table">
-        <thead>
-          <tr>
-            <th>Measure</th>
-            <th>Valid n</th>
-            <th>Missing / invalid</th>
-            <th>Completeness</th>
-          </tr>
-        </thead>
+  const aerobic=v=>{
+    const s=findRaw(v);
 
-        <tbody>
-          ${allMeasures.map(item => `
-            <tr>
-              <th>${esc(item.label)}</th>
-              <td>${item.n}</td>
-              <td>${item.missing}</td>
-              <td>${pct(item.n, m.n)}</td>
-            </tr>
-          `).join("")}
+    if(s.startsWith("<30"))return false;
+    if(s.includes("150 to")||s.startsWith(">300"))return true;
 
-          ${m.demographics.map(item => `
-            <tr>
-              <th>${esc(item.label)}</th>
-              <td>${item.n}</td>
-              <td>${item.missing}</td>
-              <td>${pct(item.n, m.n)}</td>
-            </tr>
-          `).join("")}
-        </tbody>
-      </table>
-    </div>
+    return s.includes("150")||s.includes(">300")?true:false;
+  };
 
-    <h4>Body composition category data availability</h4>
+  const strength=v=>
+    Number((String(v??"").match(/\d+/)||[])[0])>=2;
 
-    <p>
-      The current Tableau file supplies numeric BMI and percentage
-      body-fat values, but does not supply separate BMI Indicator or
-      PBF Category columns. This generator therefore does not classify
-      these measures into Under / Normal / Over or apply unverified
-      cut-offs. Add the approved category fields or confirmed norm
-      rules before publishing categorical percentages.
-    </p>
-  `;
+  const healthy=v=>{
+    const s=findRaw(v);
+
+    if(s==="never")return false;
+
+    return Number((s.match(/\d+/)||[])[0])>=5;
+  };
+
+  put(
+    "lifestyleCharts",
+    binaryFigure(
+      "Figure 5a. Staff meeting the SPAG guideline of at least 150 minutes of aerobic exercise per week (%)",
+      r,
+      "aerobicRaw",
+      aerobic
+    )+
+    binaryFigure(
+      "Figure 5b. Staff choosing healthier meals and beverages at least 5 times per week (%)",
+      r,
+      "healthyRaw",
+      healthy
+    )+
+    binaryFigure(
+      "Figure 5c. Staff meeting the SPAG guideline of muscle-strengthening exercise at least 2 days per week (%)",
+      r,
+      "strengthRaw",
+      strength
+    )
+  );
+
+  put(
+    "lifestyleTable",
+    `
+      <h4>Figure 5a–5c. Lifestyle guideline response counts</h4>
+      ${table(
+        [
+          "Indicator",
+          "Valid n",
+          "Meets guideline n (%)",
+          "Does not meet n (%)"
+        ],
+        [
+          ...[
+            {
+              label:"Aerobic ≥150 min/week",
+              raw:"aerobicRaw",
+              test:aerobic
+            },
+            {
+              label:"Healthier choices ≥5 times/week",
+              raw:"healthyRaw",
+              test:healthy
+            },
+            {
+              label:"Strength ≥2 days/week",
+              raw:"strengthRaw",
+              test:strength
+            }
+          ].map(x=>{
+            const v=r.map(y=>y[x.raw]).filter(
+              y=>y!=null&&String(y).trim()
+            );
+
+            const yes=v.filter(x.test).length;
+            const n=v.length;
+
+            return [
+              x.label,
+              n,
+              `${yes} (${fmt(n?yes/n*100:0)}%)`,
+              `${n-yes} (${fmt(n?(n-yes)/n*100:0)}%)`
+            ];
+          })
+        ]
+      )}
+    `
+  );
 
 
   /* -------------------------------------------------------
-     APPENDIX LIFESTYLE SUBGROUPS
+     FIGURE 5d: SEDENTARY BEHAVIOUR
   ------------------------------------------------------- */
 
-  $("appendixLifestyle").innerHTML =
-    ["aerobicCat", "strengthCat", "healthyCat", "sedentaryCat"]
-      .map(key =>
-        ["age", "sex", "designation"]
-          .map(group =>
-            subgroupTable(
-              records,
-              key,
-              group,
-              `${key} by ${groupLabel(group)}`
-            )
-          )
-          .join("")
+  const sedCats=[
+    {
+      label:"Low (<6 hours/day)",
+      key:"Low",
+      color:"#39a96b"
+    },
+    {
+      label:"Moderate (6–8 hours/day)",
+      key:"Moderate",
+      color:"#e6b83f"
+    },
+    {
+      label:"High (>8 hours/day)",
+      key:"High",
+      color:"#d83b36"
+    }
+  ];
+
+  const sedCounts=sedCats.map(c=>({
+    label:c.label,
+    count:r.filter(x=>x.sedentaryCategory===c.key).length,
+    color:c.color
+  }));
+
+  put(
+    "lifestyleCharts",
+    ($("lifestyleCharts")?.innerHTML||"")+
+    barChart(
+      "Figure 5d. Distribution of staff daily sedentary behaviour (%)",
+      sedCounts,
+      "Low: <6 hours/day; Moderate: 6–8 hours/day (inclusive); High: >8 hours/day. Denominator is valid reported sedentary duration."
+    )
+  );
+
+  const sedValid=r.filter(x=>x.sedentaryCategory);
+  const sedN=sedValid.length;
+
+  put(
+    "lifestyleAppendix",
+    `
+      <h4>Daily sedentary behaviour</h4>
+      ${table(
+        ["Category","Hours/day","Count","Valid n","Percentage"],
+        sedCats.map(c=>{
+          const count=sedValid.filter(
+            x=>x.sedentaryCategory===c.key
+          ).length;
+
+          return [
+            c.key,
+            c.key==="Low"?"<6":
+            c.key==="Moderate"?"6–8":">8",
+            count,
+            sedN,
+            fmt(sedN?count/sedN*100:0)+"%"
+          ];
+        })
+      )}
+
+      <p class="figure-note">
+        Valid n=${sedN}; missing/unclassifiable=${r.length-sedN}.
+        Moderate includes exactly 6 and 8 hours.
+      </p>
+    `
+  );
+
+
+  /* -------------------------------------------------------
+     FIGURE 6: READINESS TO CHANGE
+  ------------------------------------------------------- */
+
+  const readyGroups=readinessStages.map(s=>({
+    label:s,
+    values:[
+      {
+        label:s,
+        count:m.readiness[s],
+        color:color(s,readinessStages.indexOf(s)),
+        display:`${m.readiness[s]} (${fmt(m.rN?m.readiness[s]/m.rN*100:0)}%)`
+      }
+    ]
+  }));
+
+  put(
+    "readinessCharts",
+    barChart(
+      "Figure 6. Staff readiness to improve health and well-being (%)",
+      readyGroups
+    )
+  );
+
+  put(
+    "readinessTable",
+    table(
+      ["Stage of change","Count","Valid n","Percentage"],
+      readinessStages.map(s=>[
+        s,
+        m.readiness[s],
+        m.rN,
+        `${fmt(m.rN?m.readiness[s]/m.rN*100:0)}%`
+      ])
+    )
+  );
+
+
+  /* -------------------------------------------------------
+     TABLE 2: COMPANY VERSUS PSD PERCEPTION
+  ------------------------------------------------------- */
+
+  const psd={
+    perHealth:6.6,
+    perActive:7.3,
+    perSocial:7.1,
+    perProductivity:6.9,
+    perLeadership:6.8,
+    ...(meta.psd||{})
+  };
+
+  const per=m.perception.map(x=>[
+    e(x.label),
+    x.n,
+    fmt(x.mean,2),
+    Number.isFinite(Number(psd[x.key]))
+      ?fmt(psd[x.key],2)
+      :"Not supplied"
+  ]);
+
+  put("perceptionCharts","");
+
+  put(
+    "perceptionTable",
+    `
+      <h4>
+        Table 2. Perception of personal and workplace health and well-being:
+        company average versus PSD average
+      </h4>
+
+      ${table(
+        ["Domain","Valid n","Company average","PSD average"],
+        per
+      )}
+
+      <p class="figure-note">
+        PSD AHE 7 benchmarks: health and well-being 6.6;
+        sport to stay active 7.3; social connectedness 7.1;
+        productivity 6.9; leadership support 6.8.
+      </p>
+    `
+  );
+
+
+  /* -------------------------------------------------------
+     KEY FINDINGS AND RECOMMENDATIONS
+  ------------------------------------------------------- */
+
+  put(
+    "keyFindings",
+    `
+      <ul>
+        <li>Dataset includes ${m.n.toLocaleString("en-SG")} records.</li>
+        <li>
+          ${bpItems.map(x=>`${x.label}: ${x.count}`).join("; ")}.
+        </li>
+        <li>
+          SMM, BMI and PBF classifications are calculated using
+          the adapted norms specified in the report.
+        </li>
+      </ul>
+    `
+  );
+
+  put("execRecs","");
+  put("recommendations","");
+  put("programmeIdeas","");
+
+
+  /* -------------------------------------------------------
+     APPENDIX FIGURES AND TABLES
+     Figure and table numbering continues sequentially.
+  ------------------------------------------------------- */
+
+  const append=[];
+  let fn=7;
+  let tn=3;
+
+  const bpGroups=[
+    {key:"age",label:"age groups"},
+    {key:"sex",label:"sex"},
+    {key:"designation",label:"designation"}
+  ];
+
+  for(const g of bpGroups){
+    const groups=[
+      ...new Set(r.map(x=>x[g.key]).filter(Boolean))
+    ];
+
+    const vals=[
+      "Normal",
+      "High-normal",
+      "Grade 1 hypertension",
+      "Grade 2 hypertension"
+    ];
+
+    const series=groups.map(gr=>({
+      label:gr,
+      values:vals.map(v=>({
+        label:v,
+        count:r.filter(
+          x=>x[g.key]===gr&&x.bpCategory===v
+        ).length,
+        color:color(v)
+      }))
+    }));
+
+    append.push(
+      stackedBar(
+        `Figure ${fn++}. Blood pressure distribution by ${g.label}`,
+        series,
+        vals.map(v=>({
+          label:v,
+          color:color(v)
+        })),
+        "Within each x-axis group, categories are percentages of valid blood-pressure classifications."
       )
-      .join("");
+    );
+
+    append.push(
+      distributionTable(
+        `Table ${tn++}. Blood pressure distribution by ${g.label}`,
+        r,
+        "bpCategory",
+        g.key
+      )
+    );
+  }
 
 
   /* -------------------------------------------------------
-     LIMITATIONS
+     SMM, PBF AND BMI DISTRIBUTION
   ------------------------------------------------------- */
 
-  $("limitations").textContent =
-    meta.limits ||
-    "All counts and percentages are computed from the records selected in the generator. " +
-    "Numeric summaries exclude blanks and non-numeric values. " +
-    "Category percentages use nonblank responses for that field; subgroup percentages use valid responses within each subgroup. " +
-    "The supplied CSV does not include BMI and PBF category labels, and no clinical thresholds are inferred. " +
-    "Interpret using approved protocols, and suppress small cells where required.";
+  for(const c of [
+    {
+      key:"smmCat",
+      label:"SMM",
+      cs:{
+        Under:"#d83b36",
+        Normal:"#e6b83f",
+        Over:"#39a96b"
+      }
+    },
+    {
+      key:"pbfCategory",
+      label:"PBF",
+      cs:{
+        Under:"#39a96b",
+        Normal:"#e6b83f",
+        Over:"#d83b36"
+      }
+    },
+    {
+      key:"bmiCategory",
+      label:"BMI",
+      cs:{
+        Under:"#39a96b",
+        Normal:"#e6b83f",
+        Over:"#d83b36"
+      }
+    }
+  ]){
+    const items=["Under","Normal","Over"].map(k=>({
+      label:k,
+      count:r.filter(x=>x[c.key]===k).length,
+      color:c.cs[k]
+    }));
+
+    append.push(
+      donut(
+        `Figure ${fn++}. ${c.label} distribution (%)`,
+        items
+      )
+    );
+
+    append.push(
+      distributionTable(
+        `Table ${tn++}. ${c.label} distribution`,
+        r,
+        c.key
+      )
+    );
+  }
 
 
   /* -------------------------------------------------------
-     REPORT METADATA
+     BODY COMPOSITION CROSS-TABLES
   ------------------------------------------------------- */
 
-  $("report").dataset.recordCount = String(m.n);
-  $("report").dataset.generatedAt = new Date().toISOString();
+  for(const measure of [
+    "smmCat",
+    "bmiCategory",
+    "pbfCategory"
+  ]){
+    for(const g of bpGroups){
+      append.push(
+        crossTable(
+          `Table ${tn++}. ${measure.replace("Category","").toUpperCase()} categories by ${g.label}`,
+          r,
+          measure,
+          g.key
+        )
+      );
+    }
+  }
+
+
+  /* -------------------------------------------------------
+     APPENDIX TABLE: SEDENTARY BEHAVIOUR
+  ------------------------------------------------------- */
+
+  append.push(`
+    <h4>Table ${tn++}. Distribution of staff by sedentary behaviour</h4>
+
+    ${table(
+      ["Category","Count","Valid n","Percentage"],
+      sedCats.map(c=>{
+        const count=r.filter(
+          x=>x.sedentaryCategory===c.key
+        ).length;
+
+        return [
+          e(c.label),
+          count,
+          sedN,
+          fmt(sedN?count/sedN*100:0)+"%"
+        ];
+      })
+    )}
+
+    <p class="figure-note">
+      Low &lt;6 hours; moderate 6–8 hours inclusive; high &gt;8 hours.
+    </p>
+  `);
+
+
+  /* -------------------------------------------------------
+     APPENDIX TABLE: MUSCLE STRENGTHENING
+  ------------------------------------------------------- */
+
+  append.push(`
+    <h4>
+      Table ${tn++}. Distribution of staff participating in
+      muscle-strengthening exercise at least 2 days/week
+    </h4>
+
+    ${table(
+      ["Response","Count","Valid n","Percentage"],
+      (()=>{
+        const vals=r.map(x=>x.strengthRaw).filter(Boolean);
+        const yes=vals.filter(strength).length;
+
+        return [
+          [
+            "Meets guideline",
+            yes,
+            vals.length,
+            fmt(yes/(vals.length||1)*100)+"%"
+          ],
+          [
+            "Does not meet",
+            vals.length-yes,
+            vals.length,
+            fmt((vals.length-yes)/(vals.length||1)*100)+"%"
+          ]
+        ];
+      })()
+    )}
+  `);
+
+
+  /* -------------------------------------------------------
+     APPENDIX LIFESTYLE FIGURES
+  ------------------------------------------------------- */
+
+  append.push(
+    barChart(
+      `Figure ${fn++}. Distribution of staff by sedentary behaviour (%)`,
+      sedCats.map(c=>({
+        label:c.label,
+        count:r.filter(x=>x.sedentaryCategory===c.key).length,
+        color:c.color
+      }))
+    )
+  );
+
+  append.push(
+    barChart(
+      `Figure ${fn++}. Stages of change of staff (%)`,
+      readyGroups
+    )
+  );
+
+  append.push(
+    barChart(
+      `Figure ${fn++}. Staff participating in moderate-to-vigorous aerobic physical activity (%)`,
+      [
+        {
+          label:"Meets ≥150 min/week",
+          count:r.filter(x=>aerobic(x.aerobicRaw)).length
+        },
+        {
+          label:"Does not meet",
+          count:r.filter(
+            x=>x.aerobicRaw&&!aerobic(x.aerobicRaw)
+          ).length
+        }
+      ]
+    )
+  );
+
+  append.push(
+    barChart(
+      `Figure ${fn++}. Staff choosing healthier meal and beverage options (%)`,
+      [
+        {
+          label:"At least 5 times/week",
+          count:r.filter(x=>healthy(x.healthyRaw)).length
+        },
+        {
+          label:"Fewer than 5 times/week",
+          count:r.filter(
+            x=>x.healthyRaw&&!healthy(x.healthyRaw)
+          ).length
+        }
+      ]
+    )
+  );
+
+
+  /* -------------------------------------------------------
+     APPENDIX PERCEPTION TABLE
+  ------------------------------------------------------- */
+
+  append.push(`
+    <h4>Table ${tn++}. Perception of health and well-being of staff</h4>
+
+    ${table(
+      ["Domain","Valid n","Mean","Median","SD"],
+      m.perception.map(x=>[
+        e(x.label),
+        x.n,
+        fmt(x.mean,2),
+        fmt(x.median,2),
+        fmt(x.sd,2)
+      ])
+    )}
+  `);
+
+
+  /* -------------------------------------------------------
+     APPENDIX FITNESS RESULTS
+  ------------------------------------------------------- */
+
+  append.push(`
+    <h4>Table ${tn++}. Fitness results of staff</h4>
+
+    ${table(
+      [
+        "Fitness measure",
+        "Valid n",
+        "Mean",
+        "Median",
+        "SD",
+        "Min",
+        "Max",
+        "Unit"
+      ],
+      m.measures
+        .filter(x=>
+          ["bal","shoulder","grip","sitStand","stepHR"].includes(x.key)
+        )
+        .map(x=>[
+          e(x.label),
+          x.n,
+          fmt(x.mean,2),
+          fmt(x.median,2),
+          fmt(x.sd,2),
+          fmt(x.min,2),
+          fmt(x.max,2),
+          e(x.unit)
+        ])
+    )}
+  `);
+
+  put("appendixTables",append.join(""));
+  put("appendixLifestyle","");
+
+
+  /* -------------------------------------------------------
+     LIMITATIONS AND REPORT METADATA
+  ------------------------------------------------------- */
+
+  put(
+    "limitations",
+    meta.limits||
+    "Blood pressure categories use the higher of the systolic or diastolic category. BMI adapted range: 18.5–22.9 kg/m². PBF adapted ranges: male 10–20%, female 18–28%. SMM categories use the supplied SMM Indicator. Sedentary behaviour categories use the user-specified thresholds: low <6 hours/day, moderate 6–8 hours/day inclusive, and high >8 hours/day. PSD perception benchmarks are 6.6, 7.3, 7.1, 6.9 and 6.8 respectively for health and well-being, sport to stay active, social connectedness, productivity and leadership support."
+  );
+
+  const report=$("report");
+
+  if(report){
+    report.dataset.recordCount=String(m.n);
+    report.dataset.generatedAt=new Date().toISOString();
+  }
 
   return m;
 }
 
-
-export { renderReport };
+export {renderReport};
