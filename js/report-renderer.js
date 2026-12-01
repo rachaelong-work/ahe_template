@@ -168,10 +168,7 @@ function donutChart(records, key, title, colourMap = {}) {
   const W = 1000;
   const H = Math.max(500, 150 + items.length * 76);
 
-  const cx = 500;
-  const cy = H / 2;
-  const outer = 145;
-  const inner = 83;
+const cx = 500, cy = H / 2, outer = 150, inner = 88;
 
   let angle = -Math.PI / 2;
 
@@ -257,6 +254,8 @@ function donutChart(records, key, title, colourMap = {}) {
 
   /* Donut labels and perpendicular connector lines. */
 
+  /* Cleaner donut labels with shorter angled connectors. */
+
   const labels = slices.map(item => {
     const right = item.side === "right";
 
@@ -264,17 +263,12 @@ function donutChart(records, key, title, colourMap = {}) {
     const anchor = right ? "start" : "end";
 
     const startX =
-      cx + (outer + 2) * Math.cos(item.mid);
+      cx + (outer + 3) * Math.cos(item.mid);
 
     const startY =
-      cy + (outer + 2) * Math.sin(item.mid);
+      cy + (outer + 3) * Math.sin(item.mid);
 
-    const elbowX = right ? 735 : 265;
-
-    const labelEndX = right
-      ? tx - 12
-      : tx + 12;
-
+    const labelEndX = right ? tx - 14 : tx + 14;
     const labelY = item.labelY;
 
     const percentage =
@@ -282,17 +276,12 @@ function donutChart(records, key, title, colourMap = {}) {
 
     return `
       <path
-        d="
-          M ${startX} ${startY}
-          L ${elbowX} ${startY}
-          L ${elbowX} ${labelY}
-          L ${labelEndX} ${labelY}
-        "
+        d="M ${startX} ${startY} L ${labelEndX} ${labelY - 5}"
         fill="none"
         stroke="${item.color}"
-        stroke-width="2.5"
-        stroke-linecap="square"
-        stroke-linejoin="miter"
+        stroke-width="2"
+        stroke-linecap="round"
+        opacity="0.85"
       />
 
       <text
@@ -322,7 +311,7 @@ function donutChart(records, key, title, colourMap = {}) {
   const svg = `
     <svg
       class="chart-svg donut-svg"
-      viewBox="0 0 ${W} ${H}"
+      viewBox="0 ${0} ${W} ${H}"
       role="img"
       aria-label="${esc(title)}"
     >
@@ -352,7 +341,6 @@ function donutChart(records, key, title, colourMap = {}) {
     "Percentages use valid responses for this measure."
   );
 }
-
 
 /* =========================================================
    4. DEMOGRAPHIC DONUT CHARTS
@@ -493,11 +481,31 @@ function simpleBarChart(title, items, note = "") {
 ========================================================= */
 
 function ageSexFigure(records) {
-  const ageGroups = [
-    ...new Set(records.map(r => r.age).filter(Boolean))
-  ].sort((a, b) =>
-    a.localeCompare(b, undefined, { numeric: true })
-  );
+const AGE_GROUP_ORDER = [
+  "Under 30",
+  "30–39",
+  "40–49",
+  "50–59",
+  "60+"
+];
+
+const ageGroups = [
+  ...new Set(records.map(r => r.age).filter(Boolean))
+].sort((a, b) => {
+  const indexA = AGE_GROUP_ORDER.indexOf(a);
+  const indexB = AGE_GROUP_ORDER.indexOf(b);
+
+  // Known age groups follow the specified order.
+  if (indexA !== -1 && indexB !== -1) {
+    return indexA - indexB;
+  }
+
+  // Keep any unexpected categories after the known groups.
+  if (indexA !== -1) return -1;
+  if (indexB !== -1) return 1;
+
+  return a.localeCompare(b, undefined, { numeric: true });
+});
 
   if (!ageGroups.length) {
     return empty(
