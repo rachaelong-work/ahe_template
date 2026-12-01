@@ -825,3 +825,91 @@ footer {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+
+/* CSV field mapping */
+
+#columnMapping {
+    width: 100%;
+    max-width: 100%;
+    margin-top: 20px;
+}
+
+#columnMapping h3 {
+    color: #173f63;
+    margin-bottom: 8px;
+}
+
+#columnMapping p {
+    color: #64748b;
+    margin-bottom: 14px;
+    line-height: 1.5;
+}
+
+.mapping-table-wrapper {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    border: 1px solid #d5e0e9;
+    border-radius: 10px;
+}
+
+.mapping-table {
+    width: 100%;
+    min-width: 520px;
+    border-collapse: collapse;
+    table-layout: auto;
+}
+
+.mapping-table th,
+.mapping-table td {
+    padding: 12px 16px;
+    border: 1px solid #d5e0e9;
+    text-align: left;
+    vertical-align: middle;
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: break-word;
+    line-height: 1.5;
+}
+
+.mapping-table th {
+    background: #eaf3fb;
+    color: #173f63;
+    font-weight: 700;
+}
+
+.mapping-table td:first-child {
+    min-width: 220px;
+    font-weight: 600;
+}
+
+.mapping-table td:last-child {
+    min-width: 260px;
+}
+
+.mapping-table select {
+    width: 100%;
+    min-width: 220px;
+    padding: 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: white;
+    color: #243b53;
+    font-size: 14px;
+}
+
+@media (max-width: 768px) {
+    .mapping-table {
+        min-width: 520px;
+    }
+
+    .mapping-table th,
+    .mapping-table td {
+        padding: 10px;
+        font-size: 13px;
+    }
+}
+
