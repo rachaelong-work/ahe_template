@@ -1024,7 +1024,7 @@ function sedentaryChart(records) {
   ];
 
   return simpleBarChart(
-    "Figure 5d. Distribution of staff daily sedentary behaviour (%)",
+    "Figure 5e. Distribution of staff daily sedentary behaviour (%)",
 
     order.map(x => ({
       label: x.label,
@@ -1487,17 +1487,7 @@ export function renderReport(records, meta = {}) {
   );
 
 
-  /* -------------------------------------------------------
-     FIGURES 5a–5d — LIFESTYLE
-  ------------------------------------------------------- */
 
-  const behaviorTitles = [
-    "Figure 5a. Staff meeting the SPAG guideline of at least 150 minutes of aerobic exercise per week (%)",
-
-    "Figure 5b. Staff choosing healthier meals and beverages at least 5 times per week (%)",
-
-    "Figure 5c. Staff meeting the SPAG guideline of muscle-strengthening exercise at least 2 days per week (%)"
-  ];
 
 /* -------------------------------------------------------
    FIGURES 5a–5d — LIFESTYLE
@@ -1509,6 +1499,8 @@ const behaviorTitles = [
   "Figure 5b. Staff choosing healthier meals and beverages at least 5 times per week (%)",
 
   "Figure 5c. Staff meeting the muscle-strengthening guideline of at least 2 days per week (%)"
+
+  "Figure 5d. Staff meeting the sedentary behaviour guideline of 8 hours or less per day (%)"
 ];
 
 const lifestyleFigures = model.behavior
