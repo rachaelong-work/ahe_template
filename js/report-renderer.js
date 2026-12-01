@@ -1069,6 +1069,7 @@ function readinessFigure(model) {
    11. SUBGROUP TABLES
 ========================================================= */
 
+
 function subgroupHTML(records, category, group, title) {
   const rows = calculateSubgroupTable(
     records,
@@ -1083,10 +1084,15 @@ function subgroupHTML(records, category, group, title) {
     `;
   }
 
+  /*
+   * Extract category LABELS from the category objects.
+   * Do not interpolate the objects themselves, as this
+   * produces "[object Object]".
+   */
   const categories = [
     ...new Set(
       rows.flatMap(row =>
-        row.categories.map(x => `${x} n (%)`)
+        (row.categories || []).map(item => item.label)
       )
     )
   ];
@@ -1105,7 +1111,7 @@ function subgroupHTML(records, category, group, title) {
       [
         label,
         "Responded n",
-        ...categories.map(x => `${x} (%)`)
+        ...categories.map(name => `${esc(name)} n (%)`)
       ],
 
       rows.map(row => [
@@ -1113,7 +1119,7 @@ function subgroupHTML(records, category, group, title) {
         row.n,
 
         ...categories.map(categoryName => {
-          const item = row.categories.find(
+          const item = (row.categories || []).find(
             x => x.label === categoryName
           );
 
