@@ -1,11 +1,5 @@
-/** App orchestration: import, filtering, report and exports. */
 
-import {
-  $,
-  downloadFile,
-  escapeHTML
-} from "./utils.js";
-
+import { $, downloadFile, escapeHTML, slugify } from "./utils.js";
 import {
   createParticipantRow,
   readParticipants,
@@ -15,627 +9,320 @@ import {
   loadSample,
   FIELDS
 } from "./participant-data.js";
-
 import { renderReport } from "./report-renderer.js";
-
 import {
   exportReportsToDocx,
   createDocxBlob
 } from "./docx-export.js";
 
 const ALL = "__ALL__";
-
-
-/* =========================================
-   DIAGNOSTIC TOOLS
-   ========================================= */
-
-window.AHE_DIAGNOSTICS = {
-  messages: [],
-  started: false
-};
-
-function diagnostic(message, data = null, type = "info") {
-  const time = new Date().toLocaleTimeString();
-
-  let detail = "";
-
-  if (data !== null && data !== undefined) {
-    try {
-      detail = "\n" + JSON.stringify(data, null, 2);
-    } catch {
-      detail = "\n" + String(data);
-    }
-  }
-
-  const entry = `[${time}] [${type.toUpperCase()}] ${message}${detail}`;
-
-  window.AHE_DIAGNOSTICS.messages.push(entry);
-
-  const log = document.getElementById("diagnosticLog");
-
-  if (log) {
-    log.textContent += entry + "\n\n";
-    log.scrollTop = log.scrollHeight;
-  }
-
-  const status = document.getElementById("diagnosticStatus");
-
-  if (status) {
-    status.textContent = message;
-    status.className = "diagnostic-status " + type;
-  }
-
-  // Also send to the browser console when available.
-  try {
-    if (type === "error") {
-      console.error(entry);
-    } else if (type === "warning") {
-      console.warn(entry);
-    } else {
-      console.info(entry);
-    }
-  } catch {
-    // The visible diagnostic panel still works.
-  }
-}
-
-
-function setupDiagnosticTools() {
-  const runButton = document.getElementById("runDiagnostics");
-  const clearButton = document.getElementById("clearDiagnostics");
-  const copyButton = document.getElementById("copyDiagnostics");
-
-  if (!runButton) {
-    return;
-  }
-
-  runButton.addEventListener("click", runDiagnostics);
-
-  clearButton?.addEventListener("click", () => {
-    window.AHE_DIAGNOSTICS.messages = [];
-
-    const log = document.getElementById("diagnosticLog");
-
-    if (log) {
-      log.textContent = "";
-    }
-
-    diagnostic("Diagnostic log cleared.");
-  });
-
-  copyButton?.addEventListener("click", async () => {
-    const text = window.AHE_DIAGNOSTICS.messages.join("\n\n");
-
-    try {
-      await navigator.clipboard.writeText(text);
-      diagnostic("Diagnostic log copied to clipboard.", null, "success");
-    } catch (error) {
-      diagnostic(
-        "Could not copy automatically. Select and copy the log manually.",
-        error.message,
-        "warning"
-      );
-    }
-  });
-
-  // Capture JavaScript errors and rejected promises.
-  window.addEventListener("error", event => {
-    diagnostic(
-      "JavaScript error detected",
-      {
-        message: event.message,
-        file: event.filename,
-        line: event.lineno,
-        column: event.colno
-      },
-      "error"
-    );
-  });
-
-  window.addEventListener("unhandledrejection", event => {
-    diagnostic(
-      "Unhandled promise rejection",
-      String(event.reason?.stack || event.reason),
-      "error"
-    );
-  });
-
-  diagnostic("Diagnostic tools loaded.", null, "success");
-}
-
-
-function runDiagnostics() {
-  diagnostic("Starting diagnostic checks...");
-
-  // Check the main application.
-  diagnostic("Application setup", {
-    appLoaded: true,
-    participantFunctionsAvailable: {
-      readParticipants: typeof readParticipants === "function",
-      importCSV: typeof importCSV === "function",
-      applyCSVMapping: typeof applyCSVMapping === "function"
-    }
-  });
-
-  // Check report renderer.
-  diagnostic("Report renderer", {
-    renderReportAvailable: typeof renderReport === "function"
-  });
-
-  // Check Word and ZIP libraries.
-  diagnostic("Export libraries", {
-    docxAvailable: Boolean(window.docx),
-    jszipAvailable: Boolean(window.JSZip)
-  });
-
-  // Check imported participant records.
-  const records = readParticipants();
-
-  diagnostic("Participant records", {
-    total: records.length,
-    firstRecord: records[0] || null
-  });
-
-  // Check agency values.
-  const agencyNames = agencies(records);
-
-  diagnostic("Agency detection", {
-    agencyCount: agencyNames.length,
-    agencies: agencyNames,
-    sampleAgencyValues: records
-      .slice(0, 10)
-      .map(record => record.agency)
-  });
-
-  // Check current filter.
-  const selectedAgency = document.getElementById("agencySelect")?.value;
-  const selected = selectedRecords(selectedAgency);
-
-  diagnostic("Agency filter", {
-    selectedAgency,
-    selectedRecordCount: selected.length
-  });
-
-  // Check report content.
-  const report = document.getElementById("report");
-
-  diagnostic("Report container", {
-    exists: Boolean(report),
-    visible: report
-      ? report.getBoundingClientRect().height > 0
-      : false
-  });
-
-  diagnostic(
-    "Diagnostic checks completed.",
-    null,
-    "success"
-  );
-}
-
-
-let reportIsCurrent = false;
+let importedRecords = [];
+let currentRecords = [];
+let currentAgency = ALL;
 
 function agencyOf(record) {
-  return String(record.agency || "").trim() || "Unassigned";
+  return String(record.agency ?? "").trim() || "Unassigned";
 }
 
-function agencies(records) {
-  return [...new Set(records.map(agencyOf))]
-    .sort((a, b) => a.localeCompare(b));
-}
+function getMeta(companyOverride) {
+  const psd = {
+    perHealth: Number($("psdHealth").value),
+    perActive: Number($("psdActive").value),
+    perSocial: Number($("psdSocial").value),
+    perProductivity: Number($("psdProductivity").value),
+    perLeadership: Number($("psdLeadership").value)
+  };
 
-function refreshAgencyPicker() {
-  const records = readParticipants();
-  const select = $("agencySelect");
-  const previous = select.value;
-
-  const counts = new Map();
-
-  records.forEach(record => {
-    const name = agencyOf(record);
-    counts.set(name, (counts.get(name) || 0) + 1);
-  });
-
-  const names = [...counts.keys()]
-    .sort((a, b) => a.localeCompare(b));
-
-  select.replaceChildren(
-    new Option("All agencies (combined)", ALL)
-  );
-
-  names.forEach(name => {
-    select.add(
-      new Option(`${name} (${counts.get(name)})`, name)
-    );
-  });
-
-  select.value = names.includes(previous)
-    ? previous
-    : ALL;
-
-  $("datasetSummary").textContent =
-    `${records.length} imported rows · ${names.length} agencies detected`;
-
-  return names;
-}
-
-function selectedRecords(name = $("agencySelect").value) {
-  const records = readParticipants();
-
-  return name === ALL
-    ? records
-    : records.filter(record => agencyOf(record) === name);
-}
-
-function metadata(name) {
   return {
-    company: name === ALL
-      ? "All agencies"
-      : name,
-
-    programme: "AHE assessment",
+    company: companyOverride || $("company").value.trim() || "Agency",
     date: $("date").value,
-    author: "",
-
-    about:
-      "The Active Health Experience (AHE) assessment " +
-      "provides insights into staff health indicators, " +
-      "health behaviours, fitness performance and " +
-      "perceptions of personal and workplace well-being.",
-
-    context: $("reportNotes")?.value.trim() || "",
-    limits: $("limits")?.value.trim() || "",
-
-    psd: {
-      perHealth: Number($("psdHealth").value),
-      perActive: Number($("psdActive").value),
-      perSocial: Number($("psdSocial").value),
-      perProductivity: Number($("psdProductivity").value),
-      perLeadership: Number($("psdLeadership").value)
-    }
+    programme: $("programme").value.trim() || "AHE assessment",
+    author: $("author").value.trim(),
+    about: $("about").value.trim(),
+    context: $("context").value.trim(),
+    limits: $("limits").value.trim(),
+    psd
   };
 }
 
+function getAgencies(records) {
+  const names = new Map();
 
-function build(name = $("agencySelect").value) {
-  diagnostic("Report generation started.", {
-    selectedAgency: name
+  records.forEach(record => {
+    const name = agencyOf(record).replace(/\s+/g, " ").trim();
+    const key = name.toLocaleLowerCase();
+
+    if (!names.has(key)) names.set(key, name);
   });
 
-  try {
-    const records = selectedRecords(name);
-
-    diagnostic("Records selected for report.", {
-      count: records.length,
-      agency: name,
-      firstRecord: records[0] || null
-    });
-
-    if (!records.length) {
-      diagnostic(
-        "Report stopped: no records for the selected agency.",
-        {
-          selectedAgency: name,
-          totalRecords: readParticipants().length
-        },
-        "error"
-      );
-
-      return null;
-    }
-
-    diagnostic("Calling renderReport()...");
-
-    renderReport(records, metadata(name));
-
-    diagnostic(
-      "Report renderer completed successfully.",
-      null,
-      "success"
-    );
-
-    return $("report").cloneNode(true);
-
-  } catch (error) {
-    diagnostic(
-      "REPORT GENERATION FAILED",
-      {
-        message: error.message,
-        stack: error.stack
-      },
-      "error"
-    );
-
-    return null;
-  }
+  return [...names.values()].sort((a, b) => a.localeCompare(b));
 }
 
+function refreshAgencyPicker() {
+  const select = $("agencySelect");
+  const previous = select.value;
+  const agencies = getAgencies(importedRecords);
+  const fragment = document.createDocumentFragment();
 
-function generate() {
-  diagnostic("Refreshing agency filter.");
+  fragment.append(new Option("All agencies (combined)", ALL));
 
-  refreshAgencyPicker();
+  agencies.forEach(name => {
+    const count = importedRecords.filter(
+      record => agencyOf(record) === name
+    ).length;
 
-  const result = build();
+    fragment.append(new Option(`${name} (${count})`, name));
+  });
 
-  if (result) {
-    diagnostic(
-      "Report generated successfully.",
-      null,
-      "success"
-    );
+  select.replaceChildren(fragment);
 
-    return true;
+  if (agencies.includes(previous)) {
+    select.value = previous;
+  } else {
+    select.value = ALL;
   }
 
-  diagnostic(
-    "Report generation did not complete.",
-    null,
-    "error"
+  $("datasetSummary").textContent =
+    `${importedRecords.length.toLocaleString("en-SG")} imported rows · ${agencies.length} agencies detected`;
+}
+
+function selectedRecords() {
+  const selected = $("agencySelect").value;
+
+  if (selected === ALL) {
+    currentAgency = ALL;
+    currentRecords = importedRecords;
+    return currentRecords;
+  }
+
+  currentAgency = selected;
+
+  currentRecords = importedRecords.filter(
+    record => agencyOf(record) === selected
   );
 
-  return false;
+  return currentRecords;
 }
 
-function safeFile(value) {
-  return String(value || "Agency")
-    .replace(/[^a-z0-9_-]+/gi, "_")
-    .replace(/^_|_$/g, "");
+function generateSelectedReport() {
+  const records = selectedRecords();
+
+  if (!records.length) {
+    alert("There are no participant records for this selection.");
+    return;
+  }
+
+  const agency = currentAgency === ALL
+    ? "All agencies (combined)"
+    : currentAgency;
+
+  $("company").value = agency;
+
+  renderReport(records, getMeta(agency));
+
+  $("report").scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
 }
 
-function downloadHTML(nodes, filename) {
-  const css = document.querySelector(
-    'link[rel="stylesheet"]'
-  ).href;
+async function handleCSVFile(file) {
+  if (!file) return;
 
-  const html = `
-    <!doctype html>
-    <html>
-      <head>
-        <meta charset="utf-8">
-        <title>AHE agency report</title>
-        <link rel="stylesheet" href="${css}">
-        <style>
-          .report {
-            page-break-after: always;
-          }
-        </style>
-      </head>
-      <body>
-        ${nodes.map(node => node.outerHTML).join("")}
-      </body>
-    </html>
-  `;
+  try {
+    await importCSV(file);
+    $("columnMapping").hidden = false;
+  } catch (error) {
+    console.error(error);
+    alert(`Unable to read CSV: ${error.message}`);
+  }
+}
+
+function applyMappingAndImport() {
+  try {
+    const count = applyCSVMapping();
+
+    importedRecords = readParticipants();
+
+    refreshAgencyPicker();
+
+    $("datasetSummary").textContent =
+      `${count.toLocaleString("en-SG")} imported rows · ${getAgencies(importedRecords).length} agencies detected`;
+
+    alert("CSV data imported successfully. Select an agency and generate the report.");
+  } catch (error) {
+    console.error(error);
+    alert(`Unable to apply mapping: ${error.message}`);
+  }
+}
+
+function downloadSelectedWord() {
+  if (!currentRecords.length) {
+    generateSelectedReport();
+  }
+
+  if (!currentRecords.length) return;
+
+  const company = currentAgency === ALL
+    ? "All-Agencies"
+    : currentAgency;
+
+  exportReportsToDocx(
+    [$("report")],
+    `${slugify(company)}-AHE-Report.docx`
+  );
+}
+
+async function downloadAllAgencyReports() {
+  if (!importedRecords.length) {
+    alert("Please import the CSV first.");
+    return;
+  }
+
+  if (!window.JSZip) {
+    alert("ZIP library did not load. Check your internet connection.");
+    return;
+  }
+
+  const zip = new JSZip();
+  const agencies = getAgencies(importedRecords);
+
+  for (const agency of agencies) {
+    const records = importedRecords.filter(
+      record => agencyOf(record) === agency
+    );
+
+    renderReport(records, getMeta(agency));
+
+    const blob = await createDocxBlob([$("report")]);
+
+    zip.file(
+      `${slugify(agency)}-AHE-Report.docx`,
+      blob
+    );
+  }
+
+  const result = await zip.generateAsync({ type: "blob" });
 
   downloadFile(
-    filename,
+    result,
+    "AHE-Reports-All-Agencies.zip",
+    "application/zip"
+  );
+
+  generateSelectedReport();
+}
+
+function exportCurrentHTML() {
+  const report = $("report").outerHTML;
+  const css = [...document.styleSheets]
+    .map(sheet => {
+      try {
+        return [...sheet.cssRules].map(rule => rule.cssText).join("\n");
+      } catch {
+        return "";
+      }
+    })
+    .join("\n");
+
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AHE Corporate Health & Fitness Report</title>
+<style>${css}</style>
+</head>
+<body>${report}</body>
+</html>`;
+
+  downloadFile(
     html,
+    `${slugify(currentAgency)}-AHE-Report.html`,
     "text/html;charset=utf-8"
   );
 }
 
-function setup() {
-  setupDiagnosticTools();
-  
-  $("inputHeaders").innerHTML =
-    FIELDS.map(field =>
-      `<th>${escapeHTML(field.label)}</th>`
-    ).join("") +
-    "<th>Remove</th>";
+function exportAllHTML() {
+  const agencies = getAgencies(importedRecords);
 
-  if (!$("date").value) {
-    $("date").value = new Date()
-      .toISOString()
-      .slice(0, 10);
+  if (!agencies.length) {
+    alert("Please import the CSV first.");
+    return;
   }
 
-  createParticipantRow();
+  agencies.forEach(agency => {
+    const records = importedRecords.filter(
+      record => agencyOf(record) === agency
+    );
 
-  $("file").addEventListener("change", async event => {
-    const file = event.target.files?.[0];
+    renderReport(records, getMeta(agency));
 
-    if (!file) return;
+    const report = $("report").outerHTML;
 
-    try {
-      const result = await importCSV(file);
+    const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="css/styles.css">
+<title>${escapeHTML(agency)} AHE Report</title>
+</head>
+<body>${report}</body>
+</html>`;
 
-      $("datasetSummary").textContent =
-        `${result.count} source rows detected. ` +
-        "Review the mapping, then click Apply field mapping / import rows.";
-
-    } catch (error) {
-      alert(`CSV import failed: ${error.message}`);
-    }
-
-    event.target.value = "";
+    downloadFile(
+      html,
+      `${slugify(agency)}-AHE-Report.html`,
+      "text/html;charset=utf-8"
+    );
   });
 
-  $("applyMapping").addEventListener("click", () => {
-    try {
-      const count = applyCSVMapping();
+  generateSelectedReport();
+}
 
-      refreshAgencyPicker();
-      generate();
-
-      alert(
-        `${count} participant rows imported.\n` +
-        "Select an agency and generate the report."
-      );
-    } catch (error) {
-      alert(`Mapping failed: ${error.message}`);
-    }
+function setupEvents() {
+  $("file").addEventListener("change", event => {
+    handleCSVFile(event.target.files[0]);
   });
 
-  $("sample").addEventListener("click", () => {
-    loadSample();
-    refreshAgencyPicker();
-    generate();
-  });
+  $("applyMapping").addEventListener("click", applyMappingAndImport);
+
+  $("generateAfterImport").addEventListener("click", generateSelectedReport);
+  $("build").addEventListener("click", generateSelectedReport);
+
+  $("agencySelect").addEventListener("change", generateSelectedReport);
+
+  $("word").addEventListener("click", downloadSelectedWord);
+  $("wordAll").addEventListener("click", downloadAllAgencyReports);
+
+  $("pdf").addEventListener("click", () => window.print());
+  $("html").addEventListener("click", exportCurrentHTML);
+  $("htmlAll").addEventListener("click", exportAllHTML);
 
   $("template").addEventListener("click", () => {
     downloadFile(
-      "AHE_Tableau_Field_Mapping_Template.csv",
       csvTemplate(),
+      "AHE-CSV-Field-Mapping-Template.csv",
       "text/csv;charset=utf-8"
     );
   });
 
-  $("agencySelect").addEventListener("change", generate);
-  $("build").addEventListener("click", generate);
-
-  $("word").addEventListener("click", async () => {
-    const report = build();
-
-    if (!report) return;
-
-    const button = $("word");
-    const originalText = button.textContent;
-
-    button.disabled = true;
-    button.textContent = "Generating Word document...";
-
-    try {
-      const selectedAgency = $("agencySelect").value;
-
-      const filename = selectedAgency === ALL
-        ? "All_Agencies_AHE_Report.docx"
-        : `${safeFile(selectedAgency)}_AHE_Report.docx`;
-
-      await exportReportsToDocx([report], filename);
-
-      button.textContent = "Word report generated";
-    } catch (error) {
-      console.error("DOCX export error:", error);
-
-      alert(
-        "Word export failed.\n\n" +
-        error.message +
-        "\n\nOpen the browser console for details."
-      );
-
-      button.textContent = "Word export failed";
-    } finally {
-      setTimeout(() => {
-        button.disabled = false;
-        button.textContent = originalText;
-      }, 2000);
-    }
-  });
-
-  $("wordAll").addEventListener("click", async () => {
-    const records = readParticipants();
-
-    if (!records.length) {
-      alert("Import or map the CSV first.");
-      return;
-    }
-
-    if (!window.JSZip) {
-      alert("ZIP library did not load. Check your internet connection.");
-      return;
-    }
-
-    const button = $("wordAll");
-    const originalText = button.textContent;
-
-    button.disabled = true;
-    button.textContent = "Preparing agency reports...";
-
-    try {
-      const zip = new JSZip();
-      const names = agencies(records);
-
-      for (let index = 0; index < names.length; index++) {
-        const name = names[index];
-
-        button.textContent =
-          `Generating ${index + 1} of ${names.length}...`;
-
-        const agencyRecords = records.filter(
-          record => agencyOf(record) === name
-        );
-
-        renderReport(agencyRecords, metadata(name));
-
-        const node = $("report").cloneNode(true);
-        const blob = await createDocxBlob([node]);
-
-        zip.file(
-          `${safeFile(name)}_AHE_Report.docx`,
-          blob
-        );
-      }
-
-      button.textContent = "Creating ZIP file...";
-
-      const bundle = await zip.generateAsync({
-        type: "blob"
-      });
-
-      downloadFile(
-        "AHE_Separate_Agency_Word_Reports.zip",
-        bundle,
-        "application/zip"
-      );
-
-      generate();
-    } catch (error) {
-      console.error("Agency ZIP export error:", error);
-
-      alert(
-        "Separate agency Word export failed.\n\n" +
-        error.message
-      );
-    } finally {
-      button.disabled = false;
-      button.textContent = originalText;
-    }
-  });
-
-  $("pdf").addEventListener("click", () => {
-    if (generate()) {
-      window.print();
-    }
-  });
-
-  $("html").addEventListener("click", () => {
-    const report = build();
-
-    if (report) {
-      downloadHTML([report], "AHE_Agency_Report.html");
-    }
-  });
-
-  $("htmlAll").addEventListener("click", () => {
-    const records = readParticipants();
-
-    if (!records.length) {
-      alert("Import the CSV first.");
-      return;
-    }
-
-    const names = agencies(records);
-    const reports = [];
-
-    names.forEach(name => {
-      const agencyRecords = records.filter(
-        record => agencyOf(record) === name
-      );
-
-      renderReport(agencyRecords, metadata(name));
-      reports.push($("report").cloneNode(true));
-    });
-
-    downloadHTML(
-      reports,
-      "AHE_All_Agency_Reports.html"
-    );
-
-    generate();
+  $("sample").addEventListener("click", () => {
+    importedRecords = loadSample();
+    refreshAgencyPicker();
+    generateSelectedReport();
   });
 }
 
-setup();
-refreshAgencyPicker();
+function initialise() {
+  setupEvents();
+
+  if ($("inputTable")) {
+    $("inputTable").querySelector("tbody").replaceChildren();
+  }
+
+  refreshAgencyPicker();
+}
+
+initialise();
