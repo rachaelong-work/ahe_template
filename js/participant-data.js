@@ -566,6 +566,7 @@ function guessMapping(headers) {
  * The Tableau CSV has a fixed structure, so mapping is automatic.
  * Keep this exported function because app.js calls it.
  */
+
 export function renderMapping(headers, initial = {}) {
   rawHeaders = headers;
 
@@ -576,11 +577,95 @@ export function renderMapping(headers, initial = {}) {
 
   const root = $("columnMapping");
 
-  if (root) {
-    root.replaceChildren();
-    root.hidden = true;
+  if (!root) {
+    console.warn("Column mapping container not found.");
+    return;
   }
+
+  // Clear previous content
+  root.replaceChildren();
+
+  // Show the mapping section
+  root.hidden = false;
+
+  // Create heading
+  const heading = document.createElement("h3");
+  heading.textContent = "CSV Field Mapping";
+
+  const description = document.createElement("p");
+  description.textContent =
+    "Check that each detected CSV column is matched to the correct report field.";
+
+  // Create horizontally scrollable wrapper
+  const wrapper = document.createElement("div");
+  wrapper.className = "mapping-table-wrapper";
+
+  const table = document.createElement("table");
+  table.className = "mapping-table";
+
+  const thead = document.createElement("thead");
+  const headerRow = document.createElement("tr");
+
+  ["Report field", "CSV column"].forEach(label => {
+    const th = document.createElement("th");
+    th.textContent = label;
+    headerRow.appendChild(th);
+  });
+
+  thead.appendChild(headerRow);
+
+  const tbody = document.createElement("tbody");
+
+  FIELDS.forEach(field => {
+    const row = document.createElement("tr");
+
+    const fieldCell = document.createElement("td");
+    fieldCell.textContent = field.label;
+
+    const selectCell = document.createElement("td");
+    const select = document.createElement("select");
+
+    const emptyOption = document.createElement("option");
+    emptyOption.value = "";
+    emptyOption.textContent = "-- Not mapped --";
+    select.appendChild(emptyOption);
+
+    headers.forEach((header, index) => {
+      const option = document.createElement("option");
+
+      option.value = String(index);
+      option.textContent = header;
+
+      if (String(mapping[field.key]) === String(index)) {
+        option.selected = true;
+      }
+
+      select.appendChild(option);
+    });
+
+    select.addEventListener("change", () => {
+      mapping[field.key] =
+        select.value === "" ? null : Number(select.value);
+    });
+
+    selectCell.appendChild(select);
+
+    row.appendChild(fieldCell);
+    row.appendChild(selectCell);
+
+    tbody.appendChild(row);
+  });
+
+  table.appendChild(thead);
+  table.appendChild(tbody);
+
+  wrapper.appendChild(table);
+
+  root.appendChild(heading);
+  root.appendChild(description);
+  root.appendChild(wrapper);
 }
+
 
 /* =========================================================
    5. BASIC VALUE CONVERSION
