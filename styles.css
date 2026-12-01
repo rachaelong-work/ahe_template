@@ -379,32 +379,83 @@ td input {
   fill: #edf2f6;
 }
 
-/* Donut charts */
 
-.chart-center {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 100%;
-}
+/* =====================================================
+   DONUT CHART — CONSISTENT TYPOGRAPHY
+===================================================== */
 
 .donut-svg {
-  width: min(100%, 300px);
-  max-width: 300px;
+  display: block;
+  width: 100%;
+  max-width: 650px;
+  height: auto;
+  overflow: visible;
+  font-family: Aptos, Arial, sans-serif;
 }
 
+/* Percentage, category and participant count */
+.donut-percent,
+.donut-category,
+.donut-count {
+  font-family: Aptos, Arial, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  fill: #34495e;
+}
+
+/* Centre total */
 .donut-total {
-  font-family: Arial, sans-serif;
-  font-size: 27px;
+  font-family: Aptos, Arial, sans-serif;
+  font-size: 29px;
   font-weight: 700;
   fill: #173b59;
 }
 
+/* Centre subtitle */
 .donut-subtitle {
-  font-family: Arial, sans-serif;
-  font-size: 12px;
-  fill: #526779;
+  font-family: Aptos, Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  fill: #64788b;
 }
+
+/* Consistent legend */
+.figure .legend {
+  font-family: Aptos, Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: #34495e;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px 22px;
+  margin-top: 14px;
+}
+
+.figure .legend i {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 13px;
+  border-radius: 3px;
+}
+
+/* Word and PDF */
+@media print {
+  .donut-percent,
+  .donut-category,
+  .donut-count {
+    font-size: 16px;
+  }
+
+  .donut-total {
+    font-size: 29px;
+  }
+
+  .donut-subtitle {
+    font-size: 14px;
+  }
+}
+
 
 /* Figure legends */
 
@@ -739,122 +790,6 @@ footer {
   }
 }
 
-
-/* =====================================================
-   DONUT CHARTS — LARGE EXTERNAL LABELS
-===================================================== */
-
-.chart-center {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 100%;
-  overflow: visible;
-}
-
-.donut-svg {
-  display: block;
-  width: 100%;
-  max-width: 650px;
-  height: auto;
-  overflow: visible;
-}
-
-.donut-percent {
-  font-family: Aptos, Arial, sans-serif;
-  font-size: 18px;
-  font-weight: 800;
-  fill: #173b59;
-}
-
-.donut-category {
-  font-family: Aptos, Arial, sans-serif;
-  font-size: 15px;
-  font-weight: 700;
-  fill: #34495e;
-}
-
-.donut-count {
-  font-family: Aptos, Arial, sans-serif;
-  font-size: 14px;
-  font-weight: 500;
-  fill: #64788b;
-}
-
-.donut-total {
-  font-family: Aptos, Arial, sans-serif;
-  font-size: 29px;
-  font-weight: 800;
-  fill: #173b59;
-}
-
-.donut-subtitle {
-  font-family: Aptos, Arial, sans-serif;
-  font-size: 13px;
-  font-weight: 700;
-  fill: #64788b;
-}
-
-.figure .legend {
-  justify-content: center;
-  gap: 12px 24px;
-  margin-top: 12px;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.figure .legend i {
-  width: 13px;
-  height: 13px;
-  flex-basis: 13px;
-}
-
-.figure .figure-note {
-  font-size: 12px;
-  line-height: 1.5;
-  margin-top: 12px;
-}
-
-@media (max-width: 650px) {
-  .donut-svg {
-    max-width: 100%;
-  }
-
-  .donut-percent {
-    font-size: 17px;
-  }
-
-  .donut-category {
-    font-size: 14px;
-  }
-
-  .donut-count {
-    font-size: 13px;
-  }
-}
-
-@media print {
-  .donut-svg {
-    max-width: 6.4in;
-    width: 100%;
-  }
-
-  .donut-percent {
-    font-size: 18px;
-  }
-
-  .donut-category {
-    font-size: 15px;
-  }
-
-  .donut-count {
-    font-size: 14px;
-  }
-
-  .figure .legend {
-    font-size: 10pt;
-  }
-}
 
 
 /* Bar chart percentage and participant count labels */
