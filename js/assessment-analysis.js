@@ -518,69 +518,76 @@ export function analyse(records) {
    * These use the actual text responses in the CSV,
    * not numeric comparisons against text fields.
    */
-  const behaviour = [
-    {
-      key: "aerobic",
-      label: "Moderate-to-vigorous aerobic activity",
-      target: "At least 150 minutes per week",
+const behaviour = [
+  {
+    key: "aerobic",
+    label: "Moderate-to-vigorous aerobic activity",
+    target: "At least 150 minutes per week",
+    keys: [
+      "aerobicResponse",
+      "aerobic",
+      "aerobicCat"
+    ],
+    classify: aerobicMeetsGuideline
+  },
 
-      keys: [
-        "aerobicResponse",
-        "aerobic",
-        "aerobicCat"
-      ],
+  {
+    key: "healthyChoices",
+    label: "Healthier meals and beverage choices",
+    target: "At least 5 times per week",
+    keys: [
+      "healthyResponse",
+      "healthyChoices",
+      "healthyCat"
+    ],
+    classify: healthyChoicesMeetsGuideline
+  },
 
-      classify: aerobicMeetsGuideline
-    },
+  {
+    key: "strengthDays",
+    label: "Muscle-strengthening activity",
+    target: "At least 2 days per week",
+    keys: [
+      "strengthResponse",
+      "strengthDays",
+      "strengthCat"
+    ],
+    classify: strengthMeetsGuideline
+  },
 
-    {
-      key: "strengthDays",
-      label: "Muscle-strengthening activity",
-      target: "At least 2 days per week",
+  {
+    key: "sedentary",
+    label: "Sedentary behaviour",
+    target: "Low or moderate sedentary time (8 hours or less)",
+    keys: [
+      "sedentaryCat",
+      "sedentary"
+    ],
+    classify: value => {
+      const raw = String(value ?? "").trim();
 
-      keys: [
-        "strengthResponse",
-        "strengthDays",
-        "strengthCat"
-      ],
+      if (!raw) return null;
 
-      classify: strengthMeetsGuideline
-    },
+      const normalised = raw.toLowerCase();
 
-    {
-      key: "healthyChoices",
-      label: "Healthier meals and beverage choices",
-      target: "At least 5 times per week",
+      let category;
 
-      keys: [
-        "healthyResponse",
-        "healthyChoices",
-        "healthyCat"
-      ],
-
-      classify: healthyChoicesMeetsGuideline
-    },
-
-    {
-      key: "sedentary",
-      label: "Sedentary behaviour",
-      target: "Low or moderate sedentary time (8 hours or less)",
-
-      keys: [
-        "sedentary"
-      ],
-
-      classify: value => {
-        const category = sedentaryCategory(value);
-
-        if (!category) return null;
-
-        return category !== "High";
+      if (["low", "moderate", "high"].includes(normalised)) {
+        category =
+          normalised.charAt(0).toUpperCase() +
+          normalised.slice(1);
+      } else {
+        category = sedentaryCategory(value);
       }
+
+      if (!category) return null;
+
+      return category === "Low" || category === "Moderate";
     }
-  ].map(definition =>
-    behaviourSummary(records, definition)
-  );
+  }
+].map(definition =>
+  behaviourSummary(records, definition)
+);
 
   /*
    * Readiness stages.
