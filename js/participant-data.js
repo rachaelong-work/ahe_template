@@ -567,6 +567,7 @@ function guessMapping(headers) {
  * Keep this exported function because app.js calls it.
  */
 
+
 export function renderMapping(headers, initial = {}) {
   rawHeaders = headers;
 
@@ -582,13 +583,9 @@ export function renderMapping(headers, initial = {}) {
     return;
   }
 
-  // Clear previous content
   root.replaceChildren();
-
-  // Show the mapping section
   root.hidden = false;
 
-  // Create heading
   const heading = document.createElement("h3");
   heading.textContent = "CSV Field Mapping";
 
@@ -596,7 +593,6 @@ export function renderMapping(headers, initial = {}) {
   description.textContent =
     "Check that each detected CSV column is matched to the correct report field.";
 
-  // Create horizontally scrollable wrapper
   const wrapper = document.createElement("div");
   wrapper.className = "mapping-table-wrapper";
 
@@ -630,13 +626,14 @@ export function renderMapping(headers, initial = {}) {
     emptyOption.textContent = "-- Not mapped --";
     select.appendChild(emptyOption);
 
-    headers.forEach((header, index) => {
+    headers.forEach(header => {
       const option = document.createElement("option");
 
-      option.value = String(index);
+      // Store the actual header name, not its index.
+      option.value = header;
       option.textContent = header;
 
-      if (String(mapping[field.key]) === String(index)) {
+      if (mapping[field.id] === header) {
         option.selected = true;
       }
 
@@ -644,21 +641,17 @@ export function renderMapping(headers, initial = {}) {
     });
 
     select.addEventListener("change", () => {
-      mapping[field.key] =
-        select.value === "" ? null : Number(select.value);
+      mapping[field.id] = select.value || "";
     });
 
     selectCell.appendChild(select);
-
     row.appendChild(fieldCell);
     row.appendChild(selectCell);
-
     tbody.appendChild(row);
   });
 
   table.appendChild(thead);
   table.appendChild(tbody);
-
   wrapper.appendChild(table);
 
   root.appendChild(heading);
@@ -671,21 +664,27 @@ export function renderMapping(headers, initial = {}) {
    5. BASIC VALUE CONVERSION
 ========================================================= */
 
+
 function parseNumeric(value) {
-  if (
-    value === null ||
-    value === undefined ||
-    String(value).trim() === ""
-  ) {
+  if (value === null || value === undefined) {
     return null;
   }
 
-  const cleaned = String(value)
+  let text = String(value)
+    .replace(/[\u00A0\u202F]/g, " ")
+    .replace(/[−–—]/g, "-")
     .replace(/,/g, "")
     .replace(/%/g, "")
     .trim();
 
-  const match = cleaned.match(/-?\d+(?:\.\d+)?/);
+  if (
+    !text ||
+    /^(n\/a|na|none|null|missing|-)$/i.test(text)
+  ) {
+    return null;
+  }
+
+  const match = text.match(/-?\d+(?:\.\d+)?/);
 
   if (!match) {
     return null;
@@ -693,10 +692,9 @@ function parseNumeric(value) {
 
   const number = Number(match[0]);
 
-  return Number.isFinite(number)
-    ? number
-    : null;
+  return Number.isFinite(number) ? number : null;
 }
+
 
 /**
  * Parse Tableau's sedentary response.
@@ -838,11 +836,12 @@ function explicitlyNo(value) {
   );
 }
 
-function bpCategory(sbp, dbp, completed) {
-  if (explicitlyNo(completed)) {
-    return null;
-  }
 
+/* =========================================================
+   7. BLOOD PRESSURE CLASSIFICATION
+========================================================= */
+
+function bpCategory(sbp, dbp) {
   if (
     sbp === null ||
     dbp === null ||
@@ -1118,6 +1117,14 @@ function convertRows() {
 
     output.healthyCat = output.healthyResponse;
 
+     /* Preserve the original readiness response */
+
+   output.readinessResponse = cleanText(
+     getValue(row, mapping.readiness)
+   );
+   
+   output.readiness = output.readinessResponse;
+
     /* -----------------------------------------------
        11B. AGENCY NAME
     ------------------------------------------------ */
@@ -1170,11 +1177,10 @@ function convertRows() {
        11D. BLOOD PRESSURE
     ------------------------------------------------ */
 
-    output.bpCategory = bpCategory(
-      output.sbp,
-      output.dbp,
-      output.bpComplete
-    );
+     output.bpCategory = bpCategory(
+     output.sbp,
+     output.dbp
+   );
 
     /* -----------------------------------------------
        11E. BODY COMPOSITION
