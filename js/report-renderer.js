@@ -241,7 +241,7 @@ function donut(title, items, note = "") {
         y="${x.labelY + 27}"
         text-anchor="${textAnchor}"
         class="donut-count"
-      >n = ${x.count.toLocaleString("en-SG")}</text>
+      >${x.count.toLocaleString("en-SG")}</text>
     `;
   }).join("");
 
@@ -295,82 +295,92 @@ function donut(title, items, note = "") {
    CATEGORICAL BAR CHART
 ========================================================= */
 
-function barChart(title,groups,note=""){
-  const rows=groups.map((g,i)=>({
-    label:g.label,
-    values:g.values||[
-      {
-        label:g.label,
-        count:g.count,
-        color:g.color||color(g.label,i)
-      }
-    ]
+
+function barChart(title, groups, note = "") {
+  const rows = groups.map((g, i) => ({
+    label: g.label,
+    values: g.values || [{
+      label: g.label,
+      count: Number(g.count) || 0,
+      color: g.color || color(g.label, i)
+    }]
   }));
 
-  const width=760;
-  const left=190;
-  const plot=430;
-  const rowH=38;
-  const height=rows.length*rowH+30;
-
-  let max=Math.max(
-    1,
-    ...rows.flatMap(r=>r.values.map(v=>v.count||0))
+  const total = rows.reduce(
+    (sum, row) => sum + row.values.reduce(
+      (s, v) => s + (Number(v.count) || 0), 0
+    ), 0
   );
 
-  const bars=rows.map((r,i)=>{
-    let y=18+i*rowH;
+  const width = 900;
+  const left = 205;
+  const plot = 480;
+  const rowH = 48;
+  const height = rows.length * rowH + 35;
+
+  const max = Math.max(
+    1,
+    ...rows.flatMap(row =>
+      row.values.map(v => Number(v.count) || 0)
+    )
+  );
+
+  const bars = rows.map((row, i) => {
+    const y = 18 + i * rowH;
 
     return `
       <text
-        x="${left-9}"
-        y="${y+16}"
+        x="${left - 10}"
+        y="${y + 19}"
         text-anchor="end"
         class="chart-label"
-      >${e(r.label)}</text>
+      >${e(row.label)}</text>
 
-      ${r.values.map(v=>{
-        const w=(v.count||0)/max*plot;
+      ${row.values.map((v, j) => {
+        const count = Number(v.count) || 0;
+        const barWidth = count / max * plot;
+        const percentage = total ? count / total * 100 : 0;
+        const label = `${fmt(percentage)}% (${count.toLocaleString("en-SG")})`;
 
         return `
           <rect
             x="${left}"
             y="${y}"
             width="${plot}"
-            height="21"
-            rx="3"
+            height="25"
+            rx="4"
             fill="#edf2f6"
           />
 
           <rect
             x="${left}"
             y="${y}"
-            width="${w}"
-            height="21"
-            rx="3"
-            fill="${v.color||color(v.label)}"
+            width="${barWidth}"
+            height="25"
+            rx="4"
+            fill="${v.color || color(v.label, j)}"
           />
 
           <text
-            x="${left+w+6}"
-            y="${y+15}"
+            x="${Math.min(left + barWidth + 9, 895)}"
+            y="${y + 18}"
             class="chart-value"
-          >${v.display??v.count}</text>
+          >${e(label)}</text>
         `;
       }).join("")}
     `;
   }).join("");
 
-  const lg=[];
+  const legendItems = [];
 
-  rows.forEach(r=>{
-    r.values.forEach(v=>{
-      const key=v.label;
+  rows.forEach(row => {
+    row.values.forEach(v => {
+      const label = v.label || row.label;
 
-      if(!lg.some(x=>x.label===key)){
-        lg.push({
-          label:key,
-          color:v.color||color(key)
+      if (!legendItems.some(x => x.label === label)) {
+        legendItems.push({
+          label,
+          color: v.color || color(label)
         });
       }
     });
@@ -379,8 +389,8 @@ function barChart(title,groups,note=""){
   return fig(
     title,
     `<svg class="chart-svg" viewBox="0 0 ${width} ${height}" role="img">${bars}</svg>`,
-    lg,
-    note
+    legendItems,
+    note || `Percentages use the total valid responses (n=${total}). Labels show percentage and participant count.`
   );
 }
 
@@ -389,63 +399,87 @@ function barChart(title,groups,note=""){
    STACKED BAR CHART
 ========================================================= */
 
-function stackedBar(title,groups,legendItems,note=""){
-  const w=760;
-  const left=190;
-  const plot=450;
-  const rh=42;
-  const h=groups.length*rh+25;
 
-  const bars=groups.map((g,i)=>{
-    let x=left;
-    const y=15+i*rh;
+function stackedBar(title, groups, legendItems, note = "") {
+  const width = 1000;
+  const left = 205;
+  const plot = 490;
+  const rowH = 55;
+  const height = groups.length * rowH + 35;
 
-    const total=g.values.reduce(
-      (s,v)=>s+v.count,
+  const bars = groups.map((group, i) => {
+    const y = 16 + i * rowH;
+
+    const total = group.values.reduce(
+      (sum, v) => sum + (Number(v.count) || 0),
       0
     );
 
-    const label=`${g.label}`;
+    let x = left;
 
-    const seg=g.values.map(v=>{
-      const ww=total?v.count/total*plot:0;
+    const segments = group.values.map(v => {
+      const count = Number(v.count) || 0;
+      const proportion = total ? count / total : 0;
+      const barWidth = proportion * plot;
+      const percentage = proportion * 100;
+      const label = `${fmt(percentage)}% (${count.toLocaleString("en-SG")})`;
 
-      const t=`
+      const segment = `
         <rect
           x="${x}"
           y="${y}"
-          width="${ww}"
-          height="23"
-          fill="${v.color}"
+          width="${barWidth}"
+          height="29"
+          fill="${v.color || color(v.label)}"
+          stroke="#ffffff"
+          stroke-width="1"
         />
 
-        <text
-          x="${x+ww/2}"
-          y="${y+16}"
-          text-anchor="middle"
-          fill="#fff"
-          font-size="11"
-        >${total?fmt(v.count/total*100,0)+"%":""}</text>
+        ${barWidth >= 75 ? `
+          <text
+            x="${x + barWidth / 2}"
+            y="${y + 19}"
+            text-anchor="middle"
+            class="stacked-value"
+          >${e(label)}</text>
+        ` : ""}
       `;
 
-      x+=ww;
-      return t;
+      x += barWidth;
+
+      return segment;
     }).join("");
+
+    // Put the full group breakdown below the bar so even small
+    // segments retain their percentage and participant count.
+    const breakdown = group.values.map(v => {
+      const count = Number(v.count) || 0;
+      const percentage = total ? count / total * 100 : 0;
+
+      return `${v.label}: ${fmt(percentage)}% (${count})`;
+    }).join(" · ");
 
     return `
       <text
-        x="${left-9}"
-        y="${y+16}"
+        x="${left - 10}"
+        y="${y + 19}"
         text-anchor="end"
         class="chart-label"
-      >${e(label)}</text>
-      ${seg}
+      >${e(group.label)}</text>
+
+      ${segments}
+
+      <text
+        x="${left}"
+        y="${y + 43}"
+        class="stacked-breakdown"
+      >${e(breakdown)}</text>
     `;
   }).join("");
 
   return fig(
     title,
-    `<svg class="chart-svg" viewBox="0 0 ${w} ${h}">${bars}</svg>`,
+    `<svg class="chart-svg" viewBox="0 0 ${width} ${height}" role="img">${bars}</svg>`,
     legendItems,
     note
   );
@@ -878,25 +912,60 @@ function renderReport(records,meta={}){
 
   const findRaw=x=>String(x??"").toLowerCase();
 
-  const aerobic=v=>{
-    const s=findRaw(v);
 
-    if(s.startsWith("<30"))return false;
-    if(s.includes("150 to")||s.startsWith(">300"))return true;
+function normaliseResponse(value) {
+  return String(value ?? "")
+    .toLowerCase()
+    .replace(/[–—−]/g, "-")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
-    return s.includes("150")||s.includes(">300")?true:false;
-  };
+function aerobic(value) {
+  const s = normaliseResponse(value);
 
-  const strength=v=>
-    Number((String(v??"").match(/\d+/)||[])[0])>=2;
+  const meets = [
+    "150 to <300 mins",
+    ">300 mins"
+  ];
 
-  const healthy=v=>{
-    const s=findRaw(v);
+  const doesNotMeet = [
+    "<30 mins",
+    "30-90 mins",
+    "90 to <150 mins"
+  ];
 
-    if(s==="never")return false;
+  if (meets.includes(s)) return true;
+  if (doesNotMeet.includes(s)) return false;
 
-    return Number((s.match(/\d+/)||[])[0])>=5;
-  };
+  return null;
+}
+
+function strength(value) {
+  const s = normaliseResponse(value);
+
+  // The survey response is a number of days from 0 to 7.
+  const days = Number(s.replace(/\s*days?$/, ""));
+
+  if (!Number.isInteger(days) || days < 0 || days > 7) {
+    return null;
+  }
+
+  return days >= 2;
+}
+
+function healthy(value) {
+  const s = normaliseResponse(value);
+
+  if (s === "never") return false;
+  if (s === "1-2 times") return false;
+  if (s === "3-4 times") return false;
+
+  if (s === "5-6 times") return true;
+  if (s === "7 times") return true;
+
+  return null;
+}
 
   put(
     "lifestyleCharts",
