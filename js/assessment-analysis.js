@@ -1,20 +1,37 @@
 
 /**
- * AHE Corporate Health & Fitness Report Generator
+ * =========================================================
+ * AHE CORPORATE HEALTH & FITNESS REPORT GENERATOR
+ * assessment-analysis.js
+ * =========================================================
  *
- * Data analysis module.
+ * PURPOSE
+ * Central analysis module for the corporate health and
+ * fitness report generator.
  *
- * Supports:
- * - Numeric fitness and health summaries
- * - Five-stage readiness classification from actual CSV responses
- * - Aerobic activity guideline: at least 150 minutes/week
- * - Muscle-strengthening guideline: at least 2 days/week
- * - Healthier meals and beverages: at least 5 times/week
- * - Sedentary behaviour categories
- * - Demographic subgroup tables
+ * RESPONSIBILITIES
+ * 1. Numeric descriptive statistics
+ * 2. Health and fitness measure summaries
+ * 3. Lifestyle behaviour classification
+ * 4. Blood pressure category support
+ * 5. BMI, PBF and SMM category support
+ * 6. Sedentary behaviour classification
+ * 7. Readiness-to-change summaries
+ * 8. Demographic summaries
+ * 9. Subgroup tables
  *
- * No unsupported clinical cut-offs are invented.
+ * IMPORTANT
+ * - Missing values are not treated as zero.
+ * - Percentages use valid responses for each measure.
+ * - Unclassifiable responses are counted as missing.
+ * - SMM categories are taken from the supplied source.
+ * - No new clinical cut-offs are invented.
  */
+
+
+/* =========================================================
+   1. READINESS-TO-CHANGE CATEGORIES
+========================================================= */
 
 export const readinessStages = [
   "Precontemplation",
@@ -24,36 +41,65 @@ export const readinessStages = [
   "Maintenance"
 ];
 
+
 /* =========================================================
-   1. GENERAL HELPERS
+   2. GENERAL NORMALISATION HELPERS
 ========================================================= */
 
-function normalise(value) {
+export function normalise(value) {
   return String(value ?? "")
-    .trim()
     .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[’']/g, "")
-    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/[–—−]/g, "-")
+    .replace(/\s+/g, " ")
     .trim();
 }
+
+
+function cleanValue(value) {
+  if (value === null || value === undefined) {
+    return null;
+  }
+
+  const text = String(value).trim();
+
+  if (!text) {
+    return null;
+  }
+
+  return text;
+}
+
 
 function numericValue(value) {
   if (
     value === null ||
     value === undefined ||
-    String(value).trim() === ""
+    value === ""
   ) {
     return null;
   }
 
-  const number = Number(
-    String(value).replace(/,/g, "").trim()
-  );
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : null;
+  }
+
+  const text = String(value)
+    .replace(/,/g, "")
+    .trim();
+
+  if (!text) {
+    return null;
+  }
+
+  const number = Number(text);
 
   return Number.isFinite(number) ? number : null;
 }
+
+
+/* =========================================================
+   3. NUMERIC DESCRIPTIVE STATISTICS
+========================================================= */
 
 export function numericValues(records, key) {
   return records
@@ -61,61 +107,94 @@ export function numericValues(records, key) {
     .filter(value => value !== null);
 }
 
-export function average(values) {
-  if (!values.length) return null;
 
-  return values.reduce((sum, value) => sum + value, 0) /
-    values.length;
+export function average(values) {
+  if (!values.length) {
+    return null;
+  }
+
+  return values.reduce(
+    (sum, value) => sum + value,
+    0
+  ) / values.length;
 }
 
-export function median(values) {
-  if (!values.length) return null;
 
-  const sorted = [...values].sort((a, b) => a - b);
+export function median(values) {
+  if (!values.length) {
+    return null;
+  }
+
+  const sorted = [...values].sort(
+    (a, b) => a - b
+  );
+
   const middle = Math.floor(sorted.length / 2);
 
   return sorted.length % 2
     ? sorted[middle]
-    : (sorted[middle - 1] + sorted[middle]) / 2;
+    : (
+        sorted[middle - 1] +
+        sorted[middle]
+      ) / 2;
 }
 
+
 export function standardDeviation(values) {
-  if (values.length < 2) return null;
+  if (values.length < 2) {
+    return null;
+  }
 
   const mean = average(values);
 
-  return Math.sqrt(
-    values.reduce(
-      (sum, value) => sum + (value - mean) ** 2,
-      0
-    ) / (values.length - 1)
-  );
+  const variance = values.reduce(
+    (sum, value) =>
+      sum + Math.pow(value - mean, 2),
+    0
+  ) / (values.length - 1);
+
+  return Math.sqrt(variance);
 }
+
 
 export function summary(records, key) {
   const values = numericValues(records, key);
 
   return {
     n: values.length,
+
+    missing: records.length - values.length,
+
     mean: average(values),
+
     median: median(values),
+
     sd: standardDeviation(values),
-    min: values.length ? Math.min(...values) : null,
-    max: values.length ? Math.max(...values) : null
+
+    min: values.length
+      ? Math.min(...values)
+      : null,
+
+    max: values.length
+      ? Math.max(...values)
+      : null
   };
 }
 
+
 /* =========================================================
-   2. CATEGORY SUMMARY
+   4. CATEGORY COUNTS AND SUMMARIES
 ========================================================= */
 
 export function counts(records, key) {
   const output = {};
 
   for (const record of records) {
-    const value = String(record[key] ?? "").trim();
+    const value = cleanValue(record[key]);
 
-    if (!value) continue;
+    if (!value) {
+      continue;
+    }
 
     output[value] = (output[value] || 0) + 1;
   }
@@ -123,38 +202,47 @@ export function counts(records, key) {
   return output;
 }
 
-export function categorySummary(records, key) {
-  const count = counts(records, key);
 
-  const n = Object.values(count)
-    .reduce((sum, value) => sum + value, 0);
+export function categorySummary(records, key) {
+  const categoryCounts = counts(records, key);
+
+  const n = Object.values(categoryCounts)
+    .reduce((sum, count) => sum + count, 0);
+
+  const categories = Object.entries(categoryCounts)
+    .map(([label, count]) => ({
+      label,
+      count,
+
+      percent: n
+        ? count / n * 100
+        : null
+    }));
 
   return {
     n,
+
     missing: records.length - n,
 
-    categories: Object.entries(count).map(
-      ([label, count]) => ({
-        label,
-        count,
-        percent: n ? count / n * 100 : null
-      })
-    )
+    categories
   };
 }
 
+
 /* =========================================================
-   3. DEMOGRAPHIC SUBGROUP TABLES
+   5. CROSS-TABULATION AND SUBGROUP TABLES
 ========================================================= */
 
 export function crossCounts(records, category, group) {
   const output = {};
 
   for (const record of records) {
-    const groupValue = String(record[group] ?? "").trim();
-    const categoryValue = String(record[category] ?? "").trim();
+    const groupValue = cleanValue(record[group]);
+    const categoryValue = cleanValue(record[category]);
 
-    if (!groupValue || !categoryValue) continue;
+    if (!groupValue || !categoryValue) {
+      continue;
+    }
 
     output[groupValue] ??= {};
 
@@ -165,8 +253,13 @@ export function crossCounts(records, category, group) {
   return output;
 }
 
+
 export function subgroupTable(records, category, group) {
-  const matrix = crossCounts(records, category, group);
+  const matrix = crossCounts(
+    records,
+    category,
+    group
+  );
 
   return Object.entries(matrix).map(
     ([groupName, cells]) => {
@@ -175,13 +268,17 @@ export function subgroupTable(records, category, group) {
 
       return {
         group: groupName,
+
         n,
 
         categories: Object.entries(cells).map(
           ([label, count]) => ({
             label,
             count,
-            percent: n ? count / n * 100 : 0
+
+            percent: n
+              ? count / n * 100
+              : 0
           })
         )
       };
@@ -189,116 +286,12 @@ export function subgroupTable(records, category, group) {
   );
 }
 
-/* =========================================================
-   4. READINESS TO CHANGE
-========================================================= */
-
-/**
- * Map the actual Tableau survey responses into the
- * five stages of change.
- *
- * Actual CSV responses:
- *
- * No interest in making a change in the next 6 months
- *     -> Precontemplation
- *
- * Planned a change in the next 6 months
- *     -> Contemplation
- *
- * Plan to change this month
- *     -> Preparation
- *
- * Recently started working on this (within the past
- * 6 months) and intend to keep up with the change
- *     -> Action
- *
- * Already made changes to improve my health and
- * well-being consistently for more than 6 months
- *     -> Maintenance
- */
-
-export function classifyReadiness(value) {
-  const answer = normalise(value);
-
-  if (!answer) return null;
-
-  if (
-    answer.includes("no interest in making a change")
-  ) {
-    return "Precontemplation";
-  }
-
-  if (
-    answer.includes("planned a change in the next 6 months")
-  ) {
-    return "Contemplation";
-  }
-
-  if (
-    answer.includes("plan to change this month")
-  ) {
-    return "Preparation";
-  }
-
-  if (
-    answer.includes("recently started working on this")
-  ) {
-    return "Action";
-  }
-
-  if (
-    answer.includes("already made changes") &&
-    answer.includes("more than 6 months")
-  ) {
-    return "Maintenance";
-  }
-
-  /*
-   * Also accept records already classified into a stage.
-   */
-  const exactStage = readinessStages.find(
-    stage => normalise(stage) === answer
-  );
-
-  return exactStage || "Other / unclassified";
-}
-
-function analyseReadiness(records) {
-  const output = Object.fromEntries(
-    readinessStages.map(stage => [stage, 0])
-  );
-
-  let valid = 0;
-
-  for (const record of records) {
-    const raw =
-      record.readiness ??
-      record.readinessResponse ??
-      "";
-
-    if (!String(raw).trim()) continue;
-
-    const stage = classifyReadiness(raw);
-
-    if (!stage) continue;
-
-    output[stage] = (output[stage] || 0) + 1;
-    valid++;
-  }
-
-  return {
-    counts: output,
-    readiness: output,
-    n: valid,
-    rN: valid
-  };
-}
 
 /* =========================================================
-   5. LIFESTYLE RESPONSE CLASSIFICATION
+   6. SURVEY RESPONSE CLASSIFICATION HELPERS
 ========================================================= */
 
-function responseValue(record, keys) {
+function firstAvailable(record, keys) {
   for (const key of keys) {
     const value = record[key];
 
@@ -314,180 +307,471 @@ function responseValue(record, keys) {
   return null;
 }
 
-/**
- * Aerobic activity:
- *
- * CSV options:
- * <30 minutes
- * 30 to <90 minutes
- * 90 to <150 minutes
- * 150 to 300 minutes
- * >300 minutes
- *
- * Meeting guideline:
- * At least 150 minutes per week.
- */
-function aerobicMeetsGuideline(value) {
-  const answer = normalise(value);
-
-  if (!answer) return null;
-
-  if (
-    answer.includes("150 to 300") ||
-    answer.includes("150 to less than 300") ||
-    answer.includes("more than 300") ||
-    answer.startsWith("300") ||
-    answer.startsWith("over 300") ||
-    answer.startsWith("above 300") ||
-    answer.startsWith("greater than 300")
-  ) {
-    return true;
-  }
-
-  if (
-    answer.includes("less than 30") ||
-    answer.includes("30 to less than 90") ||
-    answer.includes("30 to 90") ||
-    answer.includes("90 to less than 150") ||
-    answer.includes("90 to 150") ||
-    answer.startsWith("<30")
-  ) {
-    return false;
-  }
-
-  return null;
-}
-
-/**
- * Muscle-strengthening activity:
- *
- * CSV options: 0 to 7 days.
- *
- * Meeting guideline:
- * At least 2 days per week.
- */
-function strengthMeetsGuideline(value) {
-  const answer = normalise(value);
-
-  if (!answer) return null;
-
-  const match = answer.match(/(\d+(?:\.\d+)?)/);
-
-  if (!match) return null;
-
-  const days = Number(match[1]);
-
-  if (days < 0 || days > 7) return null;
-
-  return days >= 2;
-}
-
-/**
- * Healthier meal and beverage choices:
- *
- * CSV options:
- * Never
- * 1 - 2 times a week
- * 3 - 4 times a week
- * 5 - 6 times a week
- * 7 times a week
- *
- * Meeting guideline:
- * At least 5 times per week.
- */
-function healthyChoicesMeetsGuideline(value) {
-  const answer = normalise(value);
-
-  if (!answer) return null;
-
-  if (
-    answer === "5 6 times a week" ||
-    answer === "7 times a week" ||
-    answer.includes("5 to 6 times") ||
-    answer.includes("5 6 times") ||
-    answer.includes("7 times")
-  ) {
-    return true;
-  }
-
-  if (
-    answer === "never" ||
-    answer.includes("1 2 times") ||
-    answer.includes("1 to 2 times") ||
-    answer.includes("3 4 times") ||
-    answer.includes("3 to 4 times")
-  ) {
-    return false;
-  }
-
-  return null;
-}
-
-/**
- * Sedentary behaviour thresholds:
- * Low: <6 hours
- * Moderate: 6–8 hours
- * High: >8 hours
- */
-function sedentaryCategory(value) {
-  const hours = numericValue(value);
-
-  if (hours === null || hours < 0) return null;
-
-  if (hours < 6) return "Low";
-  if (hours <= 8) return "Moderate";
-
-  return "High";
-}
-
-/* =========================================================
-   6. LIFESTYLE INDICATOR CALCULATIONS
-========================================================= */
 
 function behaviourSummary(records, definition) {
-  let n = 0;
-  let met = 0;
-
-  for (const record of records) {
-    const response = responseValue(
+  const answers = records.map(record => {
+    const value = firstAvailable(
       record,
       definition.keys
     );
 
-    const result = definition.classify(response);
+    return definition.classify(value);
+  });
 
-    if (result === null) continue;
+  const valid = answers.filter(
+    answer => answer !== null
+  );
 
-    n++;
+  const met = valid.filter(Boolean).length;
 
-    if (result === true) {
-      met++;
-    }
-  }
+  const notMet = valid.length - met;
 
   return {
     key: definition.key,
+
     label: definition.label,
+
     target: definition.target,
 
-    n,
-    missing: records.length - n,
+    n: valid.length,
+
+    missing: records.length - valid.length,
 
     met,
-    notMet: n - met,
 
-    percent: n ? met / n * 100 : null
+    notMet,
+
+    percent: valid.length
+      ? met / valid.length * 100
+      : null
   };
 }
 
+
 /* =========================================================
-   7. MAIN ANALYSIS
+   7. AEROBIC PHYSICAL ACTIVITY
 ========================================================= */
 
-export function analyse(records) {
+/**
+ * Guideline:
+ * At least 150 minutes of moderate-to-vigorous
+ * aerobic physical activity per week.
+ *
+ * Categories:
+ * <30 minutes                  = Does not meet
+ * 30 to <90 minutes            = Does not meet
+ * 90 to <150 minutes           = Does not meet
+ * 150 to 300 minutes           = Meets
+ * >300 minutes                 = Meets
+ *
+ * Supports category labels and numeric minute values.
+ */
+
+export function aerobicMeetsGuideline(value) {
+  const answer = normalise(value);
+
+  if (!answer) {
+    return null;
+  }
+
+  // Less than 30 minutes.
+  if (
+    /^(<|less than|under)\s*30/.test(answer)
+  ) {
+    return false;
+  }
+
+  // 30 to less than 90 minutes.
+  if (
+    /^30\s*(to|-)\s*<?\s*90/.test(answer)
+  ) {
+    return false;
+  }
+
+  // 90 to less than 150 minutes.
+  if (
+    /^90\s*(to|-)\s*<?\s*150/.test(answer)
+  ) {
+    return false;
+  }
+
+  // 150 to 300 minutes.
+  if (
+    /^150\s*(to|-)\s*300/.test(answer)
+  ) {
+    return true;
+  }
+
+  // More than 300 minutes.
+  if (
+    /^(>|more than|over)\s*300/.test(answer)
+  ) {
+    return true;
+  }
+
+  // Numeric minute values.
+  const number = numericValue(value);
+
+  if (number !== null) {
+    return number >= 150;
+  }
+
+  return null;
+}
+
+
+/* =========================================================
+   8. MUSCLE-STRENGTHENING ACTIVITY
+========================================================= */
+
+/**
+ * Guideline:
+ * At least 2 days per week.
+ *
+ * 0 or 1 day = Does not meet
+ * 2–7 days   = Meets
+ */
+
+export function strengthMeetsGuideline(value) {
+  const answer = normalise(value);
+
+  if (!answer) {
+    return null;
+  }
+
+  const match = answer.match(
+    /^([0-7])\s*days?$/
+  );
+
+  if (match) {
+    return Number(match[1]) >= 2;
+  }
+
+  const number = numericValue(value);
+
+  if (
+    number !== null &&
+    number >= 0 &&
+    number <= 7
+  ) {
+    return number >= 2;
+  }
+
+  return null;
+}
+
+
+/* =========================================================
+   9. HEALTHIER MEALS AND BEVERAGE CHOICES
+========================================================= */
+
+/**
+ * Guideline:
+ * At least 5 times per week.
+ *
+ * Never                 = Does not meet
+ * 1–2 times per week    = Does not meet
+ * 3–4 times per week    = Does not meet
+ * 5–6 times per week    = Meets
+ * 7 times per week      = Meets
+ */
+
+export function healthyChoicesMeetsGuideline(value) {
+  const answer = normalise(value);
+
+  if (!answer) {
+    return null;
+  }
+
+  if (
+    answer === "never" ||
+    /^1\s*-\s*2\s*times?(?:\s*a\s*week)?$/.test(answer) ||
+    /^3\s*-\s*4\s*times?(?:\s*a\s*week)?$/.test(answer)
+  ) {
+    return false;
+  }
+
+  if (
+    /^5\s*-\s*6\s*times?(?:\s*a\s*week)?$/.test(answer) ||
+    /^7\s*times?(?:\s*a\s*week)?$/.test(answer)
+  ) {
+    return true;
+  }
+
+  const number = numericValue(value);
+
+  if (
+    number !== null &&
+    number >= 0 &&
+    number <= 7
+  ) {
+    return number >= 5;
+  }
+
+  return null;
+}
+
+
+/* =========================================================
+   10. SEDENTARY BEHAVIOUR
+========================================================= */
+
+/**
+ * User-specified thresholds:
+ *
+ * Low:       <6 hours
+ * Moderate:  6–8 hours inclusive
+ * High:      >8 hours
+ */
+
+export function sedentaryCategory(value) {
+  if (value === null || value === undefined) {
+    return null;
+  }
+
+  const answer = normalise(value);
+
+  if (!answer) {
+    return null;
+  }
+
+  // Already classified category.
+  if (answer === "low") {
+    return "Low";
+  }
+
+  if (answer === "moderate") {
+    return "Moderate";
+  }
+
+  if (answer === "high") {
+    return "High";
+  }
+
+  // Numeric hours.
+  const hours = numericValue(value);
+
+  if (
+    hours !== null &&
+    hours >= 0
+  ) {
+    if (hours < 6) return "Low";
+    if (hours <= 8) return "Moderate";
+
+    return "High";
+  }
+
+  // Text containing a number of hours.
+  const match = answer.match(
+    /(\d+(?:\.\d+)?)\s*(?:hours?|hrs?)/
+  );
+
+  if (match) {
+    const parsedHours = Number(match[1]);
+
+    if (parsedHours < 6) return "Low";
+    if (parsedHours <= 8) return "Moderate";
+
+    return "High";
+  }
+
+  return null;
+}
+
+
+export function sedentaryMeetsGuideline(value) {
+  const category = sedentaryCategory(value);
+
+  if (!category) {
+    return null;
+  }
+
+  return (
+    category === "Low" ||
+    category === "Moderate"
+  );
+}
+
+
+/* =========================================================
+   11. BLOOD PRESSURE CATEGORY SUPPORT
+========================================================= */
+
+/**
+ * Blood pressure categories:
+ *
+ * Normal
+ * High-normal
+ * Grade 1 hypertension
+ * Grade 2 hypertension
+ *
+ * Uses the existing report classification thresholds.
+ */
+
+export function bpCategory(systolic, diastolic, completed = null) {
+  if (
+    normalise(completed) === "no" ||
+    normalise(completed) === "n" ||
+    normalise(completed) === "false"
+  ) {
+    return null;
+  }
+
+  const sbp = numericValue(systolic);
+  const dbp = numericValue(diastolic);
+
+  if (
+    sbp === null ||
+    dbp === null ||
+    sbp <= 0 ||
+    dbp <= 0
+  ) {
+    return null;
+  }
+
+  const systolicLevel =
+    sbp >= 160 ? 3 :
+    sbp >= 140 ? 2 :
+    sbp >= 130 ? 1 :
+    0;
+
+  const diastolicLevel =
+    dbp >= 100 ? 3 :
+    dbp >= 90 ? 2 :
+    dbp >= 85 ? 1 :
+    0;
+
+  const level = Math.max(
+    systolicLevel,
+    diastolicLevel
+  );
+
+  return [
+    "Normal",
+    "High-normal",
+    "Grade 1 hypertension",
+    "Grade 2 hypertension"
+  ][level];
+}
+
+
+/* =========================================================
+   12. BMI AND PERCENTAGE BODY FAT
+========================================================= */
+
+function classifyRange(value, lower, upper) {
+  const number = numericValue(value);
+
+  if (
+    number === null ||
+    number <= 0
+  ) {
+    return null;
+  }
+
+  if (number < lower) {
+    return "Under";
+  }
+
+  if (number <= upper) {
+    return "Normal";
+  }
+
+  return "Over";
+}
+
+
+/**
+ * BMI adapted ranges:
+ * Under: <18.5
+ * Normal: 18.5–22.9
+ * Over: >22.9
+ */
+
+export function bmiCategory(value) {
+  return classifyRange(
+    value,
+    18.5,
+    22.9
+  );
+}
+
+
+/**
+ * PBF adapted ranges:
+ * Male: 10–20%
+ * Female: 18–28%
+ */
+
+export function pbfCategory(value, sex) {
+  const gender = normalise(sex);
+
+  if (gender === "male") {
+    return classifyRange(value, 10, 20);
+  }
+
+  if (gender === "female") {
+    return classifyRange(value, 18, 28);
+  }
+
+  return null;
+}
+
+
+/* =========================================================
+   13. SKELETAL MUSCLE MASS CATEGORY
+========================================================= */
+
+/**
+ * SMM category is taken directly from the supplied
+ * Tableau SMM Indicator field.
+ *
+ * No additional SMM cut-offs are invented.
+ */
+
+export function smmCategory(value) {
+  const answer = normalise(value);
+
+  if (!answer) {
+    return null;
+  }
+
+  if (answer.includes("under")) {
+    return "Under";
+  }
+
+  if (answer.includes("normal")) {
+    return "Normal";
+  }
+
+  if (answer.includes("over")) {
+    return "Over";
+  }
+
+  return String(value).trim();
+}
+
+
+/* =========================================================
+   14. MAIN ANALYSIS FUNCTION
+========================================================= */
+
+export function analyse(records = []) {
   /*
-   * Fitness and health measures.
+   * Ensure the analysis always receives an array.
    */
+
+  if (!Array.isArray(records)) {
+    throw new TypeError(
+      "analyse() expects an array of participant records."
+    );
+  }
+
+
+  /* -------------------------------------------------------
+     A. FITNESS AND HEALTH MEASURES
+  ------------------------------------------------------- */
+
   const measureDefinitions = [
     ["bmi", "BMI", "kg/m²"],
     ["fat", "Percentage body fat", "%"],
@@ -511,92 +795,167 @@ export function analyse(records) {
     })
   );
 
-  /*
-   * Lifestyle indicators.
-   *
-   * IMPORTANT:
-   * These use the actual text responses in the CSV,
-   * not numeric comparisons against text fields.
-   */
-const behaviour = [
-  {
-    key: "aerobic",
-    label: "Moderate-to-vigorous aerobic activity",
-    target: "At least 150 minutes per week",
-    keys: [
-      "aerobicResponse",
-      "aerobic",
-      "aerobicCat"
-    ],
-    classify: aerobicMeetsGuideline
-  },
 
-  {
-    key: "healthyChoices",
-    label: "Healthier meals and beverage choices",
-    target: "At least 5 times per week",
-    keys: [
-      "healthyResponse",
-      "healthyChoices",
-      "healthyCat"
-    ],
-    classify: healthyChoicesMeetsGuideline
-  },
+  /* -------------------------------------------------------
+     B. LIFESTYLE BEHAVIOUR INDICATORS
 
-  {
-    key: "strengthDays",
-    label: "Muscle-strengthening activity",
-    target: "At least 2 days per week",
-    keys: [
-      "strengthResponse",
-      "strengthDays",
-      "strengthCat"
-    ],
-    classify: strengthMeetsGuideline
-  },
+     Order is important because report-renderer.js
+     uses the following positions:
 
-  {
-    key: "sedentary",
-    label: "Sedentary behaviour",
-    target: "Low or moderate sedentary time (8 hours or less)",
-    keys: [
-      "sedentaryCat",
-      "sedentary"
-    ],
-    classify: value => {
-      const raw = String(value ?? "").trim();
+     [0] Aerobic activity
+     [1] Healthier meals and beverages
+     [2] Muscle-strengthening activity
+     [3] Sedentary behaviour guideline
+  ------------------------------------------------------- */
 
-      if (!raw) return null;
+  const behaviourDefinitions = [
+    {
+      key: "aerobic",
 
-      const normalised = raw.toLowerCase();
+      label: "Moderate-to-vigorous aerobic activity",
 
-      let category;
+      target: "At least 150 minutes per week",
 
-      if (["low", "moderate", "high"].includes(normalised)) {
-        category =
-          normalised.charAt(0).toUpperCase() +
-          normalised.slice(1);
-      } else {
-        category = sedentaryCategory(value);
-      }
+      keys: [
+        "aerobicResponse",
+        "aerobic",
+        "aerobicCat"
+      ],
 
-      if (!category) return null;
+      classify: aerobicMeetsGuideline
+    },
 
-      return category === "Low" || category === "Moderate";
+    {
+      key: "healthyChoices",
+
+      label: "Healthier meals and beverage choices",
+
+      target: "At least 5 times per week",
+
+      keys: [
+        "healthyResponse",
+        "healthyChoices",
+        "healthyCat"
+      ],
+
+      classify: healthyChoicesMeetsGuideline
+    },
+
+    {
+      key: "strengthDays",
+
+      label: "Muscle-strengthening activity",
+
+      target: "At least 2 days per week",
+
+      keys: [
+        "strengthResponse",
+        "strengthDays",
+        "strengthCat"
+      ],
+
+      classify: strengthMeetsGuideline
+    },
+
+    {
+      key: "sedentary",
+
+      label: "Sedentary behaviour",
+
+      target: "8 hours or less per day",
+
+      keys: [
+        "sedentaryCat",
+        "sedentary"
+      ],
+
+      classify: sedentaryMeetsGuideline
     }
+  ];
+
+  const behavior = behaviourDefinitions.map(
+    definition =>
+      behaviourSummary(records, definition)
+  );
+
+
+  /* -------------------------------------------------------
+     C. READINESS TO CHANGE
+  ------------------------------------------------------- */
+
+  const readinessRaw = counts(
+    records,
+    "readiness"
+  );
+
+  const readiness = {};
+
+  for (const stage of readinessStages) {
+    const found = Object.entries(readinessRaw).find(
+      ([label]) => {
+        const value = normalise(label);
+        const target = normalise(stage);
+
+        if (value === target) {
+          return true;
+        }
+
+        if (
+          stage === "Precontemplation" &&
+          value.includes("precontempl")
+        ) {
+          return true;
+        }
+
+        if (
+          stage === "Contemplation" &&
+          value.includes("contempl") &&
+          !value.includes("precontempl")
+        ) {
+          return true;
+        }
+
+        if (
+          stage === "Preparation" &&
+          (
+            value.includes("prepar") ||
+            value.includes("plan to change")
+          )
+        ) {
+          return true;
+        }
+
+        if (
+          stage === "Action" &&
+          value.includes("action")
+        ) {
+          return true;
+        }
+
+        if (
+          stage === "Maintenance" &&
+          value.includes("maint")
+        ) {
+          return true;
+        }
+
+        return false;
+      }
+    );
+
+    readiness[stage] = found
+      ? found[1]
+      : 0;
   }
-].map(definition =>
-  behaviourSummary(records, definition)
-);
 
-  /*
-   * Readiness stages.
-   */
-  const readinessResult = analyseReadiness(records);
+  const rN = Object.values(readiness)
+    .reduce((sum, value) => sum + value, 0);
 
-  /*
-   * Perception scores.
-   */
+
+  /* -------------------------------------------------------
+     D. PERCEPTION OF HEALTH AND WELL-BEING
+  ------------------------------------------------------- */
+
   const perceptionDefinitions = [
     ["perHealth", "Health and well-being"],
     ["perActive", "Sport to stay active"],
@@ -613,39 +972,46 @@ const behaviour = [
     })
   );
 
-  /*
-   * Demographics.
-   */
+
+  /* -------------------------------------------------------
+     E. DEMOGRAPHIC SUMMARIES
+  ------------------------------------------------------- */
+
   const demographics = [
-    {
-      key: "age",
-      label: "Age group",
-      ...categorySummary(records, "age")
-    },
-    {
-      key: "sex",
-      label: "Sex",
-      ...categorySummary(records, "sex")
-    },
-    {
-      key: "designation",
-      label: "Designation",
-      ...categorySummary(records, "designation")
-    }
-  ];
+    "age",
+    "sex",
+    "designation"
+  ].map(key => ({
+    key,
+
+    label:
+      key === "age"
+        ? "Age group"
+        : key === "sex"
+          ? "Sex"
+          : "Designation",
+
+    ...categorySummary(records, key)
+  }));
+
+
+  /* -------------------------------------------------------
+     F. RETURN COMPLETE ANALYSIS MODEL
+  ------------------------------------------------------- */
 
   return {
     n: records.length,
 
     measures,
-    behaviour,
-    behavior: behaviour,
 
-    readiness: readinessResult.readiness,
-    readinessN: readinessResult.n,
-    rN: readinessResult.rN,
+    behavior,
+
+    readiness,
+
+    rN,
 
     perception,
+
     demographics
   };
 }
