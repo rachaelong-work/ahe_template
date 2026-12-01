@@ -223,28 +223,113 @@ export function analyse(records) {
     ...summary(enriched, key)
   }));
 
-  const behavior = [
-    {
-      key: "aerobic",
-      label: "Moderate-to-vigorous aerobic activity",
-      target: "At least 150 minutes/week",
-      field: "aerobicRaw",
-      test: v => categoricalThreshold(v, "aerobic")
-    },
-    {
-      key: "healthyChoices",
-      label: "Healthier meals and beverages",
-      target: "At least 5 times/week",
-      field: "healthyRaw",
-      test: v => categoricalThreshold(v, "healthy")
-    },
-    {
-      key: "strengthDays",
-      label: "Muscle-strengthening activity",
-      target: "At least 2 days/week",
-      field: "strengthRaw",
-      test: v => categoricalThreshold(v, "strength")
-    }
+  
+ const normaliseAnswer = value =>
+  String(value ?? "")
+    .toLowerCase()
+    .replace(/[–—−]/g, "-")
+    .replace(/\s+/g, " ")
+    .trim();
+
+ function aerobicMeets(record) {
+  const answer = normaliseAnswer(record.aerobicResponse);
+
+  if (answer) {
+   return (
+    /^150\s*(?:to\s*<?\s*300|-\s*300)\s*mins?(?:utes?)?$/.test(answer) ||
+    /^>\s*300\s*mins?(?:utes?)?$/.test(answer) ||
+    /^150\s*to\s*300\s*minutes?$/.test(answer) ||
+    /^>\s*300\s*minutes?$/.test(answer)
+   );
+  }
+
+  return typeof record.aerobic === "number"
+   ? record.aerobic >= 150
+   : null;
+ }
+
+ function strengthMeets(record) {
+  const answer = normaliseAnswer(record.strengthResponse);
+
+  if (answer) {
+   const match = answer.match(/^([0-7])\s*days?$/);
+   return match ? Number(match[1]) >= 2 : null;
+  }
+
+  return typeof record.strengthDays === "number"
+   ? record.strengthDays >= 2
+   : null;
+ }
+
+ function healthyMeets(record) {
+  const answer = normaliseAnswer(record.healthyResponse);
+
+  if (answer) {
+   if (/^5\s*-\s*6\s*times?(?:\s*a\s*week)?$/.test(answer)) {
+    return true;
+   }
+
+   if (/^7\s*times?(?:\s*a\s*week)?$/.test(answer)) {
+    return true;
+   }
+
+   if (
+    answer === "never" ||
+    /^1\s*-\s*2\s*times?(?:\s*a\s*week)?$/.test(answer) ||
+    /^3\s*-\s*4\s*times?(?:\s*a\s*week)?$/.test(answer)
+   ) {
+    return false;
+   }
+
+   return null;
+  }
+
+  return typeof record.healthyChoices === "number"
+   ? record.healthyChoices >= 5
+   : null;
+ }
+
+ const behaviorDefs = [
+  {
+   key: "aerobic",
+   label: "Aerobic physical activity",
+   target: "At least 150 minutes per week",
+   classify: aerobicMeets
+  },
+  {
+   key: "healthyChoices",
+   label: "Healthier meals and beverages",
+   target: "At least 5 times per week",
+   classify: healthyMeets
+  },
+  {
+   key: "strengthDays",
+   label: "Muscle-strengthening exercise",
+   target: "At least 2 days per week",
+   classify: strengthMeets
+  }
+ ];
+
+ const behavior = behaviorDefs.map(def => {
+  const classified = records
+   .map(record => def.classify(record))
+   .filter(value => value !== null);
+
+  const met = classified.filter(Boolean).length;
+  const notMet = classified.length - met;
+
+  return {
+   ...def,
+   n: classified.length,
+   missing: records.length - classified.length,
+   met,
+   notMet,
+   percent: classified.length
+    ? met / classified.length * 100
+    : null
+  };
+ });
+
   ].map(d => {
     const vals = enriched
       .map(r => r[d.field] ?? r[d.key])
