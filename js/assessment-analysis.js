@@ -280,11 +280,11 @@ export function analyse(records) {
     ["smm", "Skeletal muscle mass", "kg"],
     ["sbp", "Systolic blood pressure", "mmHg"],
     ["dbp", "Diastolic blood pressure", "mmHg"],
-    ["bal", "Single-leg balance", "seconds"],
-    ["shoulder", "Shoulder mobility (left/right average)", "cm"],
-    ["grip", "Handgrip strength", "kg"],
-    ["sitStand", "Sit-to-Stand", "repetitions"],
-    ["stepHR", "3-minute step-test recovery heart rate", "bpm"]
+    ["bal", "Single-leg balance (s)", "seconds"],
+    ["shoulder", "Shoulder mobility (cm)", "cm"],
+    ["grip", "Handgrip strength (kg)", "kg"],
+    ["sitStand", "Sit-to-Stand (reps)", "repetitions"],
+    ["stepHR", "3-minute step-test recovery heart rate (bpm)", "bpm"]
   ];
 
   const measures = measureDefs.map(([key, label, unit]) => ({
