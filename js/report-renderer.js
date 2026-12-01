@@ -696,9 +696,9 @@ function ageSexFigure(records) {
     ${table(
       [
         "Age group",
-        "Responded n",
-        "Female n (%)",
-        "Male n (%)"
+        "Responded",
+        "Female (%)",
+        "Male (%)"
       ],
 
       data.map(x => [
@@ -1499,17 +1499,32 @@ export function renderReport(records, meta = {}) {
     "Figure 5c. Staff meeting the SPAG guideline of muscle-strengthening exercise at least 2 days per week (%)"
   ];
 
-  put(
-    "lifestyleCharts",
+/* -------------------------------------------------------
+   FIGURES 5a–5d — LIFESTYLE
+------------------------------------------------------- */
 
-    model.behavior
-      .map((item, index) =>
-        comparisonBar(behaviorTitles[index], item)
-      )
-      .join("") +
+const behaviorTitles = [
+  "Figure 5a. Staff meeting the guideline of at least 150 minutes of aerobic exercise per week (%)",
 
-    sedentaryChart(records)
-  );
+  "Figure 5b. Staff choosing healthier meals and beverages at least 5 times per week (%)",
+
+  "Figure 5c. Staff meeting the muscle-strengthening guideline of at least 2 days per week (%)"
+];
+
+const lifestyleFigures = model.behavior
+  .slice(0, 3)
+  .map((item, index) =>
+    comparisonBar(behaviorTitles[index], item)
+  )
+  .join("");
+
+put(
+  "lifestyleCharts",
+
+  lifestyleFigures +
+
+  sedentaryChart(records)
+);
 
 
   /* -------------------------------------------------------
