@@ -1,4 +1,3 @@
-
 /**
  * AHE CORPORATE HEALTH & FITNESS REPORT GENERATOR
  * fitness-norms.js
@@ -29,18 +28,9 @@ const normaliseSex = sex => {
 };
 
 const AGE_BANDS = [
-  [20, 24],
-  [25, 29],
-  [30, 34],
-  [35, 39],
-  [40, 44],
-  [45, 49],
-  [50, 54],
-  [55, 59],
-  [60, 64],
-  [65, 69],
-  [70, 74],
-  [75, 79]
+  [20, 24], [25, 29], [30, 34], [35, 39],
+  [40, 44], [45, 49], [50, 54], [55, 59],
+  [60, 64], [65, 69], [70, 74], [75, 79]
 ];
 
 function closestAgeBand(age, bands = AGE_BANDS) {
@@ -80,46 +70,99 @@ function result(value, category, ageBand, note = "") {
 ===================================================== */
 
 /*
- * The source table uses five age bands.
- * Values are the adapted back-scratch test thresholds.
- *
- * Because the source image's negative-value notation is
- * important to the direction of scoring, this table is
- * deliberately kept separate for verification before
- * enabling automated classification.
+ * Five age bands from the source table.
+ * Each sex has a lower threshold and an upper threshold.
  */
 
 const shoulderNorms = {
   "20–30": {
-    men: null,
-    women: null
+    men: { below: -3.9, averageUpper: 4.8 },
+    women: { below: -3.9, averageUpper: 6.4 }
   },
   "31–40": {
-    men: null,
-    women: null
+    men: { below: -8.5, averageUpper: 3.7 },
+    women: { below: -1.5, averageUpper: 7 }
   },
   "41–50": {
-    men: null,
-    women: null
+    men: { below: -15.1, averageUpper: -0.5 },
+    women: { below: -7.8, averageUpper: 3.9 }
   },
   "51–60": {
-    men: null,
-    women: null
+    men: { below: -18.5, averageUpper: -4.5 },
+    women: { below: -9, averageUpper: 0 }
   },
   "61–65": {
-    men: null,
-    women: null
+    men: { below: -23, averageUpper: -9.8 },
+    women: { below: -11, averageUpper: 0 }
   }
 };
+
+function closestShoulderBand(age) {
+  const bands = [
+    [20, 30, "20–30"],
+    [31, 40, "31–40"],
+    [41, 50, "41–50"],
+    [51, 60, "51–60"],
+    [61, 65, "61–65"]
+  ];
+
+  if (!Number.isFinite(age)) return null;
+
+  return bands.reduce((best, band) => {
+    const [min, max, label] = band;
+    const distance = age < min
+      ? min - age
+      : age > max
+        ? age - max
+        : 0;
+
+    return !best || distance < best.distance
+      ? { label, distance }
+      : best;
+  }, null);
+}
+
+function classifyShoulder(value, age, sex) {
+  const score = toNumber(value);
+  const gender = normaliseSex(sex);
+
+  if (score === null || !gender || !Number.isFinite(age)) {
+    return result(score, null, null, "Missing shoulder score, age or sex");
+  }
+
+  const selectedBand = closestShoulderBand(age);
+
+  if (!selectedBand) {
+    return result(score, null, null);
+  }
+
+  const limits = shoulderNorms[selectedBand.label]?.[gender];
+
+  if (!limits) {
+    return result(
+      score,
+      null,
+      selectedBand.label,
+      "No matching sex-specific shoulder norms"
+    );
+  }
+
+  const category = score < limits.below
+    ? "Below Average"
+    : score <= limits.averageUpper
+      ? "Average"
+      : "Above Average";
+
+  const note = selectedBand.distance > 0
+    ? "Closest available shoulder age band used, as specified by the source."
+    : "";
+
+  return result(score, category, selectedBand.label, note);
+}
 
 /* =====================================================
    TABLE 10b — HANDGRIP STRENGTH (kg)
 ===================================================== */
-
-/*
- * Each row: [below-average upper limit, average upper limit]
- * Above average is anything greater than the second limit.
- */
 
 const gripNorms = {
   men: [
@@ -159,6 +202,7 @@ function classifyGrip(value, age, sex) {
   }
 
   const rows = gripNorms[gender];
+
   const row = rows.find(([min, max]) => age >= min && age <= max)
     ?? rows.reduce((best, current) => {
       const distance = age < current[0]
@@ -225,6 +269,7 @@ function classifyBalance(value, age, sex) {
   }
 
   const rows = balanceNorms[gender];
+
   const row = rows.find(([min, max]) => age >= min && age <= max)
     ?? rows.reduce((best, current) => {
       const distance = age < current[0]
@@ -276,8 +321,7 @@ const sitStandNorms = {
     [30, 34, 37, 51],
     [35, 39, 37, 50],
     [40, 44, 35, 48],
-    [45, 49, 35, 50],
-    [50, 54, 33, 47],
+    [45, 49, 33, 47],
     [55, 59, 30, 43],
     [60, 64, 28, 40],
     [65, 69, 27, 40],
@@ -295,6 +339,7 @@ function classifySitStand(value, age, sex) {
   }
 
   const rows = sitStandNorms[gender];
+
   const row = rows.find(([min, max]) => age >= min && age <= max)
     ?? rows.reduce((best, current) => {
       const distance = age < current[0]
@@ -324,15 +369,6 @@ function classifySitStand(value, age, sex) {
 /* =====================================================
    TABLE 10f — 3-MINUTE STEP TEST (bpm)
 ===================================================== */
-
-/*
- * Source table contains seven categories:
- * Very Poor, Poor, Below Average, Average,
- * Above Average, Good, Excellent.
- *
- * The source image uses ranges for each category.
- * These values are retained as explicit intervals.
- */
 
 const stepNorms = {
   men: {
@@ -477,17 +513,6 @@ function classifyStep(value, age, sex) {
     return result(score, matched[2], band);
   }
 
-  /*
-   * Source instruction:
-   * - If a value is exactly between two categories,
-   *   use the lower category.
-   * - If it is closer to one category, use the closer one.
-   *
-   * Here, "lower" means the lower fitness category.
-   * Use the midpoint between adjacent score intervals
-   * to find the closest category.
-   */
-
   const nearest = rows.reduce((best, row) => {
     const [low, high, category] = row;
     const distance = score < low
@@ -536,12 +561,7 @@ export function classifyFitness(record = {}) {
   const sex = record.sex;
 
   return {
-    shoulder: result(
-      toNumber(record.shoulder),
-      null,
-      null,
-      "Awaiting verified shoulder norm thresholds."
-    ),
+    shoulder: classifyShoulder(record.shoulder, age, sex),
     grip: classifyGrip(record.grip, age, sex),
     balance: classifyBalance(record.bal, age, sex),
     sitStand: classifySitStand(record.sitStand, age, sex),
