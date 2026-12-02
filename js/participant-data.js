@@ -240,414 +240,112 @@ export const FIELDS = [
   },
   {
     id: "healthyCat",
-    label: "Healthier choices category",
+    label: "Healthier meals and beverages category",
     type: "text",
-    aliases: ["healthier choices category"]
+    aliases: ["healthy choices category"]
   },
   {
     id: "sedentary",
-    label: "Sedentary time (hours/day)",
-    type: "number",
+    label: "Daily sedentary time",
+    type: "text",
     aliases: [
-      "on a typical day how much time do you usually spend sitting lying or reclining during waking hours hours minutes",
-      "sedentary hours",
+      "on a typical day how many hours do you spend sitting or reclining?",
+      "sedentary time",
       "sitting hours"
     ]
   },
   {
     id: "sedentaryCat",
-    label: "Sedentary behaviour category",
+    label: "Sedentary category",
     type: "text",
-    aliases: [
-      "sedentary category",
-      "sedentary behaviour category",
-      "sedentary behavior category"
-    ]
+    aliases: ["sedentary category"]
   },
   {
     id: "readiness",
     label: "Readiness to change",
     type: "text",
     aliases: [
-      "how ready are you to make changes in your life to improve and or maintain your health and well being?",
-      "readiness stage",
-      "readiness to change"
+      "readiness to change",
+      "stage of change",
+      "how ready are you"
     ]
   },
   {
     id: "perHealth",
-    label: "Perception: health and well-being",
+    label: "Perceived health",
     type: "number",
-    aliases: [
-      "in general how would you rate your health and well being?",
-      "health and well being"
-    ]
+    aliases: ["personal health", "health perception"]
   },
   {
     id: "perActive",
-    label: "Perception: sport to stay active",
+    label: "Perceived activity",
     type: "number",
-    aliases: [
-      "how likely are you to choose sport as a way to stay active get fitter?",
-      "sport to stay active"
-    ]
+    aliases: ["physical activity perception", "active lifestyle"]
   },
   {
     id: "perSocial",
-    label: "Perception: social connectedness",
+    label: "Social support",
     type: "number",
-    aliases: [
-      "on a typical day to what extent do you feel socially connected to your colleagues?",
-      "to what extent do you feel socially connected to your colleagues?",
-      "social connectedness"
-    ]
+    aliases: ["social support"]
   },
   {
     id: "perProductivity",
-    label: "Perception: productivity",
+    label: "Productivity",
     type: "number",
-    aliases: [
-      "on a typical day how productive do you feel?",
-      "productivity"
-    ]
+    aliases: ["productivity"]
   },
   {
     id: "perLeadership",
-    label: "Perception: leadership support",
+    label: "Leadership support",
     type: "number",
-    aliases: [
-      "to what extent do you feel supported by your leaders in your personal health and well being?",
-      "leadership support"
-    ]
+    aliases: ["leadership support"]
   }
 ];
 
 /* =========================================================
-   2. INTERNAL STATE
+   2. ADDITIONAL SOURCE FIELDS
 ========================================================= */
 
-let rawHeaders = [];
-let rawRows = [];
-let mapping = {};
-let importedRecords = [];
-
-/*
- * These are supplementary Tableau fields.
- * They are not shown as participant data fields.
- */
-const EXTRA_FIELDS = {
-  ministry: [
-    "Ministry / Organ of State"
-  ],
-  statutory: [
-    "Statutory Board"
-  ],
-  birthYear: [
-    "Birth Year"
-  ],
-  shoulderLeft: [
-    "Left Shoulder Mobility (cm)"
-  ],
-  shoulderRight: [
-    "Right Shoulder Mobility (cm)"
-  ]
-};
-
-/* =========================================================
-   3. HEADER NORMALISATION
-========================================================= */
-
-function normalise(value) {
-  return String(value ?? "")
-    .replace(/^\uFEFF/, "")
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/&/g, " and ")
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
-}
-
-/**
- * Find a CSV header using exact normalised matching first,
- * followed by a cautious partial match.
- */
-function findHeader(headers, candidates) {
-  const wanted = candidates
-    .map(normalise)
-    .filter(Boolean);
-
-  const normalisedHeaders = headers.map(normalise);
-
-  let index = normalisedHeaders.findIndex(header =>
-    wanted.includes(header)
-  );
-
-  if (index >= 0) {
-    return headers[index];
+const EXTRA_FIELDS = [
+  {
+    id: "ministry",
+    aliases: [
+      "ministry / organ of state",
+      "ministry",
+      "organ of state"
+    ]
+  },
+  {
+    id: "statutory",
+    aliases: [
+      "statutory board",
+      "statutory boards"
+    ]
+  },
+  {
+    id: "birthYear",
+    aliases: [
+      "birth year",
+      "year of birth"
+    ]
+  },
+  {
+    id: "shoulderLeft",
+    aliases: [
+      "shoulder mobility left (cm)",
+      "left shoulder mobility",
+      "left back scratch"
+    ]
+  },
+  {
+    id: "shoulderRight",
+    aliases: [
+      "shoulder mobility right (cm)",
+      "right shoulder mobility",
+      "right back scratch"
+    ]
   }
-
-  index = normalisedHeaders.findIndex(header =>
-    header.length >= 8 &&
-    wanted.some(candidate =>
-      candidate.length >= 18 &&
-      (
-        header.includes(candidate) ||
-        (candidate.length >= 18 && candidate.includes(header))
-      )
-    )
-  );
-
-  return index >= 0 ? headers[index] : "";
-}
-
-/**
- * Automatically identify the Tableau columns.
- */
-function guessMapping(headers) {
-  const result = {};
-
-  FIELDS.forEach(field => {
-    const candidates = [
-      field.label,
-      ...(field.aliases || [])
-    ];
-
-    result[field.id] = findHeader(headers, candidates);
-  });
-
-  /*
-   * Exact Tableau agency fields.
-   *
-   * Agency = agency type
-   * Ministry / Organ of State = ministry name
-   * Statutory Board = statutory board name
-   */
-  result.agencyType = findHeader(headers, [
-    "Agency"
-  ]);
-
-  result.ministry = findHeader(
-    headers,
-    EXTRA_FIELDS.ministry
-  );
-
-  result.statutory = findHeader(
-    headers,
-    EXTRA_FIELDS.statutory
-  );
-
-  result.birthYear = findHeader(
-    headers,
-    EXTRA_FIELDS.birthYear
-  );
-
-  result.shoulderLeft = findHeader(
-    headers,
-    EXTRA_FIELDS.shoulderLeft
-  );
-
-  result.shoulderRight = findHeader(
-    headers,
-    EXTRA_FIELDS.shoulderRight
-  );
-
-  /*
-   * The CSV's actual survey headers are used here.
-   * Response ID is the first column in the Tableau data.
-   */
-  result.id = findHeader(headers, [
-    "Response ID"
-  ]);
-
-  result.sex = findHeader(headers, [
-    "Sex"
-  ]);
-
-  result.designation = findHeader(headers, [
-    "Do you manage a team in your course of work?"
-  ]);
-
-  result.bmi = findHeader(headers, [
-    "Body Mass Index (kg/m^2)",
-    "Body Mass Index (kg/m²)"
-  ]);
-
-  result.fat = findHeader(headers, [
-    "Percentage Body Fat (%)"
-  ]);
-
-  result.smm = findHeader(headers, [
-    "Skeletal Muscle Mass (kg)"
-  ]);
-
-  result.smmCat = findHeader(headers, [
-    "SMM Indicator"
-  ]);
-
-  result.bpComplete = findHeader(headers, [
-    "Did you complete the Blood Pressure test?"
-  ]);
-
-  result.sbp = findHeader(headers, [
-    "Systolic Blood Pressure (mmHg)"
-  ]);
-
-  result.dbp = findHeader(headers, [
-    "Diastolic Blood Pressure (mmHg)"
-  ]);
-
-  result.sitStand = findHeader(headers, [
-    "Sit-to-Stand (reps)"
-  ]);
-
-  result.grip = findHeader(headers, [
-    "Handgrip Strength (kg)"
-  ]);
-
-  result.bal = findHeader(headers, [
-    "Single Leg Balance (seconds)"
-  ]);
-
-  result.stepHR = findHeader(headers, [
-    "3-Minute Step Test (bpm)",
-    "3 Minute Step Test (bpm)"
-  ]);
-
-  result.aerobic = findHeader(headers, [
-    "During a typical week, how many minutes of moderate- to vigorous-intensity aerobic physical activity do you do?"
-  ]);
-
-  result.strengthDays = findHeader(headers, [
-    "On average, how many days per week do you engage in muscle-strengthening activities at moderate to vigorous intensity?"
-  ]);
-
-  result.healthyChoices = findHeader(headers, [
-    "During a typical week, how often do you try to choose healthier meal and beverage options?"
-  ]);
-
-  result.sedentary = findHeader(headers, [
-    "On a typical day, how much time do you usually spend sitting, lying or reclining during waking hours? (Hours, Minutes)"
-  ]);
-
-  result.readiness = findHeader(headers, [
-    "How ready are you to make changes in your life to improve and/or maintain your health and well-being?"
-  ]);
-
-  result.perHealth = findHeader(headers, [
-    "In general, how would you rate your health and well-being?"
-  ]);
-
-  result.perActive = findHeader(headers, [
-    "How likely are you to choose sport as a way to stay active/get fitter?"
-  ]);
-
-  result.perProductivity = findHeader(headers, [
-    "On a typical day, how productive do you feel?"
-  ]);
-
-  result.perSocial = findHeader(headers, [
-    "On a typical day, to what extent do you feel socially connected to your colleagues?",
-    "To what extent do you feel socially connected to your colleagues?"
-  ]);
-
-  result.perLeadership = findHeader(headers, [
-    "To what extent do you feel supported by your leaders in your personal health and well-being?"
-  ]);
-
-  return result;
-}
-
-/* =========================================================
-   4. CSV MAPPING DISPLAY
-========================================================= */
-
-/**
- * The Tableau CSV has a fixed structure, so mapping is automatic.
- * Keep this exported function because app.js calls it.
- */
-
-
-export function renderMapping(headers, initial = {}) {
-  rawHeaders = headers;
-
-  mapping = {
-    ...guessMapping(headers),
-    ...initial
-  };
-
-  const root = $("columnMapping");
-
-  if (!root) {
-    console.warn("Column mapping container not found.");
-    return;
-  }
-
-  root.replaceChildren();
-  root.hidden = false;
-
-  const heading = document.createElement("h3");
-  heading.textContent = "CSV Field Mapping";
-
-  const description = document.createElement("p");
-  description.textContent =
-    "Check that each detected CSV column is matched to the correct report field.";
-
-  const wrapper = document.createElement("div");
-  wrapper.className = "mapping-table-wrapper";
-
-  const table = document.createElement("table");
-  table.className = "mapping-table";
-
-  const thead = document.createElement("thead");
-  const headerRow = document.createElement("tr");
-
-  ["Report field", "CSV column"].forEach(label => {
-    const th = document.createElement("th");
-    th.textContent = label;
-    headerRow.appendChild(th);
-  });
-
-  thead.appendChild(headerRow);
-
-  const tbody = document.createElement("tbody");
-
-  FIELDS.forEach(field => {
-    const row = document.createElement("tr");
-
-    const fieldCell = document.createElement("td");
-    fieldCell.textContent = field.label;
-
-    const selectCell = document.createElement("td");
-    const select = document.createElement("select");
-
-    const emptyOption = document.createElement("option");
-    emptyOption.value = "";
-    emptyOption.textContent = "-- Not mapped --";
-    select.appendChild(emptyOption);
-
-    headers.forEach(header => {
-      const option = document.createElement("option");
-
-      // Store the actual header name, not its index.
-      option.value = header;
-      option.textContent = header;
-
-      if (mapping[field.id] === header) {
-        option.selected = true;
-      }
-
-      select.appendChild(option);
-    });
-
-    select.addEventListener("change", () => {
-      mapping[field.id] = select.value || "";
-    });
-
-    selectCell.appendChild(select);
-    row.appendChild(fieldCell);
-    row.appendChild(selectCell);
-    tbody.appendChild(row);
+];
   });
 
   table.appendChild(thead);
@@ -1298,6 +996,7 @@ function convertRows() {
  * The Tableau CSV may contain metadata before the headers.
  *
  * This function searches for the actual header row instead
+
  * of assuming that the headers are always on row 6.
  */
 
