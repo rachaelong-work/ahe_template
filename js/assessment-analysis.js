@@ -12,21 +12,27 @@
  * RESPONSIBILITIES
  * 1. Numeric descriptive statistics
  * 2. Health and fitness measure summaries
- * 3. Lifestyle behaviour classification
- * 4. Blood pressure category support
- * 5. BMI, PBF and SMM category support
- * 6. Sedentary behaviour classification
- * 7. Readiness-to-change summaries
- * 8. Demographic summaries
- * 9. Subgroup tables
+ * 3. Fitness norm classifications
+ * 4. Lifestyle behaviour classification
+ * 5. Blood pressure category support
+ * 6. BMI, PBF and SMM category support
+ * 7. Sedentary behaviour classification
+ * 8. Readiness-to-change summaries
+ * 9. Demographic summaries
+ * 10. Subgroup tables
  *
  * IMPORTANT
  * - Missing values are not treated as zero.
  * - Percentages use valid responses for each measure.
  * - Unclassifiable responses are counted as missing.
  * - SMM categories are taken from the supplied source.
- * - No new clinical cut-offs are invented.
+ * - No new clinical cut-offs are invented here.
+ * - Handgrip uses the highest of six attempts when supplied.
  */
+
+import {
+  classifyFitness
+} from "./fitness-norms.js";
 
 
 /* =========================================================
@@ -62,11 +68,7 @@ function cleanValue(value) {
 
   const text = String(value).trim();
 
-  if (!text) {
-    return null;
-  }
-
-  return text;
+  return text || null;
 }
 
 
@@ -98,13 +100,103 @@ function numericValue(value) {
 
 
 /* =========================================================
-   3. NUMERIC DESCRIPTIVE STATISTICS
+   3. HANDGRIP ATTEMPT HANDLING
+========================================================= */
+
+/**
+ * Returns the highest available handgrip value.
+ *
+ * Supports:
+ * - A pre-calculated grip field
+ * - Six generic attempt fields
+ * - Three left and three right hand attempts
+ *
+ * If attempt fields are present, the highest valid attempt
+ * is used. The two hands are NOT added together.
+ *
+ * The participant-data module must map the six attempt
+ * columns into one of the supported field-name patterns.
+ */
+
+function handgripBest(record = {}) {
+  const attemptKeys = [
+    "gripAttempt1",
+    "gripAttempt2",
+    "gripAttempt3",
+    "gripAttempt4",
+    "gripAttempt5",
+    "gripAttempt6",
+
+    "grip1",
+    "grip2",
+    "grip3",
+    "grip4",
+    "grip5",
+    "grip6",
+
+    "leftGrip1",
+    "leftGrip2",
+    "leftGrip3",
+    "rightGrip1",
+    "rightGrip2",
+    "rightGrip3",
+
+    "gripLeft1",
+    "gripLeft2",
+    "gripLeft3",
+    "gripRight1",
+    "gripRight2",
+    "gripRight3"
+  ];
+
+  const attempts = attemptKeys
+    .map(key => numericValue(record[key]))
+    .filter(value =>
+      value !== null && value > 0
+    );
+
+  if (attempts.length) {
+    return Math.max(...attempts);
+  }
+
+  return numericValue(record.grip);
+}
+
+
+/* =========================================================
+   4. NUMERIC DESCRIPTIVE STATISTICS
 ========================================================= */
 
 export function numericValues(records, key) {
   return records
     .map(record => numericValue(record[key]))
     .filter(value => value !== null);
+}
+
+
+function valuesSummary(values, totalRecords = values.length) {
+  return {
+    n: values.length,
+
+    missing: Math.max(
+      0,
+      totalRecords - values.length
+    ),
+
+    mean: average(values),
+
+    median: median(values),
+
+    sd: standardDeviation(values),
+
+    min: values.length
+      ? Math.min(...values)
+      : null,
+
+    max: values.length
+      ? Math.max(...values)
+      : null
+  };
 }
 
 
@@ -160,30 +252,33 @@ export function standardDeviation(values) {
 export function summary(records, key) {
   const values = numericValues(records, key);
 
-  return {
-    n: values.length,
+  return valuesSummary(
+    values,
+    records.length
+  );
+}
 
-    missing: records.length - values.length,
 
-    mean: average(values),
+/**
+ * Handgrip summary uses the best of six attempts
+ * when individual attempts are available.
+ */
+function handgripSummary(records) {
+  const values = records
+    .map(handgripBest)
+    .filter(value =>
+      value !== null && value > 0
+    );
 
-    median: median(values),
-
-    sd: standardDeviation(values),
-
-    min: values.length
-      ? Math.min(...values)
-      : null,
-
-    max: values.length
-      ? Math.max(...values)
-      : null
-  };
+  return valuesSummary(
+    values,
+    records.length
+  );
 }
 
 
 /* =========================================================
-   4. CATEGORY COUNTS AND SUMMARIES
+   5. CATEGORY COUNTS AND SUMMARIES
 ========================================================= */
 
 export function counts(records, key) {
@@ -230,7 +325,7 @@ export function categorySummary(records, key) {
 
 
 /* =========================================================
-   5. CROSS-TABULATION AND SUBGROUP TABLES
+   6. CROSS-TABULATION AND SUBGROUP TABLES
 ========================================================= */
 
 export function crossCounts(records, category, group) {
@@ -288,7 +383,7 @@ export function subgroupTable(records, category, group) {
 
 
 /* =========================================================
-   6. SURVEY RESPONSE CLASSIFICATION HELPERS
+   7. SURVEY RESPONSE CLASSIFICATION HELPERS
 ========================================================= */
 
 function firstAvailable(record, keys) {
@@ -349,7 +444,7 @@ function behaviourSummary(records, definition) {
 
 
 /* =========================================================
-   7. AEROBIC PHYSICAL ACTIVITY
+   8. AEROBIC PHYSICAL ACTIVITY
 ========================================================= */
 
 /**
@@ -374,42 +469,36 @@ export function aerobicMeetsGuideline(value) {
     return null;
   }
 
-  // Less than 30 minutes.
   if (
     /^(<|less than|under)\s*30/.test(answer)
   ) {
     return false;
   }
 
-  // 30 to less than 90 minutes.
   if (
     /^30\s*(to|-)\s*<?\s*90/.test(answer)
   ) {
     return false;
   }
 
-  // 90 to less than 150 minutes.
   if (
     /^90\s*(to|-)\s*<?\s*150/.test(answer)
   ) {
     return false;
   }
 
-  // 150 to 300 minutes.
   if (
     /^150\s*(to|-)\s*300/.test(answer)
   ) {
     return true;
   }
 
-  // More than 300 minutes.
   if (
     /^(>|more than|over)\s*300/.test(answer)
   ) {
     return true;
   }
 
-  // Numeric minute values.
   const number = numericValue(value);
 
   if (number !== null) {
@@ -421,7 +510,7 @@ export function aerobicMeetsGuideline(value) {
 
 
 /* =========================================================
-   8. MUSCLE-STRENGTHENING ACTIVITY
+   9. MUSCLE-STRENGTHENING ACTIVITY
 ========================================================= */
 
 /**
@@ -462,7 +551,7 @@ export function strengthMeetsGuideline(value) {
 
 
 /* =========================================================
-   9. HEALTHIER MEALS AND BEVERAGE CHOICES
+   10. HEALTHIER MEALS AND BEVERAGE CHOICES
 ========================================================= */
 
 /**
@@ -513,7 +602,7 @@ export function healthyChoicesMeetsGuideline(value) {
 
 
 /* =========================================================
-   10. SEDENTARY BEHAVIOUR
+   11. SEDENTARY BEHAVIOUR
 ========================================================= */
 
 /**
@@ -535,7 +624,6 @@ export function sedentaryCategory(value) {
     return null;
   }
 
-  // Already classified category.
   if (answer === "low") {
     return "Low";
   }
@@ -548,7 +636,6 @@ export function sedentaryCategory(value) {
     return "High";
   }
 
-  // Numeric hours.
   const hours = numericValue(value);
 
   if (
@@ -561,7 +648,6 @@ export function sedentaryCategory(value) {
     return "High";
   }
 
-  // Text containing a number of hours.
   const match = answer.match(
     /(\d+(?:\.\d+)?)\s*(?:hours?|hrs?)/
   );
@@ -594,25 +680,37 @@ export function sedentaryMeetsGuideline(value) {
 
 
 /* =========================================================
-   11. BLOOD PRESSURE CATEGORY SUPPORT
+   12. BLOOD PRESSURE CATEGORY SUPPORT
 ========================================================= */
 
 /**
  * Blood pressure categories:
  *
- * Normal
- * High-normal
- * Grade 1 hypertension
- * Grade 2 hypertension
+ * Normal:
+ * SBP <130 AND DBP <85
  *
- * Uses the existing report classification thresholds.
+ * High-normal:
+ * SBP 130–139 OR DBP 85–89
+ *
+ * Grade 1 hypertension:
+ * SBP 140–159 OR DBP 90–99
+ *
+ * Grade 2 hypertension:
+ * SBP >=160 OR DBP >=100
+ *
+ * The more severe reading determines the category.
+ * Explicit "No" to completion means no classification.
  */
 
-export function bpCategory(systolic, diastolic, completed = null) {
+export function bpCategory(
+  systolic,
+  diastolic,
+  completed = null
+) {
+  const completion = normalise(completed);
+
   if (
-    normalise(completed) === "no" ||
-    normalise(completed) === "n" ||
-    normalise(completed) === "false"
+    ["no", "n", "false", "0"].includes(completion)
   ) {
     return null;
   }
@@ -656,7 +754,7 @@ export function bpCategory(systolic, diastolic, completed = null) {
 
 
 /* =========================================================
-   12. BMI AND PERCENTAGE BODY FAT
+   13. BMI AND PERCENTAGE BODY FAT
 ========================================================= */
 
 function classifyRange(value, lower, upper) {
@@ -719,7 +817,7 @@ export function pbfCategory(value, sex) {
 
 
 /* =========================================================
-   13. SKELETAL MUSCLE MASS CATEGORY
+   14. SKELETAL MUSCLE MASS CATEGORY
 ========================================================= */
 
 /**
@@ -751,14 +849,17 @@ export function smmCategory(value) {
   return String(value).trim();
 }
 
+
 /* =========================================================
-   READINESS RESPONSE MAPPING
+   15. READINESS RESPONSE MAPPING
 ========================================================= */
 
 export function classifyReadiness(value) {
   const answer = normalise(value);
 
-  if (!answer) return null;
+  if (!answer) {
+    return null;
+  }
 
   if (
     answer.includes("no interest in making a change")
@@ -794,15 +895,155 @@ export function classifyReadiness(value) {
   return null;
 }
 
+
 /* =========================================================
-   14. MAIN ANALYSIS FUNCTION
+   16. FITNESS RESULT HELPERS
+========================================================= */
+
+/**
+ * Create a participant-level fitness classification.
+ *
+ * The fitness-norms.js module handles the reference
+ * thresholds. This module prepares the participant record
+ * and calculates the highest handgrip attempt.
+ */
+
+function analyseFitnessParticipant(record) {
+  const bestGrip = handgripBest(record);
+
+  const fitnessRecord = {
+    ...record,
+
+    grip: bestGrip,
+
+    ageYears:
+      numericValue(record.ageYears) ??
+      numericValue(record.actualAge)
+  };
+
+  return {
+    id: record.id ?? null,
+
+    agency: record.agency ?? null,
+
+    ageYears: fitnessRecord.ageYears,
+
+    sex: record.sex ?? null,
+
+    gripBest: bestGrip,
+
+    results: classifyFitness(fitnessRecord)
+  };
+}
+
+
+/**
+ * Summarise the number and percentage of participants
+ * in each fitness classification.
+ */
+
+function fitnessCategorySummary(
+  fitnessResults,
+  key,
+  totalParticipants
+) {
+  const categoryCounts = {};
+
+  let validN = 0;
+
+  for (const participant of fitnessResults) {
+    const category =
+      participant.results?.[key]?.category;
+
+    if (
+      category === null ||
+      category === undefined ||
+      String(category).trim() === ""
+    ) {
+      continue;
+    }
+
+    categoryCounts[category] =
+      (categoryCounts[category] || 0) + 1;
+
+    validN++;
+  }
+
+  const categories = Object.entries(categoryCounts)
+    .map(([label, count]) => ({
+      label,
+      count,
+
+      percent: validN
+        ? count / validN * 100
+        : null
+    }));
+
+  return {
+    key,
+
+    n: validN,
+
+    missing: totalParticipants - validN,
+
+    categories
+  };
+}
+
+
+/**
+ * Return the fitness summary model used by the renderer.
+ */
+
+function buildFitnessSummary(
+  fitnessResults,
+  totalParticipants
+) {
+  const definitions = [
+    {
+      key: "shoulder",
+      label: "Shoulder mobility",
+      unit: "cm"
+    },
+    {
+      key: "grip",
+      label: "Handgrip strength",
+      unit: "kg"
+    },
+    {
+      key: "balance",
+      label: "Single-leg balance",
+      unit: "seconds"
+    },
+    {
+      key: "sitStand",
+      label: "Sit-to-Stand",
+      unit: "repetitions"
+    },
+    {
+      key: "step",
+      label: "3-Minute Step Test",
+      unit: "bpm"
+    }
+  ];
+
+  return definitions.map(definition => ({
+    ...definition,
+
+    ...fitnessCategorySummary(
+      fitnessResults,
+      definition.key,
+      totalParticipants
+    )
+  }));
+}
+
+
+/* =========================================================
+   17. MAIN ANALYSIS FUNCTION
 ========================================================= */
 
 export function analyse(records = []) {
-  /*
-   * Ensure the analysis always receives an array.
-   */
-
   if (!Array.isArray(records)) {
     throw new TypeError(
       "analyse() expects an array of participant records."
@@ -820,27 +1061,46 @@ export function analyse(records = []) {
     ["smm", "Skeletal muscle mass", "kg"],
     ["sbp", "Systolic blood pressure", "mmHg"],
     ["dbp", "Diastolic blood pressure", "mmHg"],
-
     ["bal", "Single-leg balance", "seconds"],
     ["shoulder", "Shoulder mobility (left/right average)", "cm"],
-    ["grip", "Handgrip strength", "kg"],
+    ["grip", "Handgrip strength (best of six attempts)", "kg"],
     ["sitStand", "Sit-to-Stand", "repetitions"],
     ["stepHR", "3-minute step-test recovery heart rate", "bpm"]
   ];
 
   const measures = measureDefinitions.map(
-    ([key, label, unit]) => ({
-      key,
-      label,
-      unit,
-      ...summary(records, key)
-    })
+    ([key, label, unit]) => {
+      const measureSummary = key === "grip"
+        ? handgripSummary(records)
+        : summary(records, key);
+
+      return {
+        key,
+        label,
+        unit,
+        ...measureSummary
+      };
+    }
   );
 
 
   /* -------------------------------------------------------
-     B. LIFESTYLE BEHAVIOUR INDICATORS
+     B. FITNESS NORM CLASSIFICATIONS
+  ------------------------------------------------------- */
 
+  const fitnessResults = records.map(
+    analyseFitnessParticipant
+  );
+
+  const fitnessSummary = buildFitnessSummary(
+    fitnessResults,
+    records.length
+  );
+
+
+  /* -------------------------------------------------------
+     C. LIFESTYLE BEHAVIOUR INDICATORS
+     
      Order is important because report-renderer.js
      uses the following positions:
 
@@ -921,32 +1181,36 @@ export function analyse(records = []) {
   );
 
 
- /* -------------------------------------------------------
-   C. READINESS TO CHANGE
-------------------------------------------------------- */
+  /* -------------------------------------------------------
+     D. READINESS TO CHANGE
+  ------------------------------------------------------- */
 
-const readiness = Object.fromEntries(
-  readinessStages.map(stage => [stage, 0])
-);
+  const readiness = Object.fromEntries(
+    readinessStages.map(stage => [stage, 0])
+  );
 
-let readinessMissing = 0;
+  let readinessMissing = 0;
 
-records.forEach(record => {
-  const response = record.readiness;
-  const stage = classifyReadiness(response);
+  records.forEach(record => {
+    const response =
+      record.readinessResponse ??
+      record.readiness;
 
-  if (stage) {
-    readiness[stage]++;
-  } else {
-    readinessMissing++;
-  }
-});
+    const stage = classifyReadiness(response);
 
-const rN = Object.values(readiness)
-  .reduce((sum, value) => sum + value, 0);
+    if (stage) {
+      readiness[stage]++;
+    } else {
+      readinessMissing++;
+    }
+  });
+
+  const rN = Object.values(readiness)
+    .reduce((sum, value) => sum + value, 0);
+
 
   /* -------------------------------------------------------
-     D. PERCEPTION OF HEALTH AND WELL-BEING
+     E. PERCEPTION OF HEALTH AND WELL-BEING
   ------------------------------------------------------- */
 
   const perceptionDefinitions = [
@@ -967,7 +1231,7 @@ const rN = Object.values(readiness)
 
 
   /* -------------------------------------------------------
-     E. DEMOGRAPHIC SUMMARIES
+     F. DEMOGRAPHIC SUMMARIES
   ------------------------------------------------------- */
 
   const demographics = [
@@ -989,13 +1253,93 @@ const rN = Object.values(readiness)
 
 
   /* -------------------------------------------------------
-     F. RETURN COMPLETE ANALYSIS MODEL
+     G. BLOOD PRESSURE SUMMARY
+  ------------------------------------------------------- */
+
+  const bpRecords = records.map(record => ({
+    ...record,
+
+    bpCategory: bpCategory(
+      record.sbp,
+      record.dbp,
+      record.bpComplete
+    )
+  }));
+
+  const bloodPressure = categorySummary(
+    bpRecords,
+    "bpCategory"
+  );
+
+
+  /* -------------------------------------------------------
+     H. BODY COMPOSITION CATEGORY SUMMARIES
+  ------------------------------------------------------- */
+
+  const bodyCompositionRecords = records.map(record => ({
+    ...record,
+
+    bmiCat:
+      record.bmiCat ??
+      bmiCategory(record.bmi),
+
+    pbfCategory:
+      record.pbfCategory ??
+      pbfCategory(record.fat, record.sex),
+
+    smmCat:
+      smmCategory(record.smmCat)
+  }));
+
+  const bodyComposition = {
+    bmi: categorySummary(
+      bodyCompositionRecords,
+      "bmiCat"
+    ),
+
+    pbf: categorySummary(
+      bodyCompositionRecords,
+      "pbfCategory"
+    ),
+
+    smm: categorySummary(
+      bodyCompositionRecords,
+      "smmCat"
+    )
+  };
+
+
+  /* -------------------------------------------------------
+     I. SEDENTARY CATEGORY SUMMARY
+  ------------------------------------------------------- */
+
+  const sedentaryRecords = records.map(record => ({
+    ...record,
+
+    sedentaryCat: sedentaryCategory(
+      record.sedentaryCat ??
+      record.sedentary
+    )
+  }));
+
+  const sedentary = categorySummary(
+    sedentaryRecords,
+    "sedentaryCat"
+  );
+
+
+  /* -------------------------------------------------------
+     J. RETURN COMPLETE ANALYSIS MODEL
   ------------------------------------------------------- */
 
   return {
     n: records.length,
 
     measures,
+
+    fitnessResults,
+
+    fitnessSummary,
 
     behavior,
 
@@ -1007,6 +1351,12 @@ const rN = Object.values(readiness)
 
     perception,
 
-    demographics
+    demographics,
+
+    bloodPressure,
+
+    bodyComposition,
+
+    sedentary
   };
 }
