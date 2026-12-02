@@ -142,6 +142,7 @@ function table(headers, rows) {
  * - Valid sample size in chart title.
  */
 
+
 function donutChart(records, key, title, colourMap = {}) {
   const summary = categorySummary(records, key);
 
@@ -165,13 +166,13 @@ function donutChart(records, key, title, colourMap = {}) {
       fallback[index % fallback.length]
   }));
 
-  const W = 1000;
-  const H = Math.max(500, 150 + items.length * 76);
+  const W = 1100;
+  const H = Math.max(560, 180 + items.length * 85);
 
-  const cx = 500;
+  const cx = 550;
   const cy = H / 2;
-  const outer = 150;
-  const inner = 88;
+  const outer = 155;
+  const inner = 90;
 
   let angle = -Math.PI / 2;
 
@@ -223,9 +224,6 @@ function donutChart(records, key, title, colourMap = {}) {
     return result;
   });
 
-
-  /* Donut segments. */
-
   const paths = slices.map(item => `
     <path
       d="${item.d}"
@@ -235,40 +233,51 @@ function donutChart(records, key, title, colourMap = {}) {
     />
   `).join("");
 
-
   /*
-   * Donut labels show percentage and count only.
-   * Category names are already shown in the legend.
+   * Labels are positioned outside the donut.
+   * Each label includes category, percentage and count.
+   * No connector lines are drawn.
    */
 
   const labels = slices.map(item => {
     const right = item.side === "right";
     const percentage = item.count / summary.n * 100;
 
-    const labelRadius = outer + 30;
-    const tx = cx + labelRadius * Math.cos(item.mid);
-    const labelY = cy + labelRadius * Math.sin(item.mid);
+    const radius = outer + 32;
+
+    const tx = cx + radius * Math.cos(item.mid);
+    const ty = cy + radius * Math.sin(item.mid);
+
     const anchor = right ? "start" : "end";
+
+    const labelX = tx + (right ? 12 : -12);
 
     return `
       <text
-        x="${tx}"
-        y="${labelY - 7}"
+        x="${labelX}"
+        y="${ty - 17}"
         text-anchor="${anchor}"
-        class="donut-percent"
         fill="${item.color}"
+        class="donut-category"
+      >${esc(item.label)}</text>
+
+      <text
+        x="${labelX}"
+        y="${ty + 9}"
+        text-anchor="${anchor}"
+        fill="${item.color}"
+        class="donut-percent"
       >${fmt(percentage)}%</text>
 
       <text
-        x="${tx}"
-        y="${labelY + 25}"
+        x="${labelX}"
+        y="${ty + 34}"
         text-anchor="${anchor}"
-        class="donut-count"
         fill="${item.color}"
-      >${item.count.toLocaleString("en-SG")}</text>
+        class="donut-count"
+      >${item.count.toLocaleString("en-SG")} participants</text>
     `;
   }).join("");
-
 
   const svg = `
     <svg
@@ -299,10 +308,11 @@ function donutChart(records, key, title, colourMap = {}) {
 
   return figure(
     titleWithN(title, summary.n),
-    svg + legend(items, "donut-legend"),
+    svg,
     "Percentages use valid responses for this measure."
   );
 }
+
 
 
 /* =========================================================
@@ -443,6 +453,7 @@ function simpleBarChart(title, items, note = "") {
    6. FIGURE 1 — AGE AND SEX DISTRIBUTION
 ========================================================= */
 
+
 function ageSexFigure(records) {
   const AGE_GROUP_ORDER = [
     "Under 30",
@@ -489,18 +500,15 @@ function ageSexFigure(records) {
 
   const data = ageGroups.map(age => {
     const group = records.filter(
-      r => r.age === age && r.sex
+      r => r.age === age &&
+        ["Female", "Male"].includes(r.sex)
     );
 
     return {
       age,
       n: group.length,
-      female: group.filter(
-        r => r.sex === "Female"
-      ).length,
-      male: group.filter(
-        r => r.sex === "Male"
-      ).length
+      female: group.filter(r => r.sex === "Female").length,
+      male: group.filter(r => r.sex === "Male").length
     };
   });
 
@@ -509,11 +517,7 @@ function ageSexFigure(records) {
     0
   );
 
-  const width = Math.max(
-    760,
-    150 + data.length * 105
-  );
-
+  const width = Math.max(760, 150 + data.length * 105);
   const height = 440;
   const left = 78;
   const top = 28;
@@ -525,8 +529,7 @@ function ageSexFigure(records) {
 
   const grid = [0, 25, 50, 75, 100]
     .map(value => {
-      const y =
-        top + plotH - value / 100 * plotH;
+      const y = top + plotH - value / 100 * plotH;
 
       return `
         <line
@@ -547,10 +550,8 @@ function ageSexFigure(records) {
       `;
     }).join("");
 
-
   const columns = data.map((item, index) => {
-    const x =
-      left + slot * index + (slot - barW) / 2;
+    const x = left + slot * index + (slot - barW) / 2;
 
     const femalePct = item.n
       ? item.female / item.n * 100
@@ -560,14 +561,10 @@ function ageSexFigure(records) {
       ? item.male / item.n * 100
       : 0;
 
-    const femaleH =
-      femalePct / 100 * plotH;
-
-    const maleH =
-      malePct / 100 * plotH;
+    const femaleH = femalePct / 100 * plotH;
+    const maleH = malePct / 100 * plotH;
 
     const baseY = top + plotH;
-
     const femaleY = baseY - femaleH;
     const maleY = femaleY - maleH;
 
@@ -625,10 +622,9 @@ function ageSexFigure(records) {
     `;
   }).join("");
 
-
   const chart = figure(
     titleWithN(
-      "Figure 1. Percentage distribution of female and male staff within each age group (%)",
+      "Figure 1. Percentage distribution of female and male staff within each age group",
       totalN
     ),
 
@@ -661,33 +657,31 @@ function ageSexFigure(records) {
         { label: "Male", color: C.male }
       ])}
     `,
-
-    "Each stacked column totals 100%. Percentages use valid sex responses within that age group. Counts are displayed beneath percentages."
+    "Each stacked column totals 100%. Percentages use valid sex responses within that age group."
   );
-
 
   const tab = `
     <h4>
-      Table 1. Percentage breakdown of sex distribution across different age groups (%)
+      Table 1. Sex distribution across age groups
     </h4>
 
     ${table(
       [
         "Age group",
         "Responded",
+        "Female count",
         "Female (%)",
+        "Male count",
         "Male (%)"
       ],
 
-      data.map(x => [
-        esc(x.age),
-        x.n,
-        `${x.female} (${fmt(
-          x.n ? x.female / x.n * 100 : 0
-        )}%)`,
-        `${x.male} (${fmt(
-          x.n ? x.male / x.n * 100 : 0
-        )}%)`
+      data.map(item => [
+        esc(item.age),
+        item.n,
+        item.female,
+        `${fmt(item.n ? item.female / item.n * 100 : 0)}%`,
+        item.male,
+        `${fmt(item.n ? item.male / item.n * 100 : 0)}%`
       ])
     )}
   `;
@@ -1086,13 +1080,8 @@ function normaliseTableValue(value) {
 }
 
 
-function subgroupHTML(records, category, group, title) {
-  /*
-   * Build the cross-tab directly from the filtered records.
-   * This avoids relying on a returned category object being
-   * converted to text, which can produce "[object Object]".
-   */
 
+function subgroupHTML(records, category, group, title) {
   const matrix = new Map();
 
   for (const record of records) {
@@ -1106,7 +1095,10 @@ function subgroupHTML(records, category, group, title) {
     }
 
     const cells = matrix.get(groupName);
-    cells.set(categoryName, (cells.get(categoryName) || 0) + 1);
+    cells.set(
+      categoryName,
+      (cells.get(categoryName) || 0) + 1
+    );
   }
 
   if (!matrix.size) {
@@ -1116,24 +1108,11 @@ function subgroupHTML(records, category, group, title) {
     `;
   }
 
-
-  /* Preferred ordering for demographic groups. */
-
   const groupOrder = {
     age: ["Under 30", "30–39", "40–49", "50–59", "60+"],
     sex: ["Female", "Male"],
     designation: ["Management", "Non-management"]
   };
-
-
-  /* Collect category names from the actual data. */
-
-  const categories = [...new Set(
-    [...matrix.values()].flatMap(cells => [...cells.keys()])
-  )];
-
-
-  /* Preferred ordering for the report's categories. */
 
   const preferredCategoryOrder = {
     bpCategory: [
@@ -1146,6 +1125,12 @@ function subgroupHTML(records, category, group, title) {
     bmiCat: ["Under", "Normal", "Over"],
     pbfCategory: ["Under", "Normal", "Over"]
   };
+
+  const categories = [
+    ...new Set(
+      [...matrix.values()].flatMap(cells => [...cells.keys()])
+    )
+  ];
 
   const categoryOrder = preferredCategoryOrder[category] || [];
 
@@ -1161,9 +1146,6 @@ function subgroupHTML(records, category, group, title) {
       numeric: true
     });
   });
-
-
-  /* Sort demographic rows consistently. */
 
   const groupNames = [...matrix.keys()];
   const preferredGroupOrder = groupOrder[group] || [];
@@ -1181,7 +1163,6 @@ function subgroupHTML(records, category, group, title) {
     });
   });
 
-
   const groupLabel =
     group === "age"
       ? "Age group"
@@ -1189,11 +1170,14 @@ function subgroupHTML(records, category, group, title) {
         ? "Sex"
         : "Designation";
 
-
-  /*
-   * Each subgroup has its own valid denominator.
-   * Missing or unclassifiable responses are not included.
-   */
+  const headers = [
+    groupLabel,
+    "Responded",
+    ...categories.flatMap(name => [
+      `${name} count`,
+      `${name} (%)`
+    ])
+  ];
 
   const rows = groupNames.map(groupName => {
     const cells = matrix.get(groupName);
@@ -1203,34 +1187,30 @@ function subgroupHTML(records, category, group, title) {
       0
     );
 
+    const values = categories.flatMap(categoryName => {
+      const count = cells.get(categoryName) || 0;
+
+      const percentage = respondedN
+        ? count / respondedN * 100
+        : 0;
+
+      return [
+        count.toLocaleString("en-SG"),
+        `${fmt(percentage)}%`
+      ];
+    });
+
     return [
       esc(groupName),
-      respondedN,
-
-      ...categories.map(categoryName => {
-        const count = cells.get(categoryName) || 0;
-
-        const percentage = respondedN
-          ? count / respondedN * 100
-          : 0;
-
-        return `${count.toLocaleString("en-SG")} (${fmt(percentage)}%)`;
-      })
+      respondedN.toLocaleString("en-SG"),
+      ...values
     ];
   });
-
 
   return `
     <h5>${esc(title)}</h5>
 
-    ${table(
-      [
-        groupLabel,
-        "Sample Size",
-        ...categories.map(name => `${esc(name)} n (%)`)
-      ],
-      rows
-    )}
+    ${table(headers, rows)}
 
     <p class="figure-note">
       Percentages use valid category responses within each subgroup.
@@ -1242,9 +1222,11 @@ function subgroupHTML(records, category, group, title) {
 
 
 
+
 /* =========================================================
    DISTRIBUTION TABLES — ASCENDING CATEGORY ORDER
 ========================================================= */
+
 
 
 function distributionTable(records, key, title) {
@@ -1257,7 +1239,6 @@ function distributionTable(records, key, title) {
     `;
   }
 
-  // Define the intended ascending order for each lifestyle measure.
   const categoryOrders = {
     aerobicCat: [
       "<30 minutes",
@@ -1311,16 +1292,13 @@ function distributionTable(records, key, title) {
       item => normaliseCategory(item) === normaliseCategory(b.label)
     );
 
-    // Both categories have a defined position.
     if (indexA !== -1 && indexB !== -1) {
       return indexA - indexB;
     }
 
-    // Known categories come before unexpected categories.
     if (indexA !== -1) return -1;
     if (indexB !== -1) return 1;
 
-    // Keep any unexpected categories in alphabetical order.
     return String(a.label).localeCompare(
       String(b.label),
       undefined,
@@ -1334,18 +1312,21 @@ function distributionTable(records, key, title) {
     ${table(
       [
         "Category",
-        "Number of participants",
-        "Valid responses",
+        "Participant count",
         "Percentage"
       ],
 
-      sortedCategories.map(x => [
-        esc(x.label),
-        x.count,
-        s.n,
-        `${fmt(x.percent)}%`
+      sortedCategories.map(item => [
+        esc(item.label),
+        item.count.toLocaleString("en-SG"),
+        `${fmt(item.percent)}%`
       ])
     )}
+
+    <p class="figure-note">
+      Valid responses: ${s.n.toLocaleString("en-SG")}.
+      Percentages are calculated using valid responses for this measure.
+    </p>
   `;
 }
 
@@ -1403,7 +1384,7 @@ function perceptionHTML(model, meta = {}) {
     ${table(
       [
         "Domain",
-        "Valid n",
+        "Valid responses",
         "Company average",
         "PSD average"
       ],
@@ -1425,34 +1406,36 @@ function perceptionHTML(model, meta = {}) {
    14. NUMERIC SUMMARY TABLE
 ========================================================= */
 
+
 function numericSummaryTable(measures) {
   return table(
     [
       "Fitness / health measure",
-      "Valid n",
+      "Valid responses",
       "Missing",
       "Mean",
       "Median",
       "SD",
       "Minimum",
-      "Maximum",
-      "Unit"
+      "Maximum"
     ],
 
-    measures.map(x => [
-      esc(x.label),
-      x.n,
-      x.missing,
-      fmt(x.mean, 2),
-      fmt(x.median, 2),
-      fmt(x.sd, 2),
-      fmt(x.min, 2),
-      fmt(x.max, 2),
-      esc(x.unit)
+    measures.map(item => [
+      esc(
+        item.unit
+          ? `${item.label} (${item.unit})`
+          : item.label
+      ),
+      item.n,
+      item.missing,
+      fmt(item.mean, 2),
+      fmt(item.median, 2),
+      fmt(item.sd, 2),
+      fmt(item.min, 2),
+      fmt(item.max, 2)
     ])
   );
 }
-
 
 /* =========================================================
    15. APPENDIX
@@ -1760,10 +1743,10 @@ export function renderReport(records, meta = {}) {
         [
           "Indicator",
           "Target",
-          "Valid n",
+          "Valid responses",
           "Missing / unclassifiable",
-          "Meets n",
-          "Does not meet n",
+          "Meets count",
+          "Does not meet count",
           "Meets (%)"
         ],
 
@@ -1829,7 +1812,7 @@ export function renderReport(records, meta = {}) {
       [
         "Stage of change",
         "Count",
-        "Valid n",
+        "Valid responses",
         "Percentage"
       ],
 
