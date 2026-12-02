@@ -364,7 +364,19 @@ const EXTRA_FIELDS = [
 /* =========================================================
    5. BASIC VALUE CONVERSION
 ========================================================= */
-
+/**
+ * Normalise text for consistent comparisons.
+ */
+function normalise(value) {
+  return String(value ?? "")
+    .replace(/^\uFEFF/, "")
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
 
 function parseNumeric(value) {
   if (value === null || value === undefined) {
