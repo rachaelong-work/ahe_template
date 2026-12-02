@@ -346,16 +346,7 @@ const EXTRA_FIELDS = [
     ]
   }
 ];
-  });
 
-  table.appendChild(thead);
-  table.appendChild(tbody);
-  wrapper.appendChild(table);
-
-  root.appendChild(heading);
-  root.appendChild(description);
-  root.appendChild(wrapper);
-}
 
 
 /* =========================================================
