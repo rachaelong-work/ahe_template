@@ -545,88 +545,54 @@ td input {
    13. DONUT CHARTS
 ========================================================= */
 
+
 .donut-svg {
-  display: block;
-
   width: 100%;
-  max-width: 760px;
+  max-width: 900px;
   height: auto;
-  min-height: 300px;
-
+  display: block;
   margin: 0 auto;
-
   overflow: visible;
 }
 
-.donut-percent,
-.donut-count {
-  font-family: "Aptos", Arial, sans-serif;
-  fill: #34495e;
-}
-
-.donut-percent {
-  font-size: 21px;
-  font-weight: 800;
-}
-
-.donut-count {
-  font-size: 21px;
-  font-weight: 600;
-}
-
-.donut-total {
-  fill: #173b59;
-
-  font-family: "Aptos", Arial, sans-serif;
-  font-size: 34px;
-  font-weight: 800;
-}
-
-.donut-subtitle {
-  fill: #64788b;
-
-  font-family: "Aptos", Arial, sans-serif;
-  font-size: 16px;
+.donut-category {
+  font-size: 22px;
   font-weight: 700;
 }
 
-.donut-legend {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-
-  gap: 10px 22px;
-  margin: 16px auto 4px;
-
-  font-size: 14px;
+.donut-percent {
+  font-size: 20px;
+  font-weight: 700;
 }
 
+.donut-count {
+  font-size: 16px;
+  font-weight: 500;
+}
 
-/* =========================================================
-   14. TWO-DONUT LAYOUT
-========================================================= */
+.donut-total {
+  font-size: 34px;
+  font-weight: 800;
+  fill: #073b68;
+}
+
+.donut-subtitle {
+  font-size: 14px;
+  font-weight: 700;
+  fill: #66798a;
+}
 
 .two-donuts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-
+  gap: 24px;
   align-items: start;
-  gap: 18px;
 }
 
-.two-donuts .figure {
-  min-width: 0;
-  margin: 0;
-  padding: 16px;
-}
-
-.two-donuts .figure-title {
-  min-height: 2.6em;
-}
-
-.two-donuts .donut-svg {
-  width: 100%;
-  max-width: 100%;
+@media (max-width: 850px) {
+  .two-donuts {
+    grid-template-columns: 1fr;
+  }
 }
 
 
