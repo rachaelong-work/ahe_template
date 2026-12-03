@@ -249,13 +249,34 @@ export function standardDeviation(values) {
 }
 
 
-export function summary(records, key) {
-  const values = numericValues(records, key);
 
-  return valuesSummary(
-    values,
-    records.length
-  );
+export function summary(records, key) {
+  let values = numericValues(records, key);
+
+  const perceptionFields = [
+    "perHealth",
+    "perActive",
+    "perProductivity",
+    "perSocial",
+    "perLeadership"
+  ];
+
+  // Perception responses must be within the 1–10 scale.
+  if (perceptionFields.includes(key)) {
+    values = values.filter(
+      value => value >= 1 && value <= 10
+    );
+  }
+
+  return {
+    n: values.length,
+    missing: records.length - values.length,
+    mean: average(values),
+    median: median(values),
+    sd: standardDeviation(values),
+    min: values.length ? Math.min(...values) : null,
+    max: values.length ? Math.max(...values) : null
+  };
 }
 
 
