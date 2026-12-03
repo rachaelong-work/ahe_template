@@ -781,8 +781,8 @@ function stackedCategoryBars(records, title) {
             font-family="Aptos, Arial, sans-serif"
             font-size="13"
             font-weight="800"
-            fill="#ffffff"
-            stroke="rgba(0,0,0,0.3)"
+            fill="#263746"
+            stroke="none"
             stroke-width="2"
             paint-order="stroke"
           >${item.count.toLocaleString("en-SG")} (${fmt(percentage)}%)</text>
