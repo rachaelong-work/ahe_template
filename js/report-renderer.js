@@ -258,7 +258,7 @@ function donutChart(
   const paths = slices.map(item => `
     <path
       d="${item.d}"
-      fill="${item.color}"
+      fill="#263746"
       stroke="#ffffff"
       stroke-width="4"
     />
@@ -292,7 +292,7 @@ function donutChart(
         y="${labelY - 8}"
         text-anchor="${anchor}"
         class="donut-percent"
-        fill="${item.color}"
+        fill="#263746"
       >${fmt(percentage)}%</text>
 
       <text
@@ -300,7 +300,7 @@ function donutChart(
         y="${labelY + 22}"
         text-anchor="${anchor}"
         class="donut-count"
-        fill="${item.color}"
+        fill="#263746"
       >${item.count.toLocaleString("en-SG")}</text>
     `;
   }).join("");
@@ -457,7 +457,7 @@ function simpleBarChart(title, items, note = "") {
         width="${barWidth}"
         height="30"
         rx="5"
-        fill="${item.color}"
+        fill="#263746"
       />
 
       <text
@@ -810,7 +810,7 @@ function stackedCategoryBars(records, title) {
           y="${y}"
           width="${w}"
           height="${barHeight}"
-          fill="${item.color}"
+          fill="#263746"
           stroke="#ffffff"
           stroke-width="2"
         />
@@ -830,12 +830,12 @@ function stackedCategoryBars(records, title) {
 
       return `
         <tspan
-          fill="${item.color}"
+          fill="#263746"
           font-weight="700"
         >${item.count.toLocaleString("en-SG")} (${fmt(percentage)}%)</tspan>
       `;
     }).join(`
-      <tspan fill="#64788b">  ·  </tspan>
+      <tspan fill="#263746">  ·  </tspan>
     `);
 
     return `
@@ -961,7 +961,7 @@ function comparisonBar(title, behavior) {
         width="${w}"
         height="38"
         rx="5"
-        fill="${item.color}"
+        fill="#263746"
       />
 
       <text
