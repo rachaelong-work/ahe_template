@@ -271,37 +271,54 @@ export const FIELDS = [
       "how ready are you"
     ]
   },
+
   {
     id: "perHealth",
-    label: "Perceived health",
+    label: "Perception: health and well-being",
     type: "number",
-    aliases: ["personal health", "health perception"]
+    aliases: [
+      "In general, how would you rate your health and well-being?",
+      "personal health",
+      "health perception"
+    ]
   },
   {
     id: "perActive",
-    label: "Perceived activity",
+    label: "Perception: sport to stay active",
     type: "number",
-    aliases: ["physical activity perception", "active lifestyle"]
-  },
-  {
-    id: "perSocial",
-    label: "Social support",
-    type: "number",
-    aliases: ["social support"]
+    aliases: [
+      "How likely are you to choose sport as a way to stay active/get fitter?",
+      "sport to stay active"
+    ]
   },
   {
     id: "perProductivity",
-    label: "Productivity",
+    label: "Perception: productivity",
     type: "number",
-    aliases: ["productivity"]
+    aliases: [
+      "On a typical day, how productive do you feel?",
+      "productivity"
+    ]
+  },
+  {
+    id: "perSocial",
+    label: "Perception: social connectedness",
+    type: "number",
+    aliases: [
+      "On a typical day, to what extent do you feel socially connected to your colleagues?",
+      "To what extent do you feel socially connected to your colleagues?",
+      "social connectedness"
+    ]
   },
   {
     id: "perLeadership",
-    label: "Leadership support",
+    label: "Perception: leadership support",
     type: "number",
-    aliases: ["leadership support"]
-  }
-];
+    aliases: [
+      "To what extent do you feel supported by your leaders in your personal health and well-being?",
+      "leadership support"
+    ]
+  };
 
 /* =========================================================
    2. INTERNAL STATE
@@ -860,10 +877,32 @@ function convertRows() {
         return;
       }
 
-      if (field.type === "number") {
-        output[field.id] = parseNumeric(value);
-        return;
-      }
+     
+if (field.type === "number") {
+  const numericValue = parseNumeric(value);
+
+  const perceptionFields = [
+    "perHealth",
+    "perActive",
+    "perProductivity",
+    "perSocial",
+    "perLeadership"
+  ];
+
+  if (perceptionFields.includes(field.id)) {
+    output[field.id] =
+      numericValue !== null &&
+      numericValue >= 1 &&
+      numericValue <= 10
+        ? numericValue
+        : null;
+  } else {
+    output[field.id] = numericValue;
+  }
+
+  return;
+}
+
 
       output[field.id] = String(value).trim();
     });
