@@ -166,14 +166,11 @@ function donutChart(records, key, title, colourMap = {}) {
       fallback[index % fallback.length]
   }));
 
-  const W = 1100;
-  const H = Math.max(560, 180 + items.length * 85);
+const W = 1000;
+const H = Math.max(620, 180 + items.length * 90);
 
-  const cx = 550;
-  const cy = H / 2;
-  const outer = 155;
-  const inner = 90;
-
+const cx = 500, cy = H / 2, outer = 210, inner = 120;
+  
   let angle = -Math.PI / 2;
 
   const slices = items.map(item => {
