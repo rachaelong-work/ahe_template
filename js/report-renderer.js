@@ -249,7 +249,7 @@ const labels = slices.map(item => {
     item.count / summary.n * 100;
 
   // Position labels close to the donut segments.
-  const labelRadius = outer + 65;
+  const labelRadius = outer + 25;
 
   const tx = cx + labelRadius * Math.cos(item.mid);
   const labelY = cy + labelRadius * Math.sin(item.mid);
