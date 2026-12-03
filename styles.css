@@ -545,33 +545,34 @@ td input {
    13. DONUT CHARTS
 ========================================================= */
 
-
 .donut-svg {
   display: block;
 
   width: 100%;
   max-width: 100%;
   height: auto;
-  min-height: 420px;
+
+  min-height: 0;
 
   margin: 0 auto;
 
   overflow: visible;
 }
 
-.donut-category {
-  font-size: 22px;
-  font-weight: 700;
+/* Percentage and count use the same font size. */
+
+.donut-percent,
+.donut-count {
+  font-family: "Aptos", Arial, sans-serif;
+  font-size: 21px;
 }
 
 .donut-percent {
-  font-size: 21px;
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .donut-count {
-  font-size: 21px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .donut-total {
@@ -586,22 +587,49 @@ td input {
   fill: #66798a;
 }
 
+/* Two donut charts side by side on desktop. */
+
 .two-donuts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+
   gap: 24px;
   align-items: start;
 }
 
-@media (max-width: 850px) {
-  .two-donuts {
-    grid-template-columns: 1fr;
-  }
+.two-donuts .figure {
+  min-width: 0;
+  margin: 0;
+  padding: 16px;
+}
+
+.two-donuts .figure-title {
+  min-height: 2.6em;
+}
+
+.two-donuts .donut-svg {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  min-height: 0;
+}
+
+/* Donut legend below each chart. */
+
+.donut-legend {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+
+  gap: 10px 22px;
+  margin: 12px auto 4px;
+
+  font-size: 14px;
 }
 
 
 /* =========================================================
-   15. BODY COMPOSITION LEGENDS
+   14. BODY COMPOSITION LEGENDS
 ========================================================= */
 
 .body-legends {
@@ -644,7 +672,7 @@ td input {
 
 
 /* =========================================================
-   16. LIFESTYLE CHARTS
+   15. LIFESTYLE CHARTS
 ========================================================= */
 
 .lifestyle-bar {
@@ -672,7 +700,7 @@ td input {
 
 
 /* =========================================================
-   17. AGE AND SEX CHART LABELS
+   16. AGE AND SEX CHART LABELS
 ========================================================= */
 
 .chart-axis {
@@ -696,7 +724,7 @@ td input {
 
 
 /* =========================================================
-   18. COMPARISON AND STACKED COMPONENTS
+   17. COMPARISON AND STACKED COMPONENTS
 ========================================================= */
 
 .comparison {
@@ -740,16 +768,8 @@ td input {
 
 
 /* =========================================================
-   19. REPORT TABLES — IMPORTANT LAYOUT FIX
+   18. REPORT TABLES
 ========================================================= */
-
-/*
-   Wide report tables must scroll horizontally instead of
-   compressing columns until their headers wrap vertically.
-
-   The wrapper handles horizontal scrolling.
-   The table itself retains a readable minimum width.
-*/
 
 .table-wrap,
 .tablebox {
@@ -788,23 +808,16 @@ td input {
 
   line-height: 1.45;
 
-  /*
-     Wrap at spaces, not individual characters.
-  */
   white-space: normal;
   word-break: normal;
   overflow-wrap: break-word;
   hyphens: none;
 }
 
-/* First column usually contains the category or measure name. */
-
 .report-table th:first-child,
 .report-table td:first-child {
   min-width: 180px;
 }
-
-/* Table header appearance. */
 
 .report-table th {
   color: var(--navy);
@@ -812,20 +825,14 @@ td input {
   font-weight: 700;
 }
 
-/* Table body appearance. */
-
 .report-table td {
   color: #354452;
   background: #ffffff;
 }
 
-/* Keep table rows visually consistent. */
-
 .report-table tbody tr:nth-child(even) td {
   background: #fbfdff;
 }
-
-/* Optional smaller explanatory text inside headers. */
 
 .report-table th small {
   color: var(--muted);
@@ -843,7 +850,7 @@ td input {
 
 
 /* =========================================================
-   20. SUBGROUP TABLES
+   19. SUBGROUP TABLES
 ========================================================= */
 
 .subgroup-block {
@@ -855,7 +862,7 @@ td input {
 
 
 /* =========================================================
-   21. FINDINGS AND RECOMMENDATIONS
+   20. FINDINGS AND RECOMMENDATIONS
 ========================================================= */
 
 .findings li,
@@ -886,7 +893,7 @@ td input {
 
 
 /* =========================================================
-   22. FOOTER
+   21. FOOTER
 ========================================================= */
 
 footer {
@@ -902,7 +909,7 @@ footer {
 
 
 /* =========================================================
-   23. CSV FIELD MAPPING
+   22. CSV FIELD MAPPING
 ========================================================= */
 
 .mapping {
@@ -930,9 +937,6 @@ footer {
   padding: 6px;
   font-size: 12px;
 }
-
-
-/* CSV mapping section */
 
 #columnMapping {
   width: 100%;
@@ -1020,7 +1024,7 @@ footer {
 
 
 /* =========================================================
-   24. MISCELLANEOUS REPORT ELEMENTS
+   23. MISCELLANEOUS REPORT ELEMENTS
 ========================================================= */
 
 .figure,
@@ -1032,7 +1036,7 @@ footer {
 
 
 /* =========================================================
-   25. TABLET LAYOUT
+   24. TABLET LAYOUT
 ========================================================= */
 
 @media (max-width: 1100px) {
@@ -1051,10 +1055,10 @@ footer {
 
 
 /* =========================================================
-   26. SMALLER DESKTOP AND TABLET
+   25. SMALLER DESKTOP AND TABLET
 ========================================================= */
 
-@media (max-width: 800px) {
+@media (max-width: 850px) {
   .two-donuts {
     grid-template-columns: 1fr;
   }
@@ -1065,13 +1069,13 @@ footer {
 
   .two-donuts .donut-svg {
     max-width: 680px;
-    margin: auto;
+    margin: 0 auto;
   }
 }
 
 
 /* =========================================================
-   27. MOBILE LAYOUT
+   26. MOBILE LAYOUT
 ========================================================= */
 
 @media (max-width: 650px) {
@@ -1122,11 +1126,20 @@ footer {
     padding: 10px;
     font-size: 13px;
   }
+
+  .donut-percent,
+  .donut-count {
+    font-size: 19px;
+  }
+
+  .donut-total {
+    font-size: 30px;
+  }
 }
 
 
 /* =========================================================
-   28. PRINT AND PDF LAYOUT
+   27. PRINT AND PDF LAYOUT
 ========================================================= */
 
 @media print {
@@ -1192,11 +1205,6 @@ footer {
     page-break-inside: avoid;
   }
 
-  /*
-     Print tables fit the A4 page.
-     Screen scrolling is disabled for printing.
-  */
-
   .table-wrap,
   .tablebox {
     overflow: visible !important;
@@ -1250,45 +1258,35 @@ footer {
     display: none !important;
   }
 
- .two-donuts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-
-  align-items: start;
-  gap: 24px;
-}
-
-.two-donuts .figure {
-  min-width: 0;
-  margin: 0;
-  padding: 18px;
-}
-
-.two-donuts .figure-title {
-  min-height: 2.6em;
-}
-
-.two-donuts .donut-svg {
-  width: 100%;
-  max-width: 100%;
-  min-height: 420px;
-}
-
-  .donut-percent {
-    font-size: 21px;
+  .two-donuts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 18px;
   }
 
-  .donut-count {
-    font-size: 21px;
+  .two-donuts .figure {
+    min-width: 0;
+    margin: 0;
+    padding: 10px;
   }
 
-  .donut-svg {
+  .two-donuts .donut-svg {
+    width: 100%;
     max-width: 100%;
     min-height: 0;
+  }
+
+  .donut-percent,
+  .donut-count {
+    font-size: 18px;
+  }
+
+  .donut-total {
+    font-size: 30px;
   }
 
   .body-legends {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-
 }
