@@ -129,6 +129,7 @@ function table(headers, rows) {
 }
 
 
+
 /* =========================================================
    3. DONUT CHART
 ========================================================= */
@@ -140,10 +141,19 @@ function table(headers, rows) {
  * - Participant count labels.
  * - Category names shown in the legend only.
  * - Valid sample size in chart title.
+ *
+ * Size options:
+ * - "large": for Sex and Designation demographic charts.
+ * - "normal": for individual charts such as Blood Pressure.
  */
 
-
-function donutChart(records, key, title, colourMap = {}) {
+function donutChart(
+  records,
+  key,
+  title,
+  colourMap = {},
+  size = "normal"
+) {
   const summary = categorySummary(records, key);
 
   if (!summary.n) {
@@ -162,25 +172,42 @@ function donutChart(records, key, title, colourMap = {}) {
 
   const items = summary.categories.map((item, index) => ({
     ...item,
-    color: colourMap[item.label] ||
+    color:
+      colourMap[item.label] ||
       fallback[index % fallback.length]
   }));
 
-const W = 1000;
-const H = 660;
+  /* -------------------------------------------------------
+     CHART DIMENSIONS
+  ------------------------------------------------------- */
 
-const cx = 500;
-const cy = H / 2;
-const outer = 330;
-const inner = 185;
-  
+  const W = 1000;
+  const isLarge = size === "large";
+
+  const H = isLarge
+    ? 660
+    : 560;
+
+  const cx = 500;
+  const cy = H / 2;
+
+  // Larger circles for the two demographic charts.
+  // Smaller circles for individual donut charts.
+  const outer = isLarge ? 330 : 230;
+  const inner = isLarge ? 185 : 125;
+
+  /* -------------------------------------------------------
+     CREATE DONUT SEGMENTS
+  ------------------------------------------------------- */
+
   let angle = -Math.PI / 2;
 
   const slices = items.map(item => {
     const end =
       angle + item.count / summary.n * Math.PI * 2;
 
-    const large = end - angle > Math.PI ? 1 : 0;
+    const large =
+      end - angle > Math.PI ? 1 : 0;
 
     const p1 = [
       cx + outer * Math.cos(angle),
@@ -224,91 +251,98 @@ const inner = 185;
     return result;
   });
 
+  /* -------------------------------------------------------
+     DRAW DONUT SEGMENTS
+  ------------------------------------------------------- */
+
   const paths = slices.map(item => `
     <path
       d="${item.d}"
       fill="${item.color}"
-      stroke="#fff"
+      stroke="#ffffff"
       stroke-width="4"
     />
   `).join("");
 
-  /*
-   * Labels are positioned outside the donut.
-   * Each label includes category, percentage and count.
-   * No connector lines are drawn.
-   */
+  /* -------------------------------------------------------
+     LABELS
+     Percentage and count only.
+     Category names remain in the legend.
+  ------------------------------------------------------- */
 
-
-  // Donut labels positioned close to their corresponding segments.
-
-const labels = slices.map(item => {
-  const right = item.side === "right";
-
-  const percentage =
-    item.count / summary.n * 100;
-
-  // Position labels close to the donut segments.
   const labelRadius = outer + 35;
 
-  const tx = cx + labelRadius * Math.cos(item.mid);
-  const labelY = cy + labelRadius * Math.sin(item.mid);
+  const labels = slices.map(item => {
+    const right = item.side === "right";
 
-  const anchor = right ? "start" : "end";
+    const percentage =
+      item.count / summary.n * 100;
 
-  return `
-    <text
-      x="${tx}"
-      y="${labelY - 8}"
-      text-anchor="${anchor}"
-      class="donut-percent"
-      fill="${item.color}"
-    >${fmt(percentage)}%</text>
+    const tx =
+      cx + labelRadius * Math.cos(item.mid);
 
-    <text
-      x="${tx}"
-      y="${labelY + 22}"
-      text-anchor="${anchor}"
-      class="donut-count"
-      fill="${item.color}"
-    >${item.count.toLocaleString("en-SG")}</text>
+    const labelY =
+      cy + labelRadius * Math.sin(item.mid);
+
+    const anchor = right ? "start" : "end";
+
+    return `
+      <text
+        x="${tx}"
+        y="${labelY - 8}"
+        text-anchor="${anchor}"
+        class="donut-percent"
+        fill="${item.color}"
+      >${fmt(percentage)}%</text>
+
+      <text
+        x="${tx}"
+        y="${labelY + 22}"
+        text-anchor="${anchor}"
+        class="donut-count"
+        fill="${item.color}"
+      >${item.count.toLocaleString("en-SG")}</text>
+    `;
+  }).join("");
+
+  /* -------------------------------------------------------
+     COMPLETE SVG
+  ------------------------------------------------------- */
+
+  const svg = `
+    <svg
+      class="chart-svg donut-svg"
+      viewBox="0 0 ${W} ${H}"
+      role="img"
+      aria-label="${esc(title)}"
+    >
+      ${paths}
+
+      <text
+        x="${cx}"
+        y="${cy - 4}"
+        text-anchor="middle"
+        class="donut-total"
+      >${summary.n.toLocaleString("en-SG")}</text>
+
+      <text
+        x="${cx}"
+        y="${cy + 27}"
+        text-anchor="middle"
+        class="donut-subtitle"
+      >TOTAL</text>
+
+      ${labels}
+    </svg>
+
+    ${legend(items)}
   `;
-}).join("");
 
-const svg = `
-  <svg
-    class="chart-svg donut-svg"
-    viewBox="0 0 ${W} ${H}"
-    role="img"
-    aria-label="${esc(title)}"
-  >
-    ${paths}
-
-    <text
-      x="${cx}"
-      y="${cy - 4}"
-      text-anchor="middle"
-      class="donut-total"
-    >${summary.n.toLocaleString("en-SG")}</text>
-
-    <text
-      x="${cx}"
-      y="${cy + 27}"
-      text-anchor="middle"
-      class="donut-subtitle"
-    >TOTAL</text>
-
-    ${labels}
-  </svg>
-
-  ${legend(items)}
-`;
-
-return figure(
-  titleWithN(title, summary.n),
-  svg,
-  "Percentages use valid responses for this measure."
-);
+  return figure(
+    titleWithN(title, summary.n),
+    svg,
+    "Percentages use valid responses for this measure."
+  );
 }
 
 
@@ -317,6 +351,12 @@ return figure(
 ========================================================= */
 
 function demographicDonuts(records) {
+
+  /* -------------------------------------------------------
+     SEX DISTRIBUTION
+     Large donut
+  ------------------------------------------------------- */
+
   const sex = donutChart(
     records,
     "sex",
@@ -324,8 +364,14 @@ function demographicDonuts(records) {
     {
       Female: C.female,
       Male: C.male
-    }
+    },
+    "large"
   );
+
+  /* -------------------------------------------------------
+     DESIGNATION DISTRIBUTION
+     Large donut
+  ------------------------------------------------------- */
 
   const designation = donutChart(
     records,
@@ -334,7 +380,8 @@ function demographicDonuts(records) {
     {
       Management: C.yellow,
       "Non-management": C.green
-    }
+    },
+    "large"
   );
 
   return `
