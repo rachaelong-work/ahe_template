@@ -688,6 +688,7 @@ function ageSexFigure(records) {
    7. FIGURE 4 — SMM, BMI AND PBF
 ========================================================= */
 
+
 function stackedCategoryBars(records, title) {
   const definitions = [
     {
@@ -721,12 +722,7 @@ function stackedCategoryBars(records, title) {
 
   const summaries = definitions.map(def => {
     const summary = categorySummary(records, def.key);
-
-    const order = [
-      "Under",
-      "Normal",
-      "Over"
-    ];
+    const order = ["Under", "Normal", "Over"];
 
     return {
       ...def,
@@ -734,22 +730,19 @@ function stackedCategoryBars(records, title) {
       items: order.map(label => ({
         label,
         count:
-          summary.categories.find(
-            x => x.label === label
-          )?.count || 0,
+          summary.categories.find(x => x.label === label)?.count || 0,
         color: def.colors[label]
       }))
     };
   });
 
-
   const width = 960;
   const left = 170;
   const plot = 650;
   const row = 104;
+  const barHeight = 40;
 
   const height = 30 + summaries.length * row;
-
 
   const content = summaries.map((group, index) => {
     const y = 12 + index * row;
@@ -757,41 +750,60 @@ function stackedCategoryBars(records, title) {
     let x = left;
 
     const bars = group.items.map(item => {
-      const w = group.summary.n
-        ? item.count / group.summary.n * plot
+      const percentage = group.summary.n
+        ? item.count / group.summary.n
         : 0;
+
+      const w = percentage * plot;
 
       const rect = `
         <rect
           x="${x}"
           y="${y}"
           width="${w}"
-          height="32"
+          height="${barHeight}"
           fill="${item.color}"
-          stroke="#fff"
+          stroke="#ffffff"
           stroke-width="2"
         />
       `;
 
+      // Place participant count inside its bar segment.
+      const countLabel = w > 0
+        ? `
+          <text
+            x="${x + w / 2}"
+            y="${y + barHeight / 2 + 5}"
+            text-anchor="middle"
+            font-family="Aptos, Arial, sans-serif"
+            font-size="14"
+            font-weight="800"
+            fill="#ffffff"
+            stroke="rgba(0,0,0,0.25)"
+            stroke-width="2"
+            paint-order="stroke"
+          >${item.count.toLocaleString("en-SG")}</text>
+        `
+        : "";
+
       x += w;
 
-      return rect;
+      return rect + countLabel;
     }).join("");
 
-
+    // Keep percentages below the bar without repeating counts.
     const breakdown = group.items.map(item => {
       const percentage = group.summary.n
         ? item.count / group.summary.n * 100
         : 0;
 
-      return `${item.label}: ${fmt(percentage)}% (${item.count})`;
+      return `${item.label}: ${fmt(percentage)}%`;
     }).join("  ·  ");
-
 
     return `
       <text
         x="${left - 14}"
-        y="${y + 23}"
+        y="${y + 26}"
         text-anchor="end"
         class="chart-label"
       >${group.label}</text>
@@ -800,7 +812,7 @@ function stackedCategoryBars(records, title) {
         x="${left}"
         y="${y}"
         width="${plot}"
-        height="32"
+        height="${barHeight}"
         rx="4"
         class="bar-bg"
       />
@@ -809,39 +821,34 @@ function stackedCategoryBars(records, title) {
 
       <text
         x="${left}"
-        y="${y + 57}"
+        y="${y + 66}"
         class="stacked-breakdown"
       >${esc(breakdown)}</text>
+
+      <text
+        x="${left}"
+        y="${y + 88}"
+        class="chart-count"
+      >Valid n = ${group.summary.n}</text>
     `;
   }).join("");
 
-
-  const individualLegends = summaries.map(group => `
-    <div class="body-legend">
-      <strong>${group.label}</strong>
-
-      ${legend(
-        group.items.map(x => ({
-          label: x.label,
-          color: x.color
-        }))
-      )}
-    </div>
-  `).join("");
-
-
-  /* Each measure has its own valid sample size. */
-
-  const sampleSizes = summaries
-    .map(group =>
-      `${group.label} n=${group.summary.n.toLocaleString("en-SG")}`
-    )
-    .join("; ");
-
+  const individualLegends = summaries.map(group =>
+    `
+      <div class="body-legend">
+        <strong>${group.label}</strong>
+        ${legend(
+          group.items.map(x => ({
+            label: x.label,
+            color: x.color
+          }))
+        )}
+      </div>
+    `
+  ).join("");
 
   return figure(
-    `${title} (${sampleSizes})`,
-
+    title,
     `
       <svg
         class="chart-svg"
@@ -854,10 +861,10 @@ function stackedCategoryBars(records, title) {
         ${individualLegends}
       </div>
     `,
-
     "BMI: under <18.5, normal 18.5–22.9, over >22.9 kg/m². PBF: male 10–20%, female 18–28%. SMM uses the source SMM Indicator."
   );
 }
+
 
 
 /* =========================================================
