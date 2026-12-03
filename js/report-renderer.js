@@ -239,80 +239,84 @@ function donutChart(records, key, title, colourMap = {}) {
    * No connector lines are drawn.
    */
 
-  const labels = slices.map(item => {
-    const right = item.side === "right";
-    const percentage = item.count / summary.n * 100;
+const cx = 500;
+const cy = H / 2;
+const outer = 150;
+const inner = 88;
 
-    const radius = outer + 32;
+  // Donut labels positioned close to their corresponding segments.
+const labels = slices.map(item => {
+  const right = item.side === "right";
+  const percentage = item.count / summary.n * 100;
 
-    const tx = cx + radius * Math.cos(item.mid);
-    const ty = cy + radius * Math.sin(item.mid);
+  const labelRadius = outer + 65;
+  const tx = cx + labelRadius * Math.cos(item.mid);
+  const ty = cy + labelRadius * Math.sin(item.mid);
 
-    const anchor = right ? "start" : "end";
+  const anchor = right ? "start" : "end";
 
-    const labelX = tx + (right ? 12 : -12);
+  return `
+    <text
+      x="${tx}"
+      y="${ty - 17}"
+      text-anchor="${anchor}"
+      class="donut-percent"
+      fill="${item.color}"
+    >${fmt(percentage)}%</text>
 
-    return `
-      <text
-        x="${labelX}"
-        y="${ty - 17}"
-        text-anchor="${anchor}"
-        fill="${item.color}"
-        class="donut-category"
-      >${esc(item.label)}</text>
+    <text
+      x="${tx}"
+      y="${ty + 7}"
+      text-anchor="${anchor}"
+      class="donut-category"
+      fill="${item.color}"
+    >${esc(item.label)}</text>
 
-      <text
-        x="${labelX}"
-        y="${ty + 9}"
-        text-anchor="${anchor}"
-        fill="${item.color}"
-        class="donut-percent"
-      >${fmt(percentage)}%</text>
-
-      <text
-        x="${labelX}"
-        y="${ty + 34}"
-        text-anchor="${anchor}"
-        fill="${item.color}"
-        class="donut-count"
-      >${item.count.toLocaleString("en-SG")} participants</text>
-    `;
-  }).join("");
-
-  const svg = `
-    <svg
-      class="chart-svg donut-svg"
-      viewBox="0 0 ${W} ${H}"
-      role="img"
-      aria-label="${esc(title)}"
-    >
-      ${paths}
-
-      <text
-        x="${cx}"
-        y="${cy - 4}"
-        text-anchor="middle"
-        class="donut-total"
-      >${summary.n.toLocaleString("en-SG")}</text>
-
-      <text
-        x="${cx}"
-        y="${cy + 27}"
-        text-anchor="middle"
-        class="donut-subtitle"
-      >TOTAL</text>
-
-      ${labels}
-    </svg>
+    <text
+      x="${tx}"
+      y="${ty + 31}"
+      text-anchor="${anchor}"
+      class="donut-count"
+      fill="${item.color}"
+    >${item.count.toLocaleString("en-SG")}</text>
   `;
+}).join("");
 
-  return figure(
-    titleWithN(title, summary.n),
-    svg,
-    "Percentages use valid responses for this measure."
-  );
+const svg = `
+  <svg
+    class="chart-svg donut-svg"
+    viewBox="0 0 ${W} ${H}"
+    role="img"
+    aria-label="${esc(title)}"
+  >
+    ${paths}
+
+    <text
+      x="${cx}"
+      y="${cy - 4}"
+      text-anchor="middle"
+      class="donut-total"
+    >${summary.n.toLocaleString("en-SG")}</text>
+
+    <text
+      x="${cx}"
+      y="${cy + 27}"
+      text-anchor="middle"
+      class="donut-subtitle"
+    >TOTAL</text>
+
+    ${labels}
+  </svg>
+
+  ${legend(items)}
+`;
+
+return figure(
+  titleWithN(title, summary.n),
+  svg,
+  "Percentages use valid responses for this measure."
+);
 }
-
 
 
 /* =========================================================
