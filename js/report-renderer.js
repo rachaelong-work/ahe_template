@@ -193,8 +193,8 @@ function donutChart(
 
   // Larger circles for the two demographic charts.
   // Smaller circles for individual donut charts.
-  const outer = isLarge ? 330 : 230;
-  const inner = isLarge ? 185 : 125;
+  const outer = isLarge ? 330 : 205;
+  const inner = isLarge ? 185 : 115;
 
   /* -------------------------------------------------------
      CREATE DONUT SEGMENTS
@@ -318,19 +318,19 @@ function donutChart(
     >
       ${paths}
 
-      <text
-        x="${cx}"
-        y="${cy - 4}"
-        text-anchor="middle"
-        class="donut-total"
-      >${summary.n.toLocaleString("en-SG")}</text>
-
-      <text
-        x="${cx}"
-        y="${cy + 27}"
-        text-anchor="middle"
-        class="donut-subtitle"
-      >TOTAL</text>
+    <text
+      x="${cx}"
+      y="${cy - 2}"
+      text-anchor="middle"
+      class="donut-total ${isLarge ? "donut-total-large" : "donut-total-single"}"
+    >${summary.n.toLocaleString("en-SG")}</text>
+    
+    <text
+      x="${cx}"
+      y="${cy + 32}"
+      text-anchor="middle"
+      class="donut-subtitle ${isLarge ? "donut-subtitle-large" : "donut-subtitle-single"}"
+    >TOTAL</text>
 
       ${labels}
     </svg>
