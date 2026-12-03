@@ -241,20 +241,25 @@ function donutChart(records, key, title, colourMap = {}) {
 
 
   // Donut labels positioned close to their corresponding segments.
+
 const labels = slices.map(item => {
   const right = item.side === "right";
-  const percentage = item.count / summary.n * 100;
 
+  const percentage =
+    item.count / summary.n * 100;
+
+  // Position labels close to the donut segments.
   const labelRadius = outer + 65;
+
   const tx = cx + labelRadius * Math.cos(item.mid);
-  const ty = cy + labelRadius * Math.sin(item.mid);
+  const labelY = cy + labelRadius * Math.sin(item.mid);
 
   const anchor = right ? "start" : "end";
 
   return `
     <text
       x="${tx}"
-      y="${ty - 17}"
+      y="${labelY - 8}"
       text-anchor="${anchor}"
       class="donut-percent"
       fill="${item.color}"
@@ -262,15 +267,7 @@ const labels = slices.map(item => {
 
     <text
       x="${tx}"
-      y="${ty + 7}"
-      text-anchor="${anchor}"
-      class="donut-category"
-      fill="${item.color}"
-    >${esc(item.label)}</text>
-
-    <text
-      x="${tx}"
-      y="${ty + 31}"
+      y="${labelY + 22}"
       text-anchor="${anchor}"
       class="donut-count"
       fill="${item.color}"
