@@ -239,10 +239,6 @@ function donutChart(records, key, title, colourMap = {}) {
    * No connector lines are drawn.
    */
 
-const cx = 500;
-const cy = H / 2;
-const outer = 150;
-const inner = 88;
 
   // Donut labels positioned close to their corresponding segments.
 const labels = slices.map(item => {
