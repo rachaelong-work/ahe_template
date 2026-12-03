@@ -167,9 +167,12 @@ function donutChart(records, key, title, colourMap = {}) {
   }));
 
 const W = 1000;
-const H = Math.max(620, 180 + items.length * 90);
+const H = 660;
 
-const cx = 500, cy = H / 2, outer = 210, inner = 120;
+const cx = 500;
+const cy = H / 2;
+const outer = 280;
+const inner = 155;
   
   let angle = -Math.PI / 2;
 
