@@ -318,7 +318,7 @@ export const FIELDS = [
       "To what extent do you feel supported by your leaders in your personal health and well-being?",
       "leadership support"
     ]
-  };
+  }
 
 /* =========================================================
    2. INTERNAL STATE
