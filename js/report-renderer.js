@@ -689,6 +689,7 @@ function ageSexFigure(records) {
 ========================================================= */
 
 
+
 function stackedCategoryBars(records, title) {
   const definitions = [
     {
@@ -739,8 +740,8 @@ function stackedCategoryBars(records, title) {
   const width = 960;
   const left = 170;
   const plot = 650;
-  const row = 104;
-  const barHeight = 40;
+  const row = 90;
+  const barHeight = 42;
 
   const height = 30 + summaries.length * row;
 
@@ -751,10 +752,12 @@ function stackedCategoryBars(records, title) {
 
     const bars = group.items.map(item => {
       const percentage = group.summary.n
-        ? item.count / group.summary.n
+        ? item.count / group.summary.n * 100
         : 0;
 
-      const w = percentage * plot;
+      const w = group.summary.n
+        ? item.count / group.summary.n * plot
+        : 0;
 
       const rect = `
         <rect
@@ -768,42 +771,33 @@ function stackedCategoryBars(records, title) {
         />
       `;
 
-      // Place participant count inside its bar segment.
-      const countLabel = w > 0
+      // Count and percentage together inside the segment.
+      const label = w >= 75
         ? `
           <text
             x="${x + w / 2}"
             y="${y + barHeight / 2 + 5}"
             text-anchor="middle"
             font-family="Aptos, Arial, sans-serif"
-            font-size="14"
+            font-size="13"
             font-weight="800"
             fill="#ffffff"
-            stroke="rgba(0,0,0,0.25)"
+            stroke="rgba(0,0,0,0.3)"
             stroke-width="2"
             paint-order="stroke"
-          >${item.count.toLocaleString("en-SG")}</text>
+          >${item.count.toLocaleString("en-SG")} (${fmt(percentage)}%)</text>
         `
         : "";
 
       x += w;
 
-      return rect + countLabel;
+      return rect + label;
     }).join("");
-
-    // Keep percentages below the bar without repeating counts.
-    const breakdown = group.items.map(item => {
-      const percentage = group.summary.n
-        ? item.count / group.summary.n * 100
-        : 0;
-
-      return `${item.label}: ${fmt(percentage)}%`;
-    }).join("  ·  ");
 
     return `
       <text
         x="${left - 14}"
-        y="${y + 26}"
+        y="${y + 27}"
         text-anchor="end"
         class="chart-label"
       >${group.label}</text>
@@ -818,18 +812,6 @@ function stackedCategoryBars(records, title) {
       />
 
       ${bars}
-
-      <text
-        x="${left}"
-        y="${y + 66}"
-        class="stacked-breakdown"
-      >${esc(breakdown)}</text>
-
-      <text
-        x="${left}"
-        y="${y + 88}"
-        class="chart-count"
-      >Valid n = ${group.summary.n}</text>
     `;
   }).join("");
 
@@ -864,7 +846,6 @@ function stackedCategoryBars(records, title) {
     "BMI: under <18.5, normal 18.5–22.9, over >22.9 kg/m². PBF: male 10–20%, female 18–28%. SMM uses the source SMM Indicator."
   );
 }
-
 
 
 /* =========================================================
