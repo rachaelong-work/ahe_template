@@ -688,8 +688,6 @@ function ageSexFigure(records) {
    7. FIGURE 4 — SMM, BMI AND PBF
 ========================================================= */
 
-
-
 function stackedCategoryBars(records, title) {
   const definitions = [
     {
@@ -737,24 +735,21 @@ function stackedCategoryBars(records, title) {
     };
   });
 
-  const width = 960;
+  const width = 1000;
   const left = 170;
-  const plot = 650;
-  const row = 90;
-  const barHeight = 42;
+  const plot = 760;
+  const row = 115;
+  const barHeight = 36;
 
-  const height = 30 + summaries.length * row;
+  const height = 35 + summaries.length * row;
 
   const content = summaries.map((group, index) => {
     const y = 12 + index * row;
 
     let x = left;
 
+    // Draw the stacked bar.
     const bars = group.items.map(item => {
-      const percentage = group.summary.n
-        ? item.count / group.summary.n * 100
-        : 0;
-
       const w = group.summary.n
         ? item.count / group.summary.n * plot
         : 0;
@@ -771,33 +766,32 @@ function stackedCategoryBars(records, title) {
         />
       `;
 
-      // Count and percentage together inside the segment.
-      const label = w >= 75
-        ? `
-          <text
-            x="${x + w / 2}"
-            y="${y + barHeight / 2 + 5}"
-            text-anchor="middle"
-            font-family="Aptos, Arial, sans-serif"
-            font-size="13"
-            font-weight="800"
-            fill="#263746"
-            stroke="none"
-            stroke-width="2"
-            paint-order="stroke"
-          >${item.count.toLocaleString("en-SG")} (${fmt(percentage)}%)</text>
-        `
-        : "";
-
       x += w;
 
-      return rect + label;
+      return rect;
     }).join("");
+
+    // Display every count and percentage below the bar.
+    // No Under, Normal or Over prefixes.
+    const breakdown = group.items.map(item => {
+      const percentage = group.summary.n
+        ? item.count / group.summary.n * 100
+        : 0;
+
+      return `
+        <tspan
+          fill="${item.color}"
+          font-weight="700"
+        >${item.count.toLocaleString("en-SG")} (${fmt(percentage)}%)</tspan>
+      `;
+    }).join(`
+      <tspan fill="#64788b">  ·  </tspan>
+    `);
 
     return `
       <text
         x="${left - 14}"
-        y="${y + 27}"
+        y="${y + 24}"
         text-anchor="end"
         class="chart-label"
       >${group.label}</text>
@@ -812,6 +806,14 @@ function stackedCategoryBars(records, title) {
       />
 
       ${bars}
+
+      <text
+        x="${left}"
+        y="${y + 65}"
+        font-family="Aptos, Arial, sans-serif"
+        font-size="15"
+        font-weight="600"
+      >${breakdown}</text>
     `;
   }).join("");
 
@@ -846,6 +848,9 @@ function stackedCategoryBars(records, title) {
     "BMI: under <18.5, normal 18.5–22.9, over >22.9 kg/m². PBF: male 10–20%, female 18–28%. SMM uses the source SMM Indicator."
   );
 }
+
+
+
 
 
 /* =========================================================
