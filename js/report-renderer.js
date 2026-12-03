@@ -171,8 +171,8 @@ const H = 660;
 
 const cx = 500;
 const cy = H / 2;
-const outer = 280;
-const inner = 155;
+const outer = 330;
+const inner = 185;
   
   let angle = -Math.PI / 2;
 
@@ -249,7 +249,7 @@ const labels = slices.map(item => {
     item.count / summary.n * 100;
 
   // Position labels close to the donut segments.
-  const labelRadius = outer + 25;
+  const labelRadius = outer + 35;
 
   const tx = cx + labelRadius * Math.cos(item.mid);
   const labelY = cy + labelRadius * Math.sin(item.mid);
