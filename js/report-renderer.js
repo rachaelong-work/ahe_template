@@ -258,7 +258,7 @@ function donutChart(
   const paths = slices.map(item => `
     <path
       d="${item.d}"
-      fill="#263746"
+      fill="${item.color}"
       stroke="#ffffff"
       stroke-width="4"
     />
@@ -457,7 +457,7 @@ function simpleBarChart(title, items, note = "") {
         width="${barWidth}"
         height="30"
         rx="5"
-        fill="#263746"
+        fill="${item.color}"
       />
 
       <text
@@ -810,7 +810,7 @@ function stackedCategoryBars(records, title) {
           y="${y}"
           width="${w}"
           height="${barHeight}"
-          fill="#263746"
+          fill="${item.color}"
           stroke="#ffffff"
           stroke-width="2"
         />
@@ -961,7 +961,7 @@ function comparisonBar(title, behavior) {
         width="${w}"
         height="38"
         rx="5"
-        fill="#263746"
+        fill="${item.color}"
       />
 
       <text
