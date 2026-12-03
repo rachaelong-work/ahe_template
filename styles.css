@@ -1250,14 +1250,29 @@ footer {
     display: none !important;
   }
 
-  .two-donuts {
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
+ .two-donuts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 
-  .two-donuts .figure {
-    padding: 8px;
-  }
+  align-items: start;
+  gap: 24px;
+}
+
+.two-donuts .figure {
+  min-width: 0;
+  margin: 0;
+  padding: 18px;
+}
+
+.two-donuts .figure-title {
+  min-height: 2.6em;
+}
+
+.two-donuts .donut-svg {
+  width: 100%;
+  max-width: 100%;
+  min-height: 420px;
+}
 
   .donut-percent {
     font-size: 21px;
