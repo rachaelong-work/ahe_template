@@ -36,9 +36,90 @@ function paragraph(text, options = {}) {
 /**
  * Convert an SVG chart into a PNG image for Word.
  */
+
 async function svgToPng(svg) {
-  const xml = new XMLSerializer()
-    .serializeToString(svg);
+  const clone = svg.cloneNode(true);
+
+  const viewBox = svg.viewBox?.baseVal;
+
+  const width =
+    viewBox?.width ||
+    svg.clientWidth ||
+    Number(svg.getAttribute("width")) ||
+    900;
+
+  const height =
+    viewBox?.height ||
+    svg.clientHeight ||
+    Number(svg.getAttribute("height")) ||
+    500;
+
+  // Explicit SVG dimensions.
+  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  clone.setAttribute("width", width);
+  clone.setAttribute("height", height);
+
+  // Explicit white background.
+  const background = document.createElementNS(
+    "http://www.w3.org/2000/svg",
+    "rect"
+  );
+
+  background.setAttribute("x", "0");
+  background.setAttribute("y", "0");
+  background.setAttribute("width", "100%");
+  background.setAttribute("height", "100%");
+  background.setAttribute("fill", "#ffffff");
+
+  clone.insertBefore(background, clone.firstChild);
+
+  // Copy computed SVG styles into inline attributes.
+  const originalElements = [
+    svg,
+    ...svg.querySelectorAll("*")
+  ];
+
+  const clonedElements = [
+    clone,
+    ...clone.querySelectorAll("*")
+  ];
+
+  const styleProperties = [
+    "fill",
+    "stroke",
+    "stroke-width",
+    "font-family",
+    "font-size",
+    "font-weight",
+    "text-anchor",
+    "opacity"
+  ];
+
+  originalElements.forEach((original, index) => {
+    const target = clonedElements[index];
+
+    if (!target) return;
+
+    const computed = window.getComputedStyle(original);
+
+    styleProperties.forEach(property => {
+      const value = computed.getPropertyValue(property);
+
+      if (value) {
+        target.setAttribute(property, value);
+      }
+    });
+
+    // Explicit fallback for empty bar backgrounds.
+    if (
+      original.classList.contains("bar-bg")
+    ) {
+      target.setAttribute("fill", "#edf2f6");
+      target.setAttribute("stroke", "#dce4eb");
+    }
+  });
+
+  const xml = new XMLSerializer().serializeToString(clone);
 
   const blob = new Blob(
     [xml],
@@ -56,21 +137,13 @@ async function svgToPng(svg) {
       image.src = url;
     });
 
-    const viewBox = svg.viewBox?.baseVal;
-
-    const width = viewBox?.width || image.width;
-    const height = viewBox?.height || image.height;
-
-    if (!width || !height) {
-      throw new Error("SVG dimensions unavailable.");
-    }
-
-    const canvas = document.createElement("canvas");
-
     const targetWidth = 2200;
+
     const targetHeight = Math.round(
       targetWidth * height / width
     );
+
+    const canvas = document.createElement("canvas");
 
     canvas.width = targetWidth;
     canvas.height = targetHeight;
@@ -105,101 +178,6 @@ async function svgToPng(svg) {
   } finally {
     URL.revokeObjectURL(url);
   }
-}
-
-/**
- * Convert an HTML table into a Word table.
- */
-function wordTable(tableElement) {
-  const {
-    Table,
-    TableRow,
-    TableCell,
-    Paragraph,
-    TextRun,
-    WidthType,
-    ShadingType
-  } = D();
-
-  const sourceRows = [
-    ...tableElement.rows
-  ];
-
-  const columnCount = Math.max(
-    1,
-    sourceRows[0]?.cells.length || 1
-  );
-
-  const rows = sourceRows.map((row, rowIndex) => {
-    const cells = [
-      ...row.cells
-    ].map(cell => {
-      const content = (cell.innerText || "")
-        .replace(/\s*\n\s*/g, " · ")
-        .trim();
-
-      return new TableCell({
-        verticalAlign: "center",
-
-        margins: {
-          top: 75,
-          bottom: 75,
-          left: 90,
-          right: 90
-        },
-
-        shading: rowIndex === 0
-          ? {
-              fill: "EAF4FB",
-              type: ShadingType.CLEAR
-            }
-          : undefined,
-
-        children: [
-          new Paragraph({
-            spacing: {
-              after: 30,
-              line: 260
-            },
-
-            children: [
-              new TextRun({
-                text: content,
-                bold:
-                  rowIndex === 0 ||
-                  cell.tagName === "TH",
-                size: 18
-              })
-            ]
-          })
-        ],
-
-        width: {
-          size: 100 / columnCount,
-          type: WidthType.PERCENTAGE
-        }
-      });
-    });
-
-    return new TableRow({
-      tableHeader: rowIndex === 0,
-      cantSplit: true,
-      children: cells
-    });
-  });
-
-  return new Table({
-    rows,
-
-    width: {
-      size: 100,
-      type: WidthType.PERCENTAGE
-    },
-
-    columnWidths: Array(columnCount).fill(
-      Math.floor(9000 / columnCount)
-    )
-  });
 }
 
 /**
@@ -410,20 +388,79 @@ async function walk(node, blocks) {
     return;
   }
 
-  /*
-   * Chart legends
-   */
-  if (node.classList.contains("legend")) {
-    const text = node.innerText?.trim();
 
-    if (text) {
+/*
+ * Chart legends
+ * Convert each legend item into a coloured Word label.
+ */
+if (node.classList.contains("legend")) {
+  const {
+    Paragraph,
+    TextRun
+  } = D();
+
+  const legendItems = [
+    ...node.querySelectorAll("span")
+  ];
+
+  if (legendItems.length) {
+    const runs = [];
+
+    legendItems.forEach((item, index) => {
+      const marker = item.querySelector("i");
+
+      const colour =
+        marker?.style.backgroundColor || "#66798a";
+
+      const label = item.innerText
+        .replace(/\s+/g, " ")
+        .trim();
+
+      if (!label) return;
+
+      if (index > 0) {
+        runs.push(
+          new TextRun({
+            text: "     "
+          })
+        );
+      }
+
+      runs.push(
+        new TextRun({
+          text: "■ ",
+          color: colour,
+          bold: true,
+          size: 20
+        })
+      );
+
+      runs.push(
+        new TextRun({
+          text: label,
+          color: "34495e",
+          size: 18
+        })
+      );
+    });
+
+    if (runs.length) {
       blocks.push(
-        paragraph(text)
+        new Paragraph({
+          alignment: "center",
+          spacing: {
+            before: 80,
+            after: 160
+          },
+          children: runs
+        })
       );
     }
-
-    return;
   }
+
+  return;
+}
+
 
   /*
    * Figure captions
