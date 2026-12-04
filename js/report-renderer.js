@@ -93,21 +93,74 @@ function figure(title, content, note = "") {
 }
 
 
-function legend(items, className = "") {
-  return `
-    <div class="legend ${className}">
-      ${items.map(item => `
-        <span class="legend-item">
-          <i
-            class="legend-marker"
-            style="background-color: ${item.color};"
-          ></i>
-          ${esc(item.label)}
-        </span>
-      `).join("")}
-    </div>
-  `;
+
+/* =========================================================
+   SVG LEGEND HELPER
+   Legends are embedded inside chart SVGs so that
+   Word exports the chart and legend as one image.
+========================================================= */
+
+function svgLegend(items, options = {}) {
+  const {
+    width = 940,
+    x = 30,
+    y = 0,
+    fontSize = 15,
+    itemHeight = 28,
+    markerSize = 13,
+    gap = 24
+  } = options;
+
+  const validItems = items.filter(item => item.label);
+
+  let currentX = x;
+  let currentY = y;
+
+  const elements = [];
+
+  validItems.forEach(item => {
+    const label = String(item.label);
+
+    const itemWidth =
+      markerSize + 9 + label.length * fontSize * 0.56 + gap;
+
+    if (currentX + itemWidth > width - 20) {
+      currentX = x;
+      currentY += itemHeight;
+    }
+
+    elements.push(`
+      <rect
+        x="${currentX}"
+        y="${currentY}"
+        width="${markerSize}"
+        height="${markerSize}"
+        rx="3"
+        fill="${item.color}"
+      />
+
+      <text
+        x="${currentX + markerSize + 8}"
+        y="${currentY + markerSize - 1}"
+        fill="#34495e"
+        font-family="Arial, sans-serif"
+        font-size="${fontSize}"
+      >${esc(label)}</text>
+    `);
+
+    currentX += itemWidth;
+  });
+
+  const rows = validItems.length
+    ? Math.floor((currentY - y) / itemHeight) + 1
+    : 0;
+
+  return {
+    markup: elements.join(""),
+    height: rows * itemHeight
+  };
 }
+
 
 
 function table(headers, rows) {
@@ -152,6 +205,7 @@ function table(headers, rows) {
  * - "normal": for individual charts such as Blood Pressure.
  */
 
+
 function donutChart(
   records,
   key,
@@ -181,6 +235,173 @@ function donutChart(
       colourMap[item.label] ||
       fallback[index % fallback.length]
   }));
+
+  const W = 1000;
+  const isLarge = size === "large";
+
+  const chartH = isLarge ? 660 : 560;
+
+  const cx = 500;
+  const cy = chartH / 2;
+
+  const outer = isLarge ? 330 : 205;
+  const inner = isLarge ? 185 : 115;
+
+  let angle = -Math.PI / 2;
+
+  const slices = items.map(item => {
+    const end =
+      angle + item.count / summary.n * Math.PI * 2;
+
+    const large =
+      end - angle > Math.PI ? 1 : 0;
+
+    const p1 = [
+      cx + outer * Math.cos(angle),
+      cy + outer * Math.sin(angle)
+    ];
+
+    const p2 = [
+      cx + outer * Math.cos(end),
+      cy + outer * Math.sin(end)
+    ];
+
+    const p3 = [
+      cx + inner * Math.cos(end),
+      cy + inner * Math.sin(end)
+    ];
+
+    const p4 = [
+      cx + inner * Math.cos(angle),
+      cy + inner * Math.sin(angle)
+    ];
+
+    const d = `
+      M ${p1[0]} ${p1[1]}
+      A ${outer} ${outer} 0 ${large} 1 ${p2[0]} ${p2[1]}
+      L ${p3[0]} ${p3[1]}
+      A ${inner} ${inner} 0 ${large} 0 ${p4[0]} ${p4[1]}
+      Z
+    `;
+
+    const mid = (angle + end) / 2;
+
+    const result = {
+      ...item,
+      d,
+      mid,
+      side: Math.cos(mid) >= 0 ? "right" : "left"
+    };
+
+    angle = end;
+
+    return result;
+  });
+
+  const paths = slices.map(item => `
+    <path
+      d="${item.d}"
+      fill="${item.color}"
+      stroke="#ffffff"
+      stroke-width="4"
+    />
+  `).join("");
+
+  const labelRadius = outer + 35;
+
+  const labels = slices.map(item => {
+    const right = item.side === "right";
+
+    const percentage =
+      item.count / summary.n * 100;
+
+    const tx =
+      cx + labelRadius * Math.cos(item.mid);
+
+    const labelY =
+      cy + labelRadius * Math.sin(item.mid);
+
+    const anchor = right ? "start" : "end";
+
+    return `
+      <text
+        x="${tx}"
+        y="${labelY - 8}"
+        text-anchor="${anchor}"
+        class="donut-percent"
+        fill="#263746"
+      >${fmt(percentage)}%</text>
+
+      <text
+        x="${tx}"
+        y="${labelY + 22}"
+        text-anchor="${anchor}"
+        class="donut-count"
+        fill="#263746"
+      >${item.count.toLocaleString("en-SG")}</text>
+    `;
+  }).join("");
+
+  // Create SVG legend below the donut.
+  const legend = svgLegend(items, {
+    width: W,
+    x: 100,
+    y: chartH + 20,
+    fontSize: 17,
+    itemHeight: 34,
+    markerSize: 15,
+    gap: 35
+  });
+
+  const height =
+    chartH + 35 + legend.height;
+
+  const svg = `
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      class="chart-svg donut-svg"
+      viewBox="0 0 ${W} ${height}"
+      width="${W}"
+      height="${height}"
+      role="img"
+      aria-label="${esc(title)}"
+    >
+      <rect
+        x="0"
+        y="0"
+        width="${W}"
+        height="${height}"
+        fill="#ffffff"
+      />
+
+      ${paths}
+
+      <text
+        x="${cx}"
+        y="${cy - 2}"
+        text-anchor="middle"
+        class="donut-total ${isLarge ? "donut-total-large" : "donut-total-single"}"
+      >${summary.n.toLocaleString("en-SG")}</text>
+
+      <text
+        x="${cx}"
+        y="${cy + 32}"
+        text-anchor="middle"
+        class="donut-subtitle ${isLarge ? "donut-subtitle-large" : "donut-subtitle-single"}"
+      >TOTAL</text>
+
+      ${labels}
+
+      ${legend.markup}
+    </svg>
+  `;
+
+  return figure(
+    titleWithN(title, summary.n),
+    svg,
+    "Percentages use valid responses for this measure."
+  );
+}
 
   /* -------------------------------------------------------
      CHART DIMENSIONS
@@ -752,6 +973,19 @@ function ageSexFigure(records) {
     `;
   }).join("");
 
+   const ageSexLegend = svgLegend(
+    [
+      { label: "Female", color: C.female },
+      { label: "Male", color: C.male }
+    ],
+    {
+      width,
+      x: 30,
+      y: height + 20,
+      fontSize: 15
+    }
+  );
+
   const chart = figure(
     titleWithN(
       "Figure 1. Percentage distribution of female and male staff within each age group",
@@ -761,7 +995,9 @@ function ageSexFigure(records) {
     `
       <svg
         class="chart-svg age-sex-chart"
-        viewBox="0 0 ${width} ${height}"
+        viewBox="0 0 ${width} ${height + 40 + ageSexLegend.height}"
+        width="${width}"
+        height="${height + 40 + ageSexLegend.height}"
       >
         ${grid}
         ${columns}
@@ -780,16 +1016,13 @@ function ageSexFigure(records) {
           text-anchor="middle"
           class="chart-axis-title"
         >Staff (%)</text>
-      </svg>
 
-      ${legend([
-        { label: "Female", color: C.female },
-        { label: "Male", color: C.male }
-      ])}
+        ${ageSexLegend.markup}
+      </svg>
     `,
     "Each stacked column totals 100%. Percentages use valid sex responses within that age group."
   );
-
+  
   const tab = `
     <h4>
       Table 1. Sex distribution across age groups
@@ -953,37 +1186,66 @@ function stackedCategoryBars(records, title) {
     `;
   }).join("");
 
-  const individualLegends = summaries.map(group =>
-    `
-      <div class="body-legend">
-        <strong>${group.label}</strong>
-        ${legend(
-          group.items.map(x => ({
-            label: x.label,
-            color: x.color
-          }))
-        )}
-      </div>
-    `
-  ).join("");
+
+  const legends = summaries.map((group, index) => {
+    const legendY = 12 + index * row + 90;
+
+    const result = svgLegend(group.items, {
+      width,
+      x: left,
+      y: legendY,
+      fontSize: 14,
+      itemHeight: 25,
+      markerSize: 12,
+      gap: 25
+    });
+
+    return result;
+  });
+
+  const contentHeight =
+    height + 30;
+
+  const allLegendMarkup = summaries.map((group, index) => {
+    const legendY = 12 + index * row + 90;
+
+    return svgLegend(group.items, {
+      width,
+      x: left,
+      y: legendY,
+      fontSize: 14,
+      itemHeight: 25,
+      markerSize: 12,
+      gap: 25
+    }).markup;
+  }).join("");
 
   return figure(
     title,
     `
       <svg
+        xmlns="http://www.w3.org/2000/svg"
         class="chart-svg"
-        viewBox="0 0 ${width} ${height}"
+        viewBox="0 0 ${width} ${contentHeight}"
+        width="${width}"
+        height="${contentHeight}"
       >
-        ${content}
-      </svg>
+        <rect
+          x="0"
+          y="0"
+          width="${width}"
+          height="${contentHeight}"
+          fill="#ffffff"
+        />
 
-      <div class="body-legends">
-        ${individualLegends}
-      </div>
+        ${content}
+
+        ${allLegendMarkup}
+      </svg>
     `,
     "BMI: under <18.5, normal 18.5–22.9, over >22.9 kg/m². PBF: male 10–20%, female 18–28%. SMM uses the source SMM Indicator."
   );
-}
+
 
 
 
@@ -1014,7 +1276,20 @@ function comparisonBar(title, behavior) {
   const width = 960;
   const left = 280;
   const plot = 480;
-  const height = 210;
+  const chartHeight = 210;
+
+  const legend = svgLegend(items, {
+    width,
+    x: 280,
+    y: chartHeight + 12,
+    fontSize: 15,
+    itemHeight: 30,
+    markerSize: 14,
+    gap: 30
+  });
+
+  const height =
+    chartHeight + 30 + legend.height;
 
   const bars = items.map((item, index) => {
     const y = 28 + index * 82;
@@ -1038,7 +1313,7 @@ function comparisonBar(title, behavior) {
         width="${plot}"
         height="38"
         rx="5"
-        class="bar-bg"
+        fill="#edf2f6"
       />
 
       <rect
@@ -1064,19 +1339,29 @@ function comparisonBar(title, behavior) {
     `;
   }).join("");
 
-
   return figure(
     titleWithN(title, behavior.n),
 
     `
       <svg
+        xmlns="http://www.w3.org/2000/svg"
         class="chart-svg lifestyle-bar"
         viewBox="0 0 ${width} ${height}"
+        width="${width}"
+        height="${height}"
       >
-        ${bars}
-      </svg>
+        <rect
+          x="0"
+          y="0"
+          width="${width}"
+          height="${height}"
+          fill="#ffffff"
+        />
 
-      ${legend(items)}
+        ${bars}
+
+        ${legend.markup}
+      </svg>
     `,
 
     `${behavior.target || "Percentages use valid responses for this measure."} Missing or unclassifiable responses are excluded.`
