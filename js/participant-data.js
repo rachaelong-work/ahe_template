@@ -245,22 +245,30 @@ export const FIELDS = [
     type: "text",
     aliases: ["healthy choices category"]
   },
-  {
-    id: "sedentary",
-    label: "Daily sedentary time",
-    type: "text",
-    aliases: [
-      "on a typical day how many hours do you spend sitting or reclining?",
-      "sedentary time",
-      "sitting hours"
-    ]
-  },
-  {
-    id: "sedentaryCat",
-    label: "Sedentary category",
-    type: "text",
-    aliases: ["sedentary category"]
-  },
+ 
+{
+  id: "sedentary",
+  label: "Daily sedentary time",
+  type: "text",
+  aliases: [
+    "On a typical day, how much time do you usually spend sitting, lying or reclining during waking hours? (Hours, Minutes)",
+    "on a typical day how much time do you usually spend sitting lying or reclining during waking hours hours minutes",
+    "sedentary time",
+    "sitting hours",
+    "sedentary hours"
+  ]
+},
+{
+  id: "sedentaryCat",
+  label: "Sedentary category",
+  type: "text",
+  aliases: [
+    "sedentary category",
+    "sedentary behaviour category",
+    "sedentary behavior category"
+  ]
+},
+
   {
     id: "readiness",
     label: "Readiness to change",
