@@ -229,27 +229,26 @@ function headingParagraph(node) {
 }
 
 
+
 function toWordHexColor(value, fallback = "66798A") {
   if (!value) return fallback;
 
   const text = String(value).trim();
 
-  // Already a six-digit hexadecimal colour.
+  // #RRGGBB or RRGGBB
   const hex = text.match(/^#?([0-9a-f]{6})$/i);
 
-  if (hex) {
-    return hex[1].toUpperCase();
-  }
+  if (hex) return hex[1].toUpperCase();
 
-  // Convert rgb() or rgba() into hexadecimal.
+  // rgb(r, g, b) or rgba(r, g, b, a)
   const rgb = text.match(
     /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/
   );
 
   if (rgb) {
     return rgb.slice(1, 4)
-      .map(value =>
-        Number(value)
+      .map(channel =>
+        Math.max(0, Math.min(255, Number(channel)))
           .toString(16)
           .padStart(2, "0")
       )
@@ -259,6 +258,7 @@ function toWordHexColor(value, fallback = "66798A") {
 
   return fallback;
 }
+
 
 /**
  * Recursively convert report HTML into Word content.
@@ -421,9 +421,9 @@ async function walk(node, blocks) {
   }
 
 
+
 /*
  * Chart legends
- * Convert each legend item into a coloured Word label.
  */
 if (node.classList.contains("legend")) {
   const {
@@ -435,65 +435,67 @@ if (node.classList.contains("legend")) {
     ...node.querySelectorAll("span")
   ];
 
-  if (legendItems.length) {
-    const runs = [];
+  const runs = [];
 
-    legendItems.forEach((item, index) => {
-      const marker = item.querySelector("i");
+  legendItems.forEach((item, index) => {
+    const marker = item.querySelector("i");
 
-      const colour = toWordHexColor(
-        marker?.style.backgroundColor,
-        "66798A"
-      );
+    const rawColour =
+      marker
+        ? window.getComputedStyle(marker).backgroundColor
+        : null;
 
-      const label = item.innerText
-        .replace(/\s+/g, " ")
-        .trim();
+    const colour = toWordHexColor(
+      rawColour,
+      "66798A"
+    );
 
-      if (!label) return;
+    const label = item.innerText
+      .replace(/\s+/g, " ")
+      .trim();
 
-      if (index > 0) {
-        runs.push(
-          new TextRun({
-            text: "     "
-          })
-        );
-      }
+    if (!label) return;
 
+    if (runs.length > 0) {
       runs.push(
-        new TextRun({
-          text: "■ ",
-          color: colour,
-          bold: true,
-          size: 20
-        })
-      );
-
-      runs.push(
-        new TextRun({
-          text: label,
-          color: "34495e",
-          size: 18
-        })
-      );
-    });
-
-    if (runs.length) {
-      blocks.push(
-        new Paragraph({
-          alignment: "center",
-          spacing: {
-            before: 80,
-            after: 160
-          },
-          children: runs
-        })
+        new TextRun({ text: "     " })
       );
     }
+
+    runs.push(
+      new TextRun({
+        text: "■ ",
+        color: colour,
+        bold: true,
+        size: 20
+      })
+    );
+
+    runs.push(
+      new TextRun({
+        text: label,
+        color: "34495E",
+        size: 18
+      })
+    );
+  });
+
+  if (runs.length) {
+    blocks.push(
+      new Paragraph({
+        alignment: "center",
+        spacing: {
+          before: 80,
+          after: 160
+        },
+        children: runs
+      })
+    );
   }
 
   return;
 }
+
 
 
   /*
