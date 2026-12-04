@@ -92,18 +92,23 @@ function figure(title, content, note = "") {
   `;
 }
 
+
 function legend(items, className = "") {
   return `
     <div class="legend ${className}">
       ${items.map(item => `
-        <span>
-          <i style="background:${item.color}"></i>
+        <span class="legend-item">
+          <i
+            class="legend-marker"
+            style="background-color: ${item.color};"
+          ></i>
           ${esc(item.label)}
         </span>
       `).join("")}
     </div>
   `;
 }
+
 
 function table(headers, rows) {
   return `
