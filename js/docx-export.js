@@ -180,6 +180,107 @@ async function svgToPng(svg) {
   }
 }
 
+
+/**
+ * Convert an HTML table into a Word table.
+ */
+function wordTable(tableElement) {
+  const {
+    Table,
+    TableRow,
+    TableCell,
+    Paragraph,
+    TextRun,
+    WidthType,
+    ShadingType
+  } = D();
+
+  const sourceRows = [
+    ...tableElement.rows
+  ];
+
+  if (!sourceRows.length) {
+    return null;
+  }
+
+  const columnCount = Math.max(
+    1,
+    sourceRows[0]?.cells.length || 1
+  );
+
+  const rows = sourceRows.map((row, rowIndex) => {
+    const cells = [
+      ...row.cells
+    ].map(cell => {
+      const content = (cell.innerText || "")
+        .replace(/\s*\n\s*/g, " · ")
+        .trim();
+
+      return new TableCell({
+        verticalAlign: "center",
+
+        margins: {
+          top: 75,
+          bottom: 75,
+          left: 90,
+          right: 90
+        },
+
+        shading: rowIndex === 0
+          ? {
+              fill: "EAF4FB",
+              type: ShadingType.CLEAR
+            }
+          : undefined,
+
+        children: [
+          new Paragraph({
+            spacing: {
+              after: 30,
+              line: 260
+            },
+
+            children: [
+              new TextRun({
+                text: content,
+                bold:
+                  rowIndex === 0 ||
+                  cell.tagName === "TH",
+                size: 18
+              })
+            ]
+          })
+        ],
+
+        width: {
+          size: 100 / columnCount,
+          type: WidthType.PERCENTAGE
+        }
+      });
+    });
+
+    return new TableRow({
+      tableHeader: rowIndex === 0,
+      cantSplit: true,
+      children: cells
+    });
+  });
+
+  return new Table({
+    rows,
+
+    width: {
+      size: 100,
+      type: WidthType.PERCENTAGE
+    },
+
+    columnWidths: Array(columnCount).fill(
+      Math.floor(9000 / columnCount)
+    )
+  });
+}
+
+
 /**
  * Convert HTML headings into Word heading styles.
  */
