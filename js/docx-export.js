@@ -228,6 +228,38 @@ function headingParagraph(node) {
   });
 }
 
+
+function toWordHexColor(value, fallback = "66798A") {
+  if (!value) return fallback;
+
+  const text = String(value).trim();
+
+  // Already a six-digit hexadecimal colour.
+  const hex = text.match(/^#?([0-9a-f]{6})$/i);
+
+  if (hex) {
+    return hex[1].toUpperCase();
+  }
+
+  // Convert rgb() or rgba() into hexadecimal.
+  const rgb = text.match(
+    /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/
+  );
+
+  if (rgb) {
+    return rgb.slice(1, 4)
+      .map(value =>
+        Number(value)
+          .toString(16)
+          .padStart(2, "0")
+      )
+      .join("")
+      .toUpperCase();
+  }
+
+  return fallback;
+}
+
 /**
  * Recursively convert report HTML into Word content.
  */
@@ -409,8 +441,10 @@ if (node.classList.contains("legend")) {
     legendItems.forEach((item, index) => {
       const marker = item.querySelector("i");
 
-      const colour =
-        marker?.style.backgroundColor || "#66798a";
+      const colour = toWordHexColor(
+        marker?.style.backgroundColor,
+        "66798A"
+      );
 
       const label = item.innerText
         .replace(/\s+/g, " ")
