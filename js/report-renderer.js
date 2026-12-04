@@ -188,6 +188,7 @@ function table(headers, rows) {
 
 
 
+
 /* =========================================================
    3. DONUT CHART
 ========================================================= */
@@ -197,14 +198,13 @@ function table(headers, rows) {
  * - No connector lines.
  * - Percentage labels.
  * - Participant count labels.
- * - Category names shown in the legend only.
+ * - Category names shown in the SVG legend.
  * - Valid sample size in chart title.
  *
  * Size options:
  * - "large": for Sex and Designation demographic charts.
  * - "normal": for individual charts such as Blood Pressure.
  */
-
 
 function donutChart(
   records,
@@ -236,160 +236,6 @@ function donutChart(
       fallback[index % fallback.length]
   }));
 
-  const W = 1000;
-  const isLarge = size === "large";
-
-  const chartH = isLarge ? 660 : 560;
-
-  const cx = 500;
-  const cy = chartH / 2;
-
-  const outer = isLarge ? 330 : 205;
-  const inner = isLarge ? 185 : 115;
-
-  let angle = -Math.PI / 2;
-
-  const slices = items.map(item => {
-    const end =
-      angle + item.count / summary.n * Math.PI * 2;
-
-    const large =
-      end - angle > Math.PI ? 1 : 0;
-
-    const p1 = [
-      cx + outer * Math.cos(angle),
-      cy + outer * Math.sin(angle)
-    ];
-
-    const p2 = [
-      cx + outer * Math.cos(end),
-      cy + outer * Math.sin(end)
-    ];
-
-    const p3 = [
-      cx + inner * Math.cos(end),
-      cy + inner * Math.sin(end)
-    ];
-
-    const p4 = [
-      cx + inner * Math.cos(angle),
-      cy + inner * Math.sin(angle)
-    ];
-
-    const d = `
-      M ${p1[0]} ${p1[1]}
-      A ${outer} ${outer} 0 ${large} 1 ${p2[0]} ${p2[1]}
-      L ${p3[0]} ${p3[1]}
-      A ${inner} ${inner} 0 ${large} 0 ${p4[0]} ${p4[1]}
-      Z
-    `;
-
-    const mid = (angle + end) / 2;
-
-    const result = {
-      ...item,
-      d,
-      mid,
-      side: Math.cos(mid) >= 0 ? "right" : "left"
-    };
-
-    angle = end;
-
-    return result;
-  });
-
-  const paths = slices.map(item => `
-    <path
-      d="${item.d}"
-      fill="${item.color}"
-      stroke="#ffffff"
-      stroke-width="4"
-    />
-  `).join("");
-
-  const labelRadius = outer + 35;
-
-  const labels = slices.map(item => {
-    const right = item.side === "right";
-
-    const percentage =
-      item.count / summary.n * 100;
-
-    const tx =
-      cx + labelRadius * Math.cos(item.mid);
-
-    const labelY =
-      cy + labelRadius * Math.sin(item.mid);
-
-    const anchor = right ? "start" : "end";
-
-    return `
-      <text
-        x="${tx}"
-        y="${labelY - 8}"
-        text-anchor="${anchor}"
-        class="donut-percent"
-        fill="#263746"
-      >${fmt(percentage)}%</text>
-
-      <text
-        x="${tx}"
-        y="${labelY + 22}"
-        text-anchor="${anchor}"
-        class="donut-count"
-        fill="#263746"
-      >${item.count.toLocaleString("en-SG")}</text>
-    `;
-  }).join("");
-
-  // Create SVG legend below the donut.
-  const legend = svgLegend(items, {
-    width: W,
-    x: 100,
-    y: chartH + 20,
-    fontSize: 17,
-    itemHeight: 34,
-    markerSize: 15,
-    gap: 35
-  });
-
-  const height =
-    chartH + 35 + legend.height;
-
-  const svg = `
-    <svg
-      class="chart-svg donut-svg"
-      viewBox="0 0 ${W} ${H}"
-      role="img"
-      aria-label="${esc(title)}"
-    >
-      ${paths}
-
-      <text
-        x="${cx}"
-        y="${cy - 2}"
-        text-anchor="middle"
-        class="donut-total ${isLarge ? "donut-total-large" : "donut-total-single"}"
-      >${summary.n.toLocaleString("en-SG")}</text>
-
-      <text
-        x="${cx}"
-        y="${cy + 32}"
-        text-anchor="middle"
-        class="donut-subtitle ${isLarge ? "donut-subtitle-large" : "donut-subtitle-single"}"
-      >TOTAL</text>
-
-      ${labels}
-    </svg>
-  `;
-
-  return figure(
-    titleWithN(title, summary.n),
-    svg,
-    "Percentages use valid responses for this measure."
-  );
-}
-
   /* -------------------------------------------------------
      CHART DIMENSIONS
   ------------------------------------------------------- */
@@ -397,15 +243,11 @@ function donutChart(
   const W = 1000;
   const isLarge = size === "large";
 
-  const H = isLarge
-    ? 660
-    : 560;
+  const chartH = isLarge ? 760 : 560;
 
   const cx = 500;
-  const cy = H / 2;
+  const cy = chartH / 2;
 
-  // Larger circles for the two demographic charts.
-  // Smaller circles for individual donut charts.
   const outer = isLarge ? 330 : 205;
   const inner = isLarge ? 185 : 115;
 
@@ -478,7 +320,7 @@ function donutChart(
   `).join("");
 
   /* -------------------------------------------------------
-     LABELS
+     DATA LABELS
      Percentage and count only.
      Category names remain in the legend.
   ------------------------------------------------------- */
@@ -519,44 +361,76 @@ function donutChart(
   }).join("");
 
   /* -------------------------------------------------------
+     SVG LEGEND
+  ------------------------------------------------------- */
+
+  const donutLegend = svgLegend(items, {
+    width: W,
+    x: 100,
+    y: chartH + 20,
+    fontSize: 17,
+    itemHeight: 34,
+    markerSize: 15,
+    gap: 35
+  });
+
+  const height =
+    chartH + 35 + donutLegend.height;
+
+  /* -------------------------------------------------------
      COMPLETE SVG
   ------------------------------------------------------- */
 
   const svg = `
     <svg
+      xmlns="http://www.w3.org/2000/svg"
       class="chart-svg donut-svg"
-      viewBox="0 0 ${W} ${H}"
+      viewBox="0 0 ${W} ${height}"
+      width="${W}"
+      height="${height}"
       role="img"
       aria-label="${esc(title)}"
     >
+      <rect
+        x="0"
+        y="0"
+        width="${W}"
+        height="${height}"
+        fill="#ffffff"
+      />
+
       ${paths}
 
-    <text
-      x="${cx}"
-      y="${cy - 2}"
-      text-anchor="middle"
-      class="donut-total ${isLarge ? "donut-total-large" : "donut-total-single"}"
-    >${summary.n.toLocaleString("en-SG")}</text>
-    
-    <text
-      x="${cx}"
-      y="${cy + 32}"
-      text-anchor="middle"
-      class="donut-subtitle ${isLarge ? "donut-subtitle-large" : "donut-subtitle-single"}"
-    >TOTAL</text>
+      <text
+        x="${cx}"
+        y="${cy - 2}"
+        text-anchor="middle"
+        class="donut-total ${isLarge ? "donut-total-large" : "donut-total-single"}"
+      >${summary.n.toLocaleString("en-SG")}</text>
+
+      <text
+        x="${cx}"
+        y="${cy + 32}"
+        text-anchor="middle"
+        class="donut-subtitle ${isLarge ? "donut-subtitle-large" : "donut-subtitle-single"}"
+      >TOTAL</text>
 
       ${labels}
-    </svg>
 
-    ${legend(items)}
+      ${donutLegend.markup}
+    </svg>
   `;
+
+  /* -------------------------------------------------------
+     RETURN FIGURE
+  ------------------------------------------------------- */
 
   return figure(
     titleWithN(title, summary.n),
     svg,
     "Percentages use valid responses for this measure."
   );
-
+}
 
 
 /* =========================================================
