@@ -381,61 +381,87 @@ function wordLegend(node) {
     TextRun
   } = D();
 
+  // Read only direct legend items to avoid duplicating nested spans.
   const items = [
-    ...node.querySelectorAll("span")
+    ...node.querySelectorAll(":scope > .legend-item")
   ];
 
-  const runs = [];
+  const paragraphs = [];
+  let runs = [];
+  let itemCount = 0;
 
   items.forEach(item => {
-    const marker = item.querySelector("i");
+    const marker = item.querySelector(".legend-marker, i");
 
     const rawColour = marker
-      ? window.getComputedStyle(marker).backgroundColor
+      ? (
+          window.getComputedStyle(marker).backgroundColor ||
+          marker.style.backgroundColor
+        )
       : null;
 
-    const colour = toWordHexColor(
-      rawColour,
-      "66798A"
-    );
+    const colour = toWordHexColor(rawColour, "66798A");
 
-    const label = item.innerText
+    const label = [...item.childNodes]
+      .filter(child => child.nodeType === Node.TEXT_NODE)
+      .map(child => child.textContent || "")
+      .join(" ")
       .replace(/\s+/g, " ")
-      .trim();
+      .trim() || item.innerText.replace(/\s+/g, " ").trim();
 
     if (!label) return;
 
-    if (runs.length) {
-      runs.push(
-        new TextRun({ text: "     " })
-      );
-    }
-
     runs.push(
       new TextRun({
-        text: "■ ",
+        text: "■",
         color: colour,
         bold: true,
-        size: 20
+        size: 18
       }),
       new TextRun({
-        text: label,
+        text: ` ${label}`,
         color: "34495E",
         size: 18
       })
     );
+
+    itemCount++;
+
+    if (itemCount < items.length) {
+      runs.push(new TextRun({ text: "     " }));
+    }
+
+    // Keep each Word legend line to a maximum of three entries.
+    if (itemCount % 3 === 0) {
+      paragraphs.push(
+        new Paragraph({
+          alignment: "center",
+          spacing: {
+            before: 50,
+            after: 50
+          },
+          children: runs
+        })
+      );
+
+      runs = [];
+    }
   });
 
-  if (!runs.length) return null;
+  if (runs.length) {
+    paragraphs.push(
+      new Paragraph({
+        alignment: "center",
+        spacing: {
+          before: 50,
+          after: 100
+        },
+        children: runs
+      })
+    );
+  }
 
-  return new Paragraph({
-    alignment: "center",
-    spacing: {
-      before: 80,
-      after: 160
-    },
-    children: runs
-  });
+  return paragraphs;
 }
 
 
@@ -577,14 +603,42 @@ async function walk(node, blocks) {
     return;
   }
 
-  // Chart legends
-  if (node.classList.contains("legend")) {
-    const converted = wordLegend(node);
+  // Body-composition legend groups.
+  if (node.classList.contains("body-legend")) {
+    const heading = node.querySelector(":scope > strong");
 
-    if (converted) {
-      blocks.push(converted);
+    if (heading?.innerText.trim()) {
+      blocks.push(
+        paragraph(heading.innerText.trim(), {
+          spacing: {
+            before: 100,
+            after: 35
+          }
+        })
+      );
     }
 
+    const legendNode = node.querySelector(":scope > .legend");
+
+    if (legendNode) {
+      blocks.push(...wordLegend(legendNode));
+    }
+
+    return;
+  }
+
+  // Wrapper containing the individual body-composition legends.
+  if (node.classList.contains("body-legends")) {
+    for (const child of [...node.children]) {
+      await walk(child, blocks);
+    }
+
+    return;
+  }
+
+  // Standard chart legends.
+  if (node.classList.contains("legend")) {
+    blocks.push(...wordLegend(node));
     return;
   }
 
