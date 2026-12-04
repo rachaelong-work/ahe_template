@@ -569,7 +569,7 @@ function donutChart(
     svg,
     "Percentages use valid responses for this measure."
   );
-}
+
 
 
 /* =========================================================
