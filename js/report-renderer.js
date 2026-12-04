@@ -409,8 +409,11 @@ function demographicDonuts(records) {
  * - No separate sample-size line beneath the chart.
  */
 
+
 function simpleBarChart(title, items, note = "") {
-  const valid = items.filter(item => item.count != null);
+  const valid = items.filter(item =>
+    item.count != null && item.count >= 0
+  );
 
   const n = valid.reduce(
     (sum, item) => sum + item.count,
@@ -426,12 +429,64 @@ function simpleBarChart(title, items, note = "") {
   const plot = 470;
   const row = 55;
 
-  const height = 30 + valid.length * row;
+  const chartHeight = 30 + valid.length * row;
+  const legendTop = chartHeight + 12;
+  const legendRowHeight = 28;
+  const legendBottom = 18;
+
+  // Wrap legend items automatically if they exceed chart width.
+  let legendX = 35;
+  let legendY = legendTop;
+
+  const legendElements = valid.map(item => {
+    const itemWidth = Math.max(
+      115,
+      item.label.length * 7 + 38
+    );
+
+    if (legendX + itemWidth > width - 20) {
+      legendX = 35;
+      legendY += legendRowHeight;
+    }
+
+    const currentX = legendX;
+    const currentY = legendY;
+
+    legendX += itemWidth;
+
+    return `
+      <rect
+        x="${currentX}"
+        y="${currentY}"
+        width="13"
+        height="13"
+        rx="3"
+        fill="${item.color}"
+      />
+
+      <text
+        x="${currentX + 21}"
+        y="${currentY + 12}"
+        fill="#34495e"
+        font-family="Arial, sans-serif"
+        font-size="13"
+      >${esc(item.label)}</text>
+    `;
+  }).join("");
+
+  const legendHeight =
+    legendY - legendTop + legendRowHeight;
+
+  const height =
+    legendTop + legendHeight + legendBottom;
 
   const bars = valid.map((item, index) => {
     const y = 12 + index * row;
 
-    const percentage = item.count / n * 100;
+    const percentage = n
+      ? item.count / n * 100
+      : 0;
+
     const barWidth = percentage / 100 * plot;
 
     return `
@@ -439,18 +494,24 @@ function simpleBarChart(title, items, note = "") {
         x="${left - 12}"
         y="${y + 22}"
         text-anchor="end"
-        class="chart-label"
+        fill="#34495e"
+        font-family="Arial, sans-serif"
+        font-size="15"
       >${esc(item.label)}</text>
 
+      <!-- Explicit light-grey background for Word compatibility -->
       <rect
         x="${left}"
         y="${y}"
         width="${plot}"
         height="30"
         rx="5"
-        class="bar-bg"
+        fill="#edf2f6"
+        stroke="#dce4eb"
+        stroke-width="0.5"
       />
 
+      <!-- Coloured percentage bar -->
       <rect
         x="${left}"
         y="${y}"
@@ -463,34 +524,54 @@ function simpleBarChart(title, items, note = "") {
       <text
         x="${left + plot + 12}"
         y="${y + 13}"
-        class="chart-value"
+        fill="#173b59"
+        font-family="Arial, sans-serif"
+        font-size="16"
+        font-weight="bold"
       >${fmt(percentage)}%</text>
 
       <text
         x="${left + plot + 12}"
         y="${y + 29}"
-        class="chart-count"
+        fill="#64788b"
+        font-family="Arial, sans-serif"
+        font-size="13"
       >${item.count.toLocaleString("en-SG")} participants</text>
     `;
   }).join("");
 
+  const chartSVG = `
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      class="chart-svg"
+      viewBox="0 0 ${width} ${height}"
+      width="${width}"
+      height="${height}"
+      role="img"
+      aria-label="${esc(title)}"
+    >
+      <rect
+        x="0"
+        y="0"
+        width="${width}"
+        height="${height}"
+        fill="#ffffff"
+      />
+
+      ${bars}
+
+      <!-- Legend is embedded directly inside the SVG -->
+      ${legendElements}
+    </svg>
+  `;
+
   return figure(
     titleWithN(title, n),
-
-    `
-      <svg
-        class="chart-svg"
-        viewBox="0 0 ${width} ${height}"
-      >
-        ${bars}
-      </svg>
-
-      ${legend(valid)}
-    `,
-
+    chartSVG,
     note
   );
 }
+
 
 
 /* =========================================================
