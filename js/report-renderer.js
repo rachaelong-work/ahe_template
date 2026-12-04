@@ -358,22 +358,11 @@ function donutChart(
 
   const svg = `
     <svg
-      xmlns="http://www.w3.org/2000/svg"
       class="chart-svg donut-svg"
-      viewBox="0 0 ${W} ${height}"
-      width="${W}"
-      height="${height}"
+      viewBox="0 0 ${W} ${H}"
       role="img"
       aria-label="${esc(title)}"
     >
-      <rect
-        x="0"
-        y="0"
-        width="${W}"
-        height="${height}"
-        fill="#ffffff"
-      />
-
       ${paths}
 
       <text
@@ -391,8 +380,6 @@ function donutChart(
       >TOTAL</text>
 
       ${labels}
-
-      ${legend.markup}
     </svg>
   `;
 
