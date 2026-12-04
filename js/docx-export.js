@@ -1,20 +1,57 @@
+
 /**
  * AHE Corporate Health & Fitness Report Generator
+ * DOCX Export
  *
- * Word export:
  * - A4 page layout
  * - Aptos font
- * - Wrapped table text
+ * - Word-compatible tables
  * - Repeating table headers
- * - Aspect-ratio-preserving chart images
- * - Chart legends and captions
+ * - SVG charts converted to PNG
+ * - Preserved chart colours
+ * - White chart backgrounds
+ * - Word-compatible legends
  */
 
 const D = () => window.docx;
 
-/**
- * Create a standard Word paragraph.
- */
+
+/* =========================================================
+   1. COLOUR CONVERSION
+========================================================= */
+
+function toWordHexColor(value, fallback = "66798A") {
+  if (!value) return fallback;
+
+  const text = String(value).trim();
+
+  const hex = text.match(/^#?([0-9a-f]{6})$/i);
+
+  if (hex) return hex[1].toUpperCase();
+
+  const rgb = text.match(
+    /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/
+  );
+
+  if (rgb) {
+    return rgb.slice(1, 4)
+      .map(channel =>
+        Math.max(0, Math.min(255, Number(channel)))
+          .toString(16)
+          .padStart(2, "0")
+      )
+      .join("")
+      .toUpperCase();
+  }
+
+  return fallback;
+}
+
+
+/* =========================================================
+   2. PARAGRAPHS
+========================================================= */
+
 function paragraph(text, options = {}) {
   const { Paragraph, TextRun } = D();
 
@@ -33,9 +70,10 @@ function paragraph(text, options = {}) {
   });
 }
 
-/**
- * Convert an SVG chart into a PNG image for Word.
- */
+
+/* =========================================================
+   3. SVG TO PNG
+========================================================= */
 
 async function svgToPng(svg) {
   const clone = svg.cloneNode(true);
@@ -54,37 +92,30 @@ async function svgToPng(svg) {
     Number(svg.getAttribute("height")) ||
     500;
 
-  // Explicit SVG dimensions.
-  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  clone.setAttribute(
+    "xmlns",
+    "http://www.w3.org/2000/svg"
+  );
+
   clone.setAttribute("width", width);
   clone.setAttribute("height", height);
 
-  // Explicit white background.
-  const background = document.createElementNS(
-    "http://www.w3.org/2000/svg",
-    "rect"
-  );
+  /*
+   * Copy styles before adding any new SVG elements.
+   * This preserves the original element correspondence.
+   */
 
-  background.setAttribute("x", "0");
-  background.setAttribute("y", "0");
-  background.setAttribute("width", "100%");
-  background.setAttribute("height", "100%");
-  background.setAttribute("fill", "#ffffff");
-
-  clone.insertBefore(background, clone.firstChild);
-
-  // Copy computed SVG styles into inline attributes.
-  const originalElements = [
+  const originals = [
     svg,
     ...svg.querySelectorAll("*")
   ];
 
-  const clonedElements = [
+  const clones = [
     clone,
     ...clone.querySelectorAll("*")
   ];
 
-  const styleProperties = [
+  const properties = [
     "fill",
     "stroke",
     "stroke-width",
@@ -95,31 +126,41 @@ async function svgToPng(svg) {
     "opacity"
   ];
 
-  originalElements.forEach((original, index) => {
-    const target = clonedElements[index];
+  originals.forEach((original, index) => {
+    const target = clones[index];
 
     if (!target) return;
 
     const computed = window.getComputedStyle(original);
 
-    styleProperties.forEach(property => {
+    properties.forEach(property => {
       const value = computed.getPropertyValue(property);
 
       if (value) {
         target.setAttribute(property, value);
       }
     });
-
-    // Explicit fallback for empty bar backgrounds.
-    if (
-      original.classList.contains("bar-bg")
-    ) {
-      target.setAttribute("fill", "#edf2f6");
-      target.setAttribute("stroke", "#dce4eb");
-    }
   });
 
-  const xml = new XMLSerializer().serializeToString(clone);
+  /*
+   * Add a white background AFTER style copying.
+   */
+
+  const background = document.createElementNS(
+    "http://www.w3.org/2000/svg",
+    "rect"
+  );
+
+  background.setAttribute("x", "0");
+  background.setAttribute("y", "0");
+  background.setAttribute("width", width);
+  background.setAttribute("height", height);
+  background.setAttribute("fill", "#ffffff");
+
+  clone.insertBefore(background, clone.firstChild);
+
+  const xml = new XMLSerializer()
+    .serializeToString(clone);
 
   const blob = new Blob(
     [xml],
@@ -137,13 +178,13 @@ async function svgToPng(svg) {
       image.src = url;
     });
 
+    const canvas = document.createElement("canvas");
+
     const targetWidth = 2200;
 
     const targetHeight = Math.round(
       targetWidth * height / width
     );
-
-    const canvas = document.createElement("canvas");
 
     canvas.width = targetWidth;
     canvas.height = targetHeight;
@@ -181,9 +222,10 @@ async function svgToPng(svg) {
 }
 
 
-/**
- * Convert an HTML table into a Word table.
- */
+/* =========================================================
+   4. WORD TABLES
+========================================================= */
+
 function wordTable(tableElement) {
   const {
     Table,
@@ -199,9 +241,7 @@ function wordTable(tableElement) {
     ...tableElement.rows
   ];
 
-  if (!sourceRows.length) {
-    return null;
-  }
+  if (!sourceRows.length) return null;
 
   const columnCount = Math.max(
     1,
@@ -281,9 +321,10 @@ function wordTable(tableElement) {
 }
 
 
-/**
- * Convert HTML headings into Word heading styles.
- */
+/* =========================================================
+   5. HEADINGS
+========================================================= */
+
 function headingParagraph(node) {
   const {
     Paragraph,
@@ -330,107 +371,146 @@ function headingParagraph(node) {
 }
 
 
+/* =========================================================
+   6. WORD LEGENDS
+========================================================= */
 
-function toWordHexColor(value, fallback = "66798A") {
-  if (!value) return fallback;
+function wordLegend(node) {
+  const {
+    Paragraph,
+    TextRun
+  } = D();
 
-  const text = String(value).trim();
+  const items = [
+    ...node.querySelectorAll("span")
+  ];
 
-  // #RRGGBB or RRGGBB
-  const hex = text.match(/^#?([0-9a-f]{6})$/i);
+  const runs = [];
 
-  if (hex) return hex[1].toUpperCase();
+  items.forEach(item => {
+    const marker = item.querySelector("i");
 
-  // rgb(r, g, b) or rgba(r, g, b, a)
-  const rgb = text.match(
-    /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/
-  );
+    const rawColour = marker
+      ? window.getComputedStyle(marker).backgroundColor
+      : null;
 
-  if (rgb) {
-    return rgb.slice(1, 4)
-      .map(channel =>
-        Math.max(0, Math.min(255, Number(channel)))
-          .toString(16)
-          .padStart(2, "0")
-      )
-      .join("")
-      .toUpperCase();
-  }
+    const colour = toWordHexColor(
+      rawColour,
+      "66798A"
+    );
 
-  return fallback;
+    const label = item.innerText
+      .replace(/\s+/g, " ")
+      .trim();
+
+    if (!label) return;
+
+    if (runs.length) {
+      runs.push(
+        new TextRun({ text: "     " })
+      );
+    }
+
+    runs.push(
+      new TextRun({
+        text: "■ ",
+        color: colour,
+        bold: true,
+        size: 20
+      }),
+      new TextRun({
+        text: label,
+        color: "34495E",
+        size: 18
+      })
+    );
+  });
+
+  if (!runs.length) return null;
+
+  return new Paragraph({
+    alignment: "center",
+    spacing: {
+      before: 80,
+      after: 160
+    },
+    children: runs
+  });
 }
 
 
-/**
- * Recursively convert report HTML into Word content.
- */
+/* =========================================================
+   7. SVG CHART EXPORT
+========================================================= */
+
+async function wordChart(svg) {
+  const {
+    Paragraph,
+    ImageRun
+  } = D();
+
+  const png = await svgToPng(svg);
+
+  const bytes = Uint8Array.from(
+    atob(png.data),
+    character => character.charCodeAt(0)
+  );
+
+  const maxWidth = 6.35 * 96;
+  const maxHeight = 5.9 * 96;
+
+  const scale = Math.min(
+    maxWidth / png.width,
+    maxHeight / png.height
+  );
+
+  return new Paragraph({
+    alignment: "center",
+
+    spacing: {
+      before: 90,
+      after: 90
+    },
+
+    children: [
+      new ImageRun({
+        data: bytes,
+
+        transformation: {
+          width: png.width * scale,
+          height: png.height * scale
+        }
+      })
+    ]
+  });
+}
+
+
+/* =========================================================
+   8. HTML TO WORD CONVERSION
+========================================================= */
+
 async function walk(node, blocks) {
   const {
     Paragraph,
     TextRun,
-    HeadingLevel,
-    ImageRun
+    HeadingLevel
   } = D();
 
-  if (node.nodeType !== 1) {
-    return;
-  }
+  if (node.nodeType !== 1) return;
 
   const tag = node.tagName.toLowerCase();
 
-  /*
-   * Headings
-   */
+  // Headings
   if (/^h[1-5]$/.test(tag)) {
     blocks.push(headingParagraph(node));
     return;
   }
 
-  /*
-   * SVG chart images
-   */
+  // SVG charts
   if (tag === "svg") {
     try {
-      const png = await svgToPng(node);
-
-      const bytes = Uint8Array.from(
-        atob(png.data),
-        character => character.charCodeAt(0)
-      );
-
-      const maxWidth = 6.35 * 96;
-      const maxHeight = 5.9 * 96;
-
-      const scale = Math.min(
-        maxWidth / png.width,
-        maxHeight / png.height
-      );
-
-      const imageWidth = png.width * scale;
-      const imageHeight = png.height * scale;
-
-      blocks.push(
-        new Paragraph({
-          alignment: "center",
-
-          spacing: {
-            before: 90,
-            after: 90
-          },
-
-          children: [
-            new ImageRun({
-              data: bytes,
-
-              transformation: {
-                width: imageWidth,
-                height: imageHeight
-              }
-            })
-          ]
-        })
-      );
-
+      blocks.push(await wordChart(node));
     } catch (error) {
       console.error(
         "Unable to export SVG chart:",
@@ -447,17 +527,18 @@ async function walk(node, blocks) {
     return;
   }
 
-  /*
-   * HTML tables
-   */
+  // HTML tables
   if (tag === "table") {
-    blocks.push(wordTable(node));
+    const converted = wordTable(node);
+
+    if (converted) {
+      blocks.push(converted);
+    }
+
     return;
   }
 
-  /*
-   * Report sections
-   */
+  // Report sections
   if (
     tag === "section" &&
     node.classList.contains("reportsection")
@@ -496,9 +577,18 @@ async function walk(node, blocks) {
     return;
   }
 
-  /*
-   * Paragraphs and list items
-   */
+  // Chart legends
+  if (node.classList.contains("legend")) {
+    const converted = wordLegend(node);
+
+    if (converted) {
+      blocks.push(converted);
+    }
+
+    return;
+  }
+
+  // Paragraphs, captions and lists
   if (
     tag === "p" ||
     tag === "li" ||
@@ -521,112 +611,17 @@ async function walk(node, blocks) {
     return;
   }
 
-
-
-/*
- * Chart legends
- */
-if (node.classList.contains("legend")) {
-  const {
-    Paragraph,
-    TextRun
-  } = D();
-
-  const legendItems = [
-    ...node.querySelectorAll("span")
-  ];
-
-  const runs = [];
-
-  legendItems.forEach((item, index) => {
-    const marker = item.querySelector("i");
-
-    const rawColour =
-      marker
-        ? window.getComputedStyle(marker).backgroundColor
-        : null;
-
-    const colour = toWordHexColor(
-      rawColour,
-      "66798A"
-    );
-
-    const label = item.innerText
-      .replace(/\s+/g, " ")
-      .trim();
-
-    if (!label) return;
-
-    if (runs.length > 0) {
-      runs.push(
-        new TextRun({ text: "     " })
-      );
-    }
-
-    runs.push(
-      new TextRun({
-        text: "■ ",
-        color: colour,
-        bold: true,
-        size: 20
-      })
-    );
-
-    runs.push(
-      new TextRun({
-        text: label,
-        color: "34495E",
-        size: 18
-      })
-    );
-  });
-
-  if (runs.length) {
-    blocks.push(
-      new Paragraph({
-        alignment: "center",
-        spacing: {
-          before: 80,
-          after: 160
-        },
-        children: runs
-      })
-    );
-  }
-
-  return;
-}
-
-
-
-  /*
-   * Figure captions
-   */
-  if (tag === "figcaption") {
-    const text = node.innerText?.trim();
-
-    if (text) {
-      blocks.push(
-        paragraph(text, {
-          keepNext: true
-        })
-      );
-    }
-
-    return;
-  }
-
-  /*
-   * Continue through other containers.
-   */
+  // Continue through other containers
   for (const child of [...node.children]) {
     await walk(child, blocks);
   }
 }
 
-/**
- * Create a DOCX Blob from one or more report elements.
- */
+
+/* =========================================================
+   9. CREATE DOCX
+========================================================= */
+
 export async function createDocxBlob(reportNodes) {
   if (!D()) {
     throw new Error(
@@ -647,9 +642,7 @@ export async function createDocxBlob(reportNodes) {
   for (let index = 0; index < reportNodes.length; index++) {
     const report = reportNodes[index];
 
-    /*
-     * Start each additional report on a new page.
-     */
+    // New page for each additional agency
     if (index > 0) {
       content.push(
         new Paragraph({
@@ -667,9 +660,7 @@ export async function createDocxBlob(reportNodes) {
       );
     }
 
-    /*
-     * Cover title
-     */
+    // Cover title
     const cover = report.querySelector(".cover");
 
     if (cover) {
@@ -698,15 +689,11 @@ export async function createDocxBlob(reportNodes) {
         cover.querySelector("#outMeta")?.innerText;
 
       if (meta) {
-        content.push(
-          paragraph(meta)
-        );
+        content.push(paragraph(meta));
       }
     }
 
-    /*
-     * Main report sections
-     */
+    // Main report
     for (const child of [...report.children]) {
       if (
         child !== cover &&
@@ -716,22 +703,15 @@ export async function createDocxBlob(reportNodes) {
       }
     }
 
-    /*
-     * Footer
-     */
+    // Footer
     const footer =
       report.querySelector("footer")?.innerText;
 
     if (footer) {
-      content.push(
-        paragraph(footer)
-      );
+      content.push(paragraph(footer));
     }
   }
 
-  /*
-   * Create the Word document.
-   */
   const document = new Document({
     creator: "AHE Corporate Report Generator",
 
@@ -818,9 +798,11 @@ export async function createDocxBlob(reportNodes) {
   return Packer.toBlob(document);
 }
 
-/**
- * Download a Word document.
- */
+
+/* =========================================================
+   10. DOWNLOAD WORD
+========================================================= */
+
 export async function exportReportsToDocx(
   reportNodes,
   filename
@@ -828,6 +810,7 @@ export async function exportReportsToDocx(
   const blob = await createDocxBlob(reportNodes);
 
   const url = URL.createObjectURL(blob);
+
   const anchor = document.createElement("a");
 
   anchor.href = url;
