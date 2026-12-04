@@ -1105,7 +1105,7 @@ function stackedCategoryBars(records, title) {
       </svg>
     `,
     "BMI: under <18.5, normal 18.5–22.9, over >22.9 kg/m². PBF: male 10–20%, female 18–28%. SMM uses the source SMM Indicator."
-  );
+  );}
 
 
 
