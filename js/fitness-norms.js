@@ -1,3 +1,4 @@
+
 /**
  * AHE CORPORATE HEALTH & FITNESS REPORT GENERATOR
  * fitness-norms.js
@@ -7,6 +8,10 @@
  *
  * Handgrip input is the highest value from six attempts:
  * three left-hand attempts and three right-hand attempts.
+ *
+ * DATA CLEANING:
+ * Values outside the accepted assessment ranges are not classified.
+ * ASTAR norm tables and classification thresholds are unchanged.
  */
 
 const toNumber = value => {
@@ -17,6 +22,47 @@ const toNumber = value => {
   const n = Number(String(value).replace(/,/g, "").trim());
   return Number.isFinite(n) ? n : null;
 };
+
+/* =====================================================
+   ACCEPTED ASSESSMENT RANGES
+===================================================== */
+
+const VALID_RANGES = {
+  shoulder: { min: -50, max: 30 },
+  grip: { min: 5, max: 90 },
+  balance: { min: 0, max: Infinity },
+  sitStand: { min: 5, max: 90 },
+  stepHR: { min: 60, max: 220 }
+};
+
+/**
+ * Returns true when a score is within the accepted range.
+ * The minimum and maximum values are inclusive.
+ */
+function isValidScore(value, range) {
+  const score = toNumber(value);
+
+  if (score === null || !range) {
+    return false;
+  }
+
+  return score >= range.min && score <= range.max;
+}
+
+/**
+ * Returns a standard result for a score that is outside
+ * the accepted measurement range.
+ */
+function invalidRangeResult(value, range, measureName) {
+  const score = toNumber(value);
+
+  return result(
+    score,
+    null,
+    null,
+    `${measureName} score is outside the accepted data range (${range.min} to ${range.max}). Not classified.`
+  );
+}
 
 const normaliseSex = sex => {
   const value = String(sex ?? "").trim().toLowerCase();
@@ -130,6 +176,14 @@ function classifyShoulder(value, age, sex) {
     return result(score, null, null, "Missing shoulder score, age or sex");
   }
 
+  if (!isValidScore(score, VALID_RANGES.shoulder)) {
+    return invalidRangeResult(
+      score,
+      VALID_RANGES.shoulder,
+      "Shoulder mobility"
+    );
+  }
+
   const selectedBand = closestShoulderBand(age);
 
   if (!selectedBand) {
@@ -201,6 +255,14 @@ function classifyGrip(value, age, sex) {
     return result(score, null, null, "Missing score, age or sex");
   }
 
+  if (!isValidScore(score, VALID_RANGES.grip)) {
+    return invalidRangeResult(
+      score,
+      VALID_RANGES.grip,
+      "Handgrip"
+    );
+  }
+
   const rows = gripNorms[gender];
 
   const row = rows.find(([min, max]) => age >= min && age <= max)
@@ -266,6 +328,14 @@ function classifyBalance(value, age, sex) {
 
   if (score === null || !gender || !Number.isFinite(age)) {
     return result(score, null, null, "Missing score, age or sex");
+  }
+
+  if (!isValidScore(score, VALID_RANGES.balance)) {
+    return invalidRangeResult(
+      score,
+      VALID_RANGES.balance,
+      "Single-leg balance"
+    );
   }
 
   const rows = balanceNorms[gender];
@@ -336,6 +406,14 @@ function classifySitStand(value, age, sex) {
 
   if (score === null || !gender || !Number.isFinite(age)) {
     return result(score, null, null, "Missing score, age or sex");
+  }
+
+  if (!isValidScore(score, VALID_RANGES.sitStand)) {
+    return invalidRangeResult(
+      score,
+      VALID_RANGES.sitStand,
+      "Sit-to-stand"
+    );
   }
 
   const rows = sitStandNorms[gender];
@@ -500,6 +578,14 @@ function classifyStep(value, age, sex) {
 
   if (score === null || !gender || !Number.isFinite(age)) {
     return result(score, null, null, "Missing score, age or sex");
+  }
+
+  if (!isValidScore(score, VALID_RANGES.stepHR)) {
+    return invalidRangeResult(
+      score,
+      VALID_RANGES.stepHR,
+      "3-minute step test"
+    );
   }
 
   const band = stepAgeBand(age);
