@@ -1,3 +1,4 @@
+
 /**
  * =========================================================
  * AHE CORPORATE HEALTH & FITNESS REPORT GENERATOR
@@ -27,8 +28,8 @@
  * - SMM categories are taken from the supplied source.
  * - No new clinical cut-offs are invented here.
  * - Handgrip uses the highest valid attempt.
- * - Shoulder mobility uses the worse shoulder score.
- * - Implausible values are excluded measure by measure.
+ * - Shoulder mobility uses the worse shoulder result.
+ * - Outliers are excluded measure by measure.
  */
 
 import {
@@ -105,12 +106,12 @@ function numericValue(value) {
 ========================================================= */
 
 /**
- * Return the highest valid handgrip result.
+ * Returns the highest valid handgrip value.
  *
  * Supports:
- * - Six generic attempts
- * - Three left and three right hand attempts
  * - A pre-calculated grip field
+ * - Six generic attempt fields
+ * - Three left and three right hand attempts
  *
  * The two hands are NOT added together.
  */
@@ -165,15 +166,20 @@ function handgripBest(record = {}) {
 
 
 /**
- * Return the worse shoulder mobility result.
+ * Return the worse Back Scratch Test result.
  *
- * For this distance-based score, the lower value is
- * treated as the worse result.
+ * The lower score is treated as the worse result.
+ * If only one shoulder has a valid result, use that result.
  *
- * If only one shoulder is available, use that value.
+ * Supported field names:
+ * - shoulderLeft / shoulderRight
+ * - leftShoulder / rightShoulder
+ * - shoulderL / shoulderR
+ * - leftShoulderMobility / rightShoulderMobility
+ * - shoulderLeftScore / shoulderRightScore
  *
- * The participant-data module should map the source
- * columns to one of the supported field names below.
+ * The participant-data module must map the source columns
+ * into one of these supported field-name patterns.
  */
 
 function shoulderMobilityBest(record = {}) {
@@ -193,7 +199,7 @@ function shoulderMobilityBest(record = {}) {
     "shoulderRightScore"
   ];
 
-  const getFirstValid = keys => {
+  const firstValid = keys => {
     for (const key of keys) {
       const value = numericValue(record[key]);
 
@@ -207,8 +213,8 @@ function shoulderMobilityBest(record = {}) {
     return null;
   };
 
-  const left = getFirstValid(leftKeys);
-  const right = getFirstValid(rightKeys);
+  const left = firstValid(leftKeys);
+  const right = firstValid(rightKeys);
 
   if (left !== null && right !== null) {
     return Math.min(left, right);
@@ -235,36 +241,45 @@ function shoulderMobilityBest(record = {}) {
 ========================================================= */
 
 /**
- * Assessment data-cleaning ranges.
+ * Accepted assessment ranges.
  *
- * Values outside these ranges are excluded from that
- * measure only.
+ * These are data-cleaning limits, not clinical
+ * classification thresholds.
  *
- * These are data-cleaning limits, not clinical cut-offs.
+ * Values outside the range are excluded from that
+ * assessment measure only.
  */
 
 export const VALID_RANGES = {
+  // Body composition
+  bmi: { min: 12, max: 60 },
+  fat: { min: 5, max: 70 },
+  smm: { min: 10, max: 80 },
+
+  // Blood pressure
   sbp: { min: 80, max: 240 },
   dbp: { min: 50, max: 140 },
 
-  bal: { min: 0, max: Infinity },
-  balance: { min: 0, max: Infinity },
-
-  shoulder: { min: -50, max: 30 },
-
-  grip: { min: 5, max: 90 },
+  // Fitness assessments
+  stepHR: { min: 60, max: 220 },
+  step: { min: 60, max: 220 },
 
   sitStand: { min: 5, max: 90 },
 
-  stepHR: { min: 60, max: 220 },
-  step: { min: 60, max: 220 }
+  grip: { min: 5, max: 90 },
+
+  shoulder: { min: -50, max: 30 },
+
+  bal: { min: 0, max: Infinity },
+  balance: { min: 0, max: Infinity }
 };
 
 
 /**
- * Validate an assessment value.
+ * Check whether a value is numeric, finite and within
+ * the permitted range for its assessment measure.
  *
- * Numeric strings from CSV/Tableau are supported.
+ * Numeric strings from Tableau/CSV are supported.
  */
 
 export function isValidAssessmentValue(key, value) {
@@ -289,9 +304,6 @@ export function isValidAssessmentValue(key, value) {
 
 /**
  * Return only valid numeric values for a measure.
- *
- * All summaries using numericValues() automatically
- * exclude implausible values.
  */
 
 export function numericValues(records, key) {
@@ -302,10 +314,6 @@ export function numericValues(records, key) {
     );
 }
 
-
-/**
- * General summary calculations.
- */
 
 function valuesSummary(
   values,
@@ -385,10 +393,6 @@ export function standardDeviation(values) {
 }
 
 
-/**
- * General measure summary.
- */
-
 export function summary(records, key) {
   let values = numericValues(records, key);
 
@@ -415,8 +419,8 @@ export function summary(records, key) {
 
 
 /**
- * Shoulder mobility summary.
- * Uses the worse shoulder score for each participant.
+ * Shoulder mobility summary uses the worse valid
+ * shoulder result for each participant.
  */
 
 function shoulderMobilitySummary(records) {
@@ -432,8 +436,7 @@ function shoulderMobilitySummary(records) {
 
 
 /**
- * Handgrip summary.
- * Uses the highest valid result from six attempts.
+ * Handgrip summary uses the highest valid attempt.
  */
 
 function handgripSummary(records) {
@@ -499,11 +502,7 @@ export function categorySummary(records, key) {
    6. CROSS-TABULATION AND SUBGROUP TABLES
 ========================================================= */
 
-export function crossCounts(
-  records,
-  category,
-  group
-) {
+export function crossCounts(records, category, group) {
   const output = {};
 
   for (const record of records) {
@@ -524,11 +523,7 @@ export function crossCounts(
 }
 
 
-export function subgroupTable(
-  records,
-  category,
-  group
-) {
+export function subgroupTable(records, category, group) {
   const matrix = crossCounts(
     records,
     category,
@@ -878,10 +873,9 @@ export function sedentaryMeetsGuideline(value) {
  * SBP >=160 OR DBP >=100
  *
  * The more severe reading determines the category.
- *
  * Explicit "No" to completion means no classification.
  *
- * Both readings must pass the data-cleaning rules.
+ * Both readings must pass the data-cleaning ranges.
  */
 
 export function bpCategory(
@@ -964,9 +958,16 @@ function classifyRange(value, lower, upper) {
  * Under: <18.5
  * Normal: 18.5–22.9
  * Over: >22.9
+ *
+ * The measurement must also pass the 12–60 kg/m²
+ * data-cleaning range.
  */
 
 export function bmiCategory(value) {
+  if (!isValidAssessmentValue("bmi", value)) {
+    return null;
+  }
+
   return classifyRange(
     value,
     18.5,
@@ -979,9 +980,16 @@ export function bmiCategory(value) {
  * PBF adapted ranges:
  * Male: 10–20%
  * Female: 18–28%
+ *
+ * The measurement must also pass the 5–70%
+ * data-cleaning range.
  */
 
 export function pbfCategory(value, sex) {
+  if (!isValidAssessmentValue("fat", value)) {
+    return null;
+  }
+
   const gender = normalise(sex);
 
   if (gender === "male") {
@@ -1004,7 +1012,10 @@ export function pbfCategory(value, sex) {
  * SMM category is taken directly from the supplied
  * Tableau SMM Indicator field.
  *
- * No additional SMM cut-offs are invented.
+ * The numerical SMM value must first pass the
+ * 10–80 kg data-cleaning range in analyse().
+ *
+ * No additional SMM category cut-offs are invented.
  */
 
 export function smmCategory(value) {
@@ -1084,10 +1095,11 @@ export function classifyReadiness(value) {
  * Create a participant-level fitness classification.
  *
  * The fitness-norms.js module handles the reference
- * thresholds.
+ * thresholds. This module prepares the participant record
+ * and calculates the highest valid handgrip attempt.
  *
- * This function prepares cleaned participant records
- * before passing them to the classification module.
+ * Invalid assessment values are changed to null before
+ * fitness classification.
  */
 
 function analyseFitnessParticipant(record) {
@@ -1107,32 +1119,72 @@ function analyseFitnessParticipant(record) {
     record.sitStand
   );
 
+  const rawSBP = numericValue(record.sbp);
+  const rawDBP = numericValue(record.dbp);
+
+  const rawBMI = numericValue(record.bmi);
+  const rawFat = numericValue(record.fat);
+  const rawSMM = numericValue(record.smm);
+
+  const validBalance = isValidAssessmentValue(
+    "balance",
+    rawBalance
+  )
+    ? rawBalance
+    : null;
+
+  const validStep = isValidAssessmentValue(
+    "step",
+    rawStep
+  )
+    ? rawStep
+    : null;
+
+  const validSitStand = isValidAssessmentValue(
+    "sitStand",
+    rawSitStand
+  )
+    ? rawSitStand
+    : null;
+
   const fitnessRecord = {
     ...record,
 
+    // Body composition
+    bmi: isValidAssessmentValue("bmi", rawBMI)
+      ? rawBMI
+      : null,
+
+    fat: isValidAssessmentValue("fat", rawFat)
+      ? rawFat
+      : null,
+
+    smm: isValidAssessmentValue("smm", rawSMM)
+      ? rawSMM
+      : null,
+
+    // Fitness assessments
     grip: bestGrip,
 
     shoulder: worseShoulder,
 
-    balance: isValidAssessmentValue(
-      "balance",
-      rawBalance
-    )
-      ? rawBalance
+    balance: validBalance,
+
+    bal: validBalance,
+
+    sitStand: validSitStand,
+
+    step: validStep,
+
+    stepHR: validStep,
+
+    // Blood pressure
+    sbp: isValidAssessmentValue("sbp", rawSBP)
+      ? rawSBP
       : null,
 
-    sitStand: isValidAssessmentValue(
-      "sitStand",
-      rawSitStand
-    )
-      ? rawSitStand
-      : null,
-
-    step: isValidAssessmentValue(
-      "step",
-      rawStep
-    )
-      ? rawStep
+    dbp: isValidAssessmentValue("dbp", rawDBP)
+      ? rawDBP
       : null,
 
     ageYears:
@@ -1498,20 +1550,41 @@ export function analyse(records = []) {
      H. BODY COMPOSITION CATEGORY SUMMARIES
   ------------------------------------------------------- */
 
-  const bodyCompositionRecords = records.map(record => ({
-    ...record,
+  const bodyCompositionRecords = records.map(record => {
+    const bmi = numericValue(record.bmi);
+    const fat = numericValue(record.fat);
+    const smm = numericValue(record.smm);
 
-    bmiCat:
-      record.bmiCat ??
-      bmiCategory(record.bmi),
+    const validBMI = isValidAssessmentValue("bmi", bmi);
+    const validFat = isValidAssessmentValue("fat", fat);
+    const validSMM = isValidAssessmentValue("smm", smm);
 
-    pbfCategory:
-      record.pbfCategory ??
-      pbfCategory(record.fat, record.sex),
+    return {
+      ...record,
 
-    smmCat:
-      smmCategory(record.smmCat)
-  }));
+      // BMI category only retained for valid BMI values.
+      bmiCat: validBMI
+        ? (
+            record.bmiCat ??
+            bmiCategory(bmi)
+          )
+        : null,
+
+      // PBF category only retained for valid PBF values.
+      pbfCategory: validFat
+        ? (
+            record.pbfCategory ??
+            pbfCategory(fat, record.sex)
+          )
+        : null,
+
+      // SMM category is retained only when the numerical
+      // SMM measurement is present and within 10–80 kg.
+      smmCat: validSMM
+        ? smmCategory(record.smmCat)
+        : null
+    };
+  });
 
   const bodyComposition = {
     bmi: categorySummary(
