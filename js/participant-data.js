@@ -13,7 +13,9 @@
  * - Original survey response preservation for lifestyle analysis
  * - Manual participant entry and sample data
  *
- * Participant names and email addresses are deliberately not imported.
+ * Participant names are not imported.
+ * Work Email is used internally for participant deduplication only.
+ * Email addresses are not displayed in reports.
  */
 
 import { $, parseCSV } from "./utils.js";
@@ -245,30 +247,28 @@ export const FIELDS = [
     type: "text",
     aliases: ["healthy choices category"]
   },
- 
-{
-  id: "sedentary",
-  label: "Daily sedentary time",
-  type: "text",
-  aliases: [
-    "On a typical day, how much time do you usually spend sitting, lying or reclining during waking hours? (Hours, Minutes)",
-    "on a typical day how much time do you usually spend sitting lying or reclining during waking hours hours minutes",
-    "sedentary time",
-    "sitting hours",
-    "sedentary hours"
-  ]
-},
-{
-  id: "sedentaryCat",
-  label: "Sedentary category",
-  type: "text",
-  aliases: [
-    "sedentary category",
-    "sedentary behaviour category",
-    "sedentary behavior category"
-  ]
-},
-
+  {
+    id: "sedentary",
+    label: "Daily sedentary time",
+    type: "text",
+    aliases: [
+      "On a typical day, how much time do you usually spend sitting, lying or reclining during waking hours? (Hours, Minutes)",
+      "on a typical day how much time do you usually spend sitting lying or reclining during waking hours hours minutes",
+      "sedentary time",
+      "sitting hours",
+      "sedentary hours"
+    ]
+  },
+  {
+    id: "sedentaryCat",
+    label: "Sedentary category",
+    type: "text",
+    aliases: [
+      "sedentary category",
+      "sedentary behaviour category",
+      "sedentary behavior category"
+    ]
+  },
   {
     id: "readiness",
     label: "Readiness to change",
@@ -279,7 +279,6 @@ export const FIELDS = [
       "how ready are you"
     ]
   },
-
   {
     id: "perHealth",
     label: "Perception: health and well-being",
@@ -326,7 +325,8 @@ export const FIELDS = [
       "To what extent do you feel supported by your leaders in your personal health and well-being?",
       "leadership support"
     ]
-  }];
+  }
+];
 
 /* =========================================================
    2. INTERNAL STATE
@@ -378,6 +378,15 @@ const EXTRA_FIELDS = [
       "shoulder mobility right (cm)",
       "right shoulder mobility",
       "right back scratch"
+    ]
+  },
+  {
+    id: "workEmail",
+    label: "Work Email (deduplication only)",
+    aliases: [
+      "work email",
+      "work e-mail",
+      "email address"
     ]
   }
 ];
@@ -512,6 +521,85 @@ function cleanText(value) {
 }
 
 /* =========================================================
+   3A. PARTICIPANT DEDUPLICATION
+========================================================= */
+
+function normaliseEmail(value) {
+  return String(value ?? "")
+    .trim()
+    .toLowerCase();
+}
+
+let importStats = {
+  sourceRows: 0,
+  candidateRecords: 0,
+  importedRows: 0,
+  duplicatesRemoved: 0,
+  missingWorkEmail: 0
+};
+
+/**
+ * Remove duplicate participants using Work Email.
+ *
+ * Matching is case-insensitive and ignores surrounding spaces.
+ * Deduplication is global across all agencies.
+ * The first occurrence is retained.
+ * Rows with missing email addresses are retained and counted
+ * separately because they cannot be reliably deduplicated.
+ */
+function deduplicateParticipants(records = []) {
+  const seenEmails = new Set();
+  const uniqueRecords = [];
+
+  let duplicatesRemoved = 0;
+  let missingWorkEmail = 0;
+
+  records.forEach(record => {
+    const email = normaliseEmail(record.workEmail);
+
+    if (!email) {
+      missingWorkEmail++;
+
+      uniqueRecords.push({
+        ...record,
+        workEmail: null
+      });
+
+      return;
+    }
+
+    if (seenEmails.has(email)) {
+      duplicatesRemoved++;
+      return;
+    }
+
+    seenEmails.add(email);
+
+    uniqueRecords.push({
+      ...record,
+      workEmail: email
+    });
+  });
+
+  importStats = {
+    ...importStats,
+    candidateRecords: records.length,
+    importedRows: uniqueRecords.length,
+    duplicatesRemoved,
+    missingWorkEmail
+  };
+
+  return uniqueRecords;
+}
+
+/**
+ * Retrieve the latest CSV import statistics.
+ */
+export function getImportStats() {
+  return { ...importStats };
+}
+
+/* =========================================================
    4. FIELD MAPPING
 ========================================================= */
 
@@ -567,7 +655,7 @@ function renderMapping(headers) {
     ...FIELDS,
     ...EXTRA_FIELDS.map(field => ({
       id: field.id,
-      label: field.id,
+      label: field.label || field.id,
       type: "text"
     }))
   ];
@@ -885,32 +973,30 @@ function convertRows() {
         return;
       }
 
-     
-if (field.type === "number") {
-  const numericValue = parseNumeric(value);
+      if (field.type === "number") {
+        const numericValue = parseNumeric(value);
 
-  const perceptionFields = [
-    "perHealth",
-    "perActive",
-    "perProductivity",
-    "perSocial",
-    "perLeadership"
-  ];
+        const perceptionFields = [
+          "perHealth",
+          "perActive",
+          "perProductivity",
+          "perSocial",
+          "perLeadership"
+        ];
 
-  if (perceptionFields.includes(field.id)) {
-    output[field.id] =
-      numericValue !== null &&
-      numericValue >= 1 &&
-      numericValue <= 10
-        ? numericValue
-        : null;
-  } else {
-    output[field.id] = numericValue;
-  }
+        if (perceptionFields.includes(field.id)) {
+          output[field.id] =
+            numericValue !== null &&
+            numericValue >= 1 &&
+            numericValue <= 10
+              ? numericValue
+              : null;
+        } else {
+          output[field.id] = numericValue;
+        }
 
-  return;
-}
-
+        return;
+      }
 
       output[field.id] = String(value).trim();
     });
@@ -946,6 +1032,12 @@ if (field.type === "number") {
     );
 
     output.agency = agencyName(row);
+
+    /* Work Email is used internally for deduplication only. */
+
+    output.workEmail = normaliseEmail(
+      getValue(row, mapping.workEmail)
+    ) || null;
 
     /* Demographics. */
 
@@ -1034,7 +1126,9 @@ if (field.type === "number") {
     }
 
     /*
-     * Names and email addresses are not imported.
+     * Participant names are not imported.
+     * Work Email is retained internally only so duplicate
+     * participants can be removed before report analysis.
      */
 
     return output;
@@ -1236,6 +1330,14 @@ export function readParticipants() {
 export function clearParticipants() {
   importedRecords = null;
 
+  importStats = {
+    sourceRows: 0,
+    candidateRecords: 0,
+    importedRows: 0,
+    duplicatesRemoved: 0,
+    missingWorkEmail: 0
+  };
+
   const tbody = $("inputTable")?.querySelector("tbody");
 
   if (tbody) {
@@ -1286,6 +1388,14 @@ export async function importCSV(file) {
     );
   }
 
+  importStats = {
+    sourceRows: rawRows.length,
+    candidateRecords: 0,
+    importedRows: 0,
+    duplicatesRemoved: 0,
+    missingWorkEmail: 0
+  };
+
   renderMapping(rawHeaders);
 
   return {
@@ -1306,9 +1416,16 @@ export function applyCSVMapping() {
     );
   }
 
-  const records = convertRows();
+  if (!mapping.workEmail) {
+    throw new Error(
+      'The "Work Email" column could not be detected. Please check the CSV column mapping and select the Work Email column before importing. Duplicate participants cannot be identified without it.'
+    );
+  }
 
-  importedRecords = records;
+  const convertedRecords = convertRows();
+
+  // Deduplicate globally across agencies before analysis.
+  importedRecords = deduplicateParticipants(convertedRecords);
 
   const tbody = $("inputTable")?.querySelector("tbody");
 
@@ -1316,7 +1433,7 @@ export function applyCSVMapping() {
     tbody.replaceChildren();
   }
 
-  return records.length;
+  return importedRecords.length;
 }
 
 /* =========================================================
