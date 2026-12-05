@@ -17,7 +17,8 @@ import { $, escapeHTML } from "./utils.js";
 import {
   analyse,
   categorySummary,
-  readinessStages
+  readinessStages,
+  numericValues
 } from "./assessment-analysis.js";
 
 
