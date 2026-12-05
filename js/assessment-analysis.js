@@ -1,4 +1,3 @@
-
 /**
  * =========================================================
  * AHE CORPORATE HEALTH & FITNESS REPORT GENERATOR
@@ -27,7 +26,9 @@
  * - Unclassifiable responses are counted as missing.
  * - SMM categories are taken from the supplied source.
  * - No new clinical cut-offs are invented here.
- * - Handgrip uses the highest of six attempts when supplied.
+ * - Handgrip uses the highest valid attempt.
+ * - Shoulder mobility uses the worse shoulder score.
+ * - Implausible values are excluded measure by measure.
  */
 
 import {
@@ -100,22 +101,18 @@ function numericValue(value) {
 
 
 /* =========================================================
-   3. HANDGRIP ATTEMPT HANDLING
+   3. HANDGRIP AND SHOULDER MOBILITY HANDLING
 ========================================================= */
 
 /**
- * Returns the highest available handgrip value.
+ * Return the highest valid handgrip result.
  *
  * Supports:
- * - A pre-calculated grip field
- * - Six generic attempt fields
+ * - Six generic attempts
  * - Three left and three right hand attempts
+ * - A pre-calculated grip field
  *
- * If attempt fields are present, the highest valid attempt
- * is used. The two hands are NOT added together.
- *
- * The participant-data module must map the six attempt
- * columns into one of the supported field-name patterns.
+ * The two hands are NOT added together.
  */
 
 function handgripBest(record = {}) {
@@ -152,29 +149,168 @@ function handgripBest(record = {}) {
   const attempts = attemptKeys
     .map(key => numericValue(record[key]))
     .filter(value =>
-      value !== null && value > 0
+      isValidAssessmentValue("grip", value)
     );
 
   if (attempts.length) {
     return Math.max(...attempts);
   }
 
-  return numericValue(record.grip);
+  const existing = numericValue(record.grip);
+
+  return isValidAssessmentValue("grip", existing)
+    ? existing
+    : null;
+}
+
+
+/**
+ * Return the worse shoulder mobility result.
+ *
+ * For this distance-based score, the lower value is
+ * treated as the worse result.
+ *
+ * If only one shoulder is available, use that value.
+ *
+ * The participant-data module should map the source
+ * columns to one of the supported field names below.
+ */
+
+function shoulderMobilityBest(record = {}) {
+  const leftKeys = [
+    "shoulderLeft",
+    "leftShoulder",
+    "shoulderL",
+    "leftShoulderMobility",
+    "shoulderLeftScore"
+  ];
+
+  const rightKeys = [
+    "shoulderRight",
+    "rightShoulder",
+    "shoulderR",
+    "rightShoulderMobility",
+    "shoulderRightScore"
+  ];
+
+  const getFirstValid = keys => {
+    for (const key of keys) {
+      const value = numericValue(record[key]);
+
+      if (
+        isValidAssessmentValue("shoulder", value)
+      ) {
+        return value;
+      }
+    }
+
+    return null;
+  };
+
+  const left = getFirstValid(leftKeys);
+  const right = getFirstValid(rightKeys);
+
+  if (left !== null && right !== null) {
+    return Math.min(left, right);
+  }
+
+  if (left !== null) {
+    return left;
+  }
+
+  if (right !== null) {
+    return right;
+  }
+
+  const existing = numericValue(record.shoulder);
+
+  return isValidAssessmentValue("shoulder", existing)
+    ? existing
+    : null;
 }
 
 
 /* =========================================================
-   4. NUMERIC DESCRIPTIVE STATISTICS
+   4. NUMERIC DESCRIPTIVE STATISTICS AND DATA CLEANING
 ========================================================= */
+
+/**
+ * Assessment data-cleaning ranges.
+ *
+ * Values outside these ranges are excluded from that
+ * measure only.
+ *
+ * These are data-cleaning limits, not clinical cut-offs.
+ */
+
+export const VALID_RANGES = {
+  sbp: { min: 80, max: 240 },
+  dbp: { min: 50, max: 140 },
+
+  bal: { min: 0, max: Infinity },
+  balance: { min: 0, max: Infinity },
+
+  shoulder: { min: -50, max: 30 },
+
+  grip: { min: 5, max: 90 },
+
+  sitStand: { min: 5, max: 90 },
+
+  stepHR: { min: 60, max: 220 },
+  step: { min: 60, max: 220 }
+};
+
+
+/**
+ * Validate an assessment value.
+ *
+ * Numeric strings from CSV/Tableau are supported.
+ */
+
+export function isValidAssessmentValue(key, value) {
+  const number = numericValue(value);
+
+  if (number === null) {
+    return false;
+  }
+
+  const range = VALID_RANGES[key];
+
+  if (!range) {
+    return true;
+  }
+
+  return (
+    number >= range.min &&
+    number <= range.max
+  );
+}
+
+
+/**
+ * Return only valid numeric values for a measure.
+ *
+ * All summaries using numericValues() automatically
+ * exclude implausible values.
+ */
 
 export function numericValues(records, key) {
   return records
     .map(record => numericValue(record[key]))
-    .filter(value => value !== null);
+    .filter(value =>
+      isValidAssessmentValue(key, value)
+    );
 }
 
 
-function valuesSummary(values, totalRecords = values.length) {
+/**
+ * General summary calculations.
+ */
+
+function valuesSummary(
+  values,
+  totalRecords = values.length
+) {
   return {
     n: values.length,
 
@@ -249,6 +385,9 @@ export function standardDeviation(values) {
 }
 
 
+/**
+ * General measure summary.
+ */
 
 export function summary(records, key) {
   let values = numericValues(records, key);
@@ -268,28 +407,39 @@ export function summary(records, key) {
     );
   }
 
-  return {
-    n: values.length,
-    missing: records.length - values.length,
-    mean: average(values),
-    median: median(values),
-    sd: standardDeviation(values),
-    min: values.length ? Math.min(...values) : null,
-    max: values.length ? Math.max(...values) : null
-  };
+  return valuesSummary(
+    values,
+    records.length
+  );
 }
 
 
 /**
- * Handgrip summary uses the best of six attempts
- * when individual attempts are available.
+ * Shoulder mobility summary.
+ * Uses the worse shoulder score for each participant.
  */
+
+function shoulderMobilitySummary(records) {
+  const values = records
+    .map(shoulderMobilityBest)
+    .filter(value => value !== null);
+
+  return valuesSummary(
+    values,
+    records.length
+  );
+}
+
+
+/**
+ * Handgrip summary.
+ * Uses the highest valid result from six attempts.
+ */
+
 function handgripSummary(records) {
   const values = records
     .map(handgripBest)
-    .filter(value =>
-      value !== null && value > 0
-    );
+    .filter(value => value !== null);
 
   return valuesSummary(
     values,
@@ -349,7 +499,11 @@ export function categorySummary(records, key) {
    6. CROSS-TABULATION AND SUBGROUP TABLES
 ========================================================= */
 
-export function crossCounts(records, category, group) {
+export function crossCounts(
+  records,
+  category,
+  group
+) {
   const output = {};
 
   for (const record of records) {
@@ -370,7 +524,11 @@ export function crossCounts(records, category, group) {
 }
 
 
-export function subgroupTable(records, category, group) {
+export function subgroupTable(
+  records,
+  category,
+  group
+) {
   const matrix = crossCounts(
     records,
     category,
@@ -720,7 +878,10 @@ export function sedentaryMeetsGuideline(value) {
  * SBP >=160 OR DBP >=100
  *
  * The more severe reading determines the category.
+ *
  * Explicit "No" to completion means no classification.
+ *
+ * Both readings must pass the data-cleaning rules.
  */
 
 export function bpCategory(
@@ -740,10 +901,8 @@ export function bpCategory(
   const dbp = numericValue(diastolic);
 
   if (
-    sbp === null ||
-    dbp === null ||
-    sbp <= 0 ||
-    dbp <= 0
+    !isValidAssessmentValue("sbp", sbp) ||
+    !isValidAssessmentValue("dbp", dbp)
   ) {
     return null;
   }
@@ -925,17 +1084,56 @@ export function classifyReadiness(value) {
  * Create a participant-level fitness classification.
  *
  * The fitness-norms.js module handles the reference
- * thresholds. This module prepares the participant record
- * and calculates the highest handgrip attempt.
+ * thresholds.
+ *
+ * This function prepares cleaned participant records
+ * before passing them to the classification module.
  */
 
 function analyseFitnessParticipant(record) {
   const bestGrip = handgripBest(record);
 
+  const worseShoulder = shoulderMobilityBest(record);
+
+  const rawBalance = numericValue(
+    record.balance ?? record.bal
+  );
+
+  const rawStep = numericValue(
+    record.step ?? record.stepHR
+  );
+
+  const rawSitStand = numericValue(
+    record.sitStand
+  );
+
   const fitnessRecord = {
     ...record,
 
     grip: bestGrip,
+
+    shoulder: worseShoulder,
+
+    balance: isValidAssessmentValue(
+      "balance",
+      rawBalance
+    )
+      ? rawBalance
+      : null,
+
+    sitStand: isValidAssessmentValue(
+      "sitStand",
+      rawSitStand
+    )
+      ? rawSitStand
+      : null,
+
+    step: isValidAssessmentValue(
+      "step",
+      rawStep
+    )
+      ? rawStep
+      : null,
 
     ageYears:
       numericValue(record.ageYears) ??
@@ -1083,7 +1281,7 @@ export function analyse(records = []) {
     ["sbp", "Systolic blood pressure", "mmHg"],
     ["dbp", "Diastolic blood pressure", "mmHg"],
     ["bal", "Single-leg balance", "seconds"],
-    ["shoulder", "Shoulder mobility (left/right average)", "cm"],
+    ["shoulder", "Shoulder mobility (worse shoulder)", "cm"],
     ["grip", "Handgrip strength (best of six attempts)", "kg"],
     ["sitStand", "Sit-to-Stand", "repetitions"],
     ["stepHR", "3-minute step-test recovery heart rate", "bpm"]
@@ -1091,9 +1289,12 @@ export function analyse(records = []) {
 
   const measures = measureDefinitions.map(
     ([key, label, unit]) => {
-      const measureSummary = key === "grip"
-        ? handgripSummary(records)
-        : summary(records, key);
+      const measureSummary =
+        key === "grip"
+          ? handgripSummary(records)
+          : key === "shoulder"
+            ? shoulderMobilitySummary(records)
+            : summary(records, key);
 
       return {
         key,
@@ -1121,7 +1322,7 @@ export function analyse(records = []) {
 
   /* -------------------------------------------------------
      C. LIFESTYLE BEHAVIOUR INDICATORS
-     
+
      Order is important because report-renderer.js
      uses the following positions:
 
