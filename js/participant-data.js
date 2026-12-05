@@ -1,3 +1,4 @@
+
 /**
  * AHE Corporate Health & Fitness Report Generator
  *
@@ -5,17 +6,18 @@
  *
  * Supports:
  * - Tableau CSV exports with metadata rows before the headers
- * - Automatic field detection using the actual survey question headers
- * - Agency detection using the Agency, Ministry / Organ of State
+ * - Automatic field detection using survey question headers
+ * - Agency detection using Agency, Ministry / Organ of State
  *   and Statutory Board columns
  * - Age group calculation from Birth Year
  * - Blood pressure, BMI, PBF and sedentary classifications
- * - Original survey response preservation for lifestyle analysis
+ * - Original survey response preservation
  * - Manual participant entry and sample data
+ * - Participant deduplication using Work Email
+ * - Latest assessment selection using timestamp
  *
  * Participant names are not imported.
- * Work Email is used internally for participant deduplication only.
- * Email addresses are not displayed in reports.
+ * Work Email and timestamp are retained internally only.
  */
 
 import { $, parseCSV } from "./utils.js";
@@ -388,6 +390,21 @@ const EXTRA_FIELDS = [
       "work e-mail",
       "email address"
     ]
+  },
+  {
+    id: "timestamp",
+    label: "Assessment Timestamp (deduplication only)",
+    aliases: [
+      "timestamp",
+      "date timestamp",
+      "submission timestamp",
+      "submitted at",
+      "date submitted",
+      "submission date",
+      "created at",
+      "response date",
+      "assessment date"
+    ]
   }
 ];
 
@@ -494,6 +511,7 @@ function findHeader(headers, candidates) {
   const wanted = candidates.map(normalise).filter(Boolean);
   const normalisedHeaders = headers.map(normalise);
 
+  // Exact matches first.
   for (const candidate of wanted) {
     const exactIndex = normalisedHeaders.indexOf(candidate);
 
@@ -502,6 +520,7 @@ function findHeader(headers, candidates) {
     }
   }
 
+  // Partial matches second.
   for (const candidate of wanted) {
     const index = normalisedHeaders.findIndex(header =>
       header.includes(candidate) || candidate.includes(header)
@@ -521,7 +540,7 @@ function cleanText(value) {
 }
 
 /* =========================================================
-   3A. PARTICIPANT DEDUPLICATION
+   3A. EMAIL NORMALISATION
 ========================================================= */
 
 function normaliseEmail(value) {
@@ -530,32 +549,151 @@ function normaliseEmail(value) {
     .toLowerCase();
 }
 
+/* =========================================================
+   3B. TIMESTAMP PARSING
+========================================================= */
+
+/**
+ * Convert supported timestamp formats into milliseconds.
+ *
+ * Supports:
+ * - ISO timestamps
+ * - DD/MM/YYYY
+ * - DD/MM/YYYY HH:mm
+ * - DD/MM/YYYY HH:mm:ss
+ * - Excel date serial numbers
+ *
+ * Returns null for invalid or unrecognised values.
+ */
+function parseTimestamp(value) {
+  if (
+    value === null ||
+    value === undefined ||
+    String(value).trim() === ""
+  ) {
+    return null;
+  }
+
+  const text = String(value).trim();
+
+  // Excel serial date.
+  if (/^\d{5}(?:\.\d+)?$/.test(text)) {
+    const serial = Number(text);
+
+    if (serial >= 20000 && serial <= 80000) {
+      return Date.UTC(1899, 11, 30) +
+        serial * 86400000;
+    }
+  }
+
+  // DD/MM/YYYY or DD/MM/YYYY HH:mm:ss.
+  const localMatch = text.match(
+    /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/
+  );
+
+  if (localMatch) {
+    const day = Number(localMatch[1]);
+    const month = Number(localMatch[2]);
+    const year = Number(localMatch[3]);
+    const hour = Number(localMatch[4] || 0);
+    const minute = Number(localMatch[5] || 0);
+    const second = Number(localMatch[6] || 0);
+
+    if (
+      month < 1 ||
+      month > 12 ||
+      day < 1 ||
+      day > 31 ||
+      hour > 23 ||
+      minute > 59 ||
+      second > 59
+    ) {
+      return null;
+    }
+
+    const date = new Date(
+      year,
+      month - 1,
+      day,
+      hour,
+      minute,
+      second
+    );
+
+    // Reject invalid calendar dates.
+    if (
+      date.getFullYear() !== year ||
+      date.getMonth() !== month - 1 ||
+      date.getDate() !== day
+    ) {
+      return null;
+    }
+
+    return date.getTime();
+  }
+
+  // Other recognised formats, including ISO.
+  const parsed = Date.parse(text);
+
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+/* =========================================================
+   3C. IMPORT STATISTICS
+========================================================= */
+
 let importStats = {
   sourceRows: 0,
   candidateRecords: 0,
   importedRows: 0,
   duplicatesRemoved: 0,
-  missingWorkEmail: 0
+  missingWorkEmail: 0,
+  missingTimestamp: 0
 };
 
 /**
- * Remove duplicate participants using Work Email.
+ * Retrieve the latest import statistics.
+ */
+export function getImportStats() {
+  return { ...importStats };
+}
+
+/* =========================================================
+   3D. DEDUPLICATE PARTICIPANTS
+========================================================= */
+
+/**
+ * Keep the latest assessment for each Work Email.
  *
- * Matching is case-insensitive and ignores surrounding spaces.
- * Deduplication is global across all agencies.
- * The first occurrence is retained.
- * Rows with missing email addresses are retained and counted
- * separately because they cannot be reliably deduplicated.
+ * Rules:
+ * - Email comparison is case-insensitive.
+ * - Leading/trailing spaces are ignored.
+ * - Deduplication is global across agencies.
+ * - Latest valid timestamp wins.
+ * - Valid timestamp beats missing timestamp.
+ * - Equal timestamps retain the first record.
+ * - If all timestamps are invalid, first record wins.
+ * - Records without email are retained.
+ *
+ * The complete latest record is retained.
+ * Assessment fields are never mixed between records.
  */
 function deduplicateParticipants(records = []) {
-  const seenEmails = new Set();
+  const emailToIndex = new Map();
   const uniqueRecords = [];
 
   let duplicatesRemoved = 0;
   let missingWorkEmail = 0;
+  let missingTimestamp = 0;
 
   records.forEach(record => {
     const email = normaliseEmail(record.workEmail);
+
+    const timestamp = Number.isFinite(
+      record.assessmentTimestamp
+    )
+      ? record.assessmentTimestamp
+      : null;
 
     if (!email) {
       missingWorkEmail++;
@@ -568,17 +706,47 @@ function deduplicateParticipants(records = []) {
       return;
     }
 
-    if (seenEmails.has(email)) {
-      duplicatesRemoved++;
+    if (timestamp === null) {
+      missingTimestamp++;
+    }
+
+    // First occurrence.
+    if (!emailToIndex.has(email)) {
+      emailToIndex.set(email, uniqueRecords.length);
+
+      uniqueRecords.push({
+        ...record,
+        workEmail: email
+      });
+
       return;
     }
 
-    seenEmails.add(email);
+    // Duplicate participant found.
+    duplicatesRemoved++;
 
-    uniqueRecords.push({
-      ...record,
-      workEmail: email
-    });
+    const existingIndex = emailToIndex.get(email);
+    const existingRecord = uniqueRecords[existingIndex];
+
+    const existingTimestamp = Number.isFinite(
+      existingRecord.assessmentTimestamp
+    )
+      ? existingRecord.assessmentTimestamp
+      : null;
+
+    const shouldReplace =
+      timestamp !== null &&
+      (
+        existingTimestamp === null ||
+        timestamp > existingTimestamp
+      );
+
+    if (shouldReplace) {
+      uniqueRecords[existingIndex] = {
+        ...record,
+        workEmail: email
+      };
+    }
   });
 
   importStats = {
@@ -586,17 +754,11 @@ function deduplicateParticipants(records = []) {
     candidateRecords: records.length,
     importedRows: uniqueRecords.length,
     duplicatesRemoved,
-    missingWorkEmail
+    missingWorkEmail,
+    missingTimestamp
   };
 
   return uniqueRecords;
-}
-
-/**
- * Retrieve the latest CSV import statistics.
- */
-export function getImportStats() {
-  return { ...importStats };
 }
 
 /* =========================================================
@@ -1033,11 +1195,17 @@ function convertRows() {
 
     output.agency = agencyName(row);
 
-    /* Work Email is used internally for deduplication only. */
+    /* Internal participant identification. */
 
     output.workEmail = normaliseEmail(
       getValue(row, mapping.workEmail)
     ) || null;
+
+    /* Internal assessment timestamp. */
+
+    output.assessmentTimestamp = parseTimestamp(
+      getValue(row, mapping.timestamp)
+    );
 
     /* Demographics. */
 
@@ -1099,7 +1267,7 @@ function convertRows() {
 
     /*
      * Shoulder mobility:
-     * Use the worse side (the lower score) when both sides
+     * Use the worse side (lower score) when both sides
      * are available. If only one side is present, use it.
      */
 
@@ -1124,12 +1292,6 @@ function convertRows() {
       output.shoulderLeft = null;
       output.shoulderRight = right;
     }
-
-    /*
-     * Participant names are not imported.
-     * Work Email is retained internally only so duplicate
-     * participants can be removed before report analysis.
-     */
 
     return output;
 
@@ -1335,8 +1497,13 @@ export function clearParticipants() {
     candidateRecords: 0,
     importedRows: 0,
     duplicatesRemoved: 0,
-    missingWorkEmail: 0
+    missingWorkEmail: 0,
+    missingTimestamp: 0
   };
+
+  rawHeaders = [];
+  rawRows = [];
+  mapping = {};
 
   const tbody = $("inputTable")?.querySelector("tbody");
 
@@ -1393,7 +1560,8 @@ export async function importCSV(file) {
     candidateRecords: 0,
     importedRows: 0,
     duplicatesRemoved: 0,
-    missingWorkEmail: 0
+    missingWorkEmail: 0,
+    missingTimestamp: 0
   };
 
   renderMapping(rawHeaders);
@@ -1418,14 +1586,23 @@ export function applyCSVMapping() {
 
   if (!mapping.workEmail) {
     throw new Error(
-      'The "Work Email" column could not be detected. Please check the CSV column mapping and select the Work Email column before importing. Duplicate participants cannot be identified without it.'
+      'The "Work Email" column could not be detected. Please map it before importing.'
     );
   }
 
+  if (!mapping.timestamp) {
+    throw new Error(
+      'The assessment timestamp column could not be detected. Please map it before importing.'
+    );
+  }
+
+  // Convert CSV rows into participant records.
   const convertedRecords = convertRows();
 
-  // Deduplicate globally across agencies before analysis.
-  importedRecords = deduplicateParticipants(convertedRecords);
+  // Keep only the latest record for each participant.
+  importedRecords = deduplicateParticipants(
+    convertedRecords
+  );
 
   const tbody = $("inputTable")?.querySelector("tbody");
 
@@ -1610,6 +1787,15 @@ export function loadSample() {
       pbfCategory: "Normal"
     }
   ];
+
+  importStats = {
+    sourceRows: importedRecords.length,
+    candidateRecords: importedRecords.length,
+    importedRows: importedRecords.length,
+    duplicatesRemoved: 0,
+    missingWorkEmail: 0,
+    missingTimestamp: 0
+  };
 
   const tbody = $("inputTable")?.querySelector("tbody");
 
