@@ -42,6 +42,7 @@ import {
 
 import {
   setOutlierRecords,
+  setOutlierAgency,
   getAnalysisRecords,
   initialiseOutlierUI
 } from "./outlier-ui.js";
@@ -163,22 +164,20 @@ function refreshAgencyPicker() {
  * 1. Synchronise participant records.
  * 2. Apply the outlier exclusion setting.
  * 3. Filter the cleaned records by agency.
- *
- * This ensures every report uses the same
- * outlier-cleaned dataset.
+ * Outlier detection is calculated independently
+ * for the selected agency.
  */
 function selectedRecords(
   name = $("agencySelect").value
 ) {
+  // Synchronise the complete participant dataset.
   syncOutlierRecords();
 
-  const records = getAnalysisRecords();
+  // Set the agency before calculating outliers.
+  setOutlierAgency(name);
 
-  return name === ALL
-    ? records
-    : records.filter(record =>
-        agencyOf(record) === name
-      );
+  // Return only this agency's cleaned records.
+  return getAnalysisRecords();
 }
 
 /* =========================================================
@@ -532,10 +531,14 @@ function setup() {
      7H. AGENCY SELECTION AND REPORT REFRESH
   ------------------------------------------------------- */
 
-  $("agencySelect").addEventListener(
-    "change",
-    generate
-  );
+$("agencySelect").addEventListener(
+  "change",
+  () => {
+    setOutlierAgency($("agencySelect").value);
+
+    generate();
+  }
+);
 
   $("build").addEventListener(
     "click",
