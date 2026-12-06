@@ -48,6 +48,7 @@ export function demographicDonuts(records) {
   `;
 }
 
+
 export function ageSexFigure(records) {
   const AGE_GROUP_ORDER = [
     "Under 30",
@@ -111,15 +112,28 @@ export function ageSexFigure(records) {
     0
   );
 
-  const width = Math.max(760, 150 + data.length * 105);
+  /* -------------------------------------------------------
+     CHART DIMENSIONS
+  ------------------------------------------------------- */
+
+  const width = Math.max(900, 150 + data.length * 140);
   const height = 440;
+
   const left = 78;
   const top = 28;
+
   const plotW = width - 130;
   const plotH = 300;
 
   const slot = plotW / data.length;
-  const barW = Math.min(54, slot * 0.58);
+  const barW = Math.min(54, slot * 0.42);
+
+  // Minimum segment height for displaying labels inside.
+  const MIN_LABEL_HEIGHT = 38;
+
+  /* -------------------------------------------------------
+     GRID LINES
+  ------------------------------------------------------- */
 
   const grid = [0, 25, 50, 75, 100]
     .map(value => {
@@ -144,6 +158,10 @@ export function ageSexFigure(records) {
       `;
     }).join("");
 
+  /* -------------------------------------------------------
+     DRAW STACKED COLUMNS AND LABELS
+  ------------------------------------------------------- */
+
   const columns = data.map((item, index) => {
     const x = left + slot * index + (slot - barW) / 2;
 
@@ -159,10 +177,105 @@ export function ageSexFigure(records) {
     const maleH = malePct / 100 * plotH;
 
     const baseY = top + plotH;
+
     const femaleY = baseY - femaleH;
     const maleY = femaleY - maleH;
 
-    return `
+    /**
+     * Generate a label for each segment.
+     *
+     * Large segments:
+     * Display percentage and count inside.
+     *
+     * Small segments:
+     * Display percentage and count outside
+     * with a connecting line.
+     */
+    function createSegmentLabel({
+      value,
+      percentage,
+      segmentY,
+      segmentHeight,
+      side
+    }) {
+      if (value === 0) return "";
+
+      const centreX = x + barW / 2;
+      const centreY = segmentY + segmentHeight / 2;
+
+      const labelText =
+        `${value.toLocaleString("en-SG")} (${fmt(percentage)}%)`;
+
+      // Sufficient space inside the segment.
+      if (segmentHeight >= MIN_LABEL_HEIGHT) {
+        return `
+          <text
+            x="${centreX}"
+            y="${centreY - 5}"
+            text-anchor="middle"
+            fill="#ffffff"
+            font-family="Arial, sans-serif"
+            font-size="12"
+            font-weight="bold"
+          >${fmt(percentage)}%</text>
+
+          <text
+            x="${centreX}"
+            y="${centreY + 12}"
+            text-anchor="middle"
+            fill="#ffffff"
+            font-family="Arial, sans-serif"
+            font-size="12"
+            font-weight="bold"
+          >${value}</text>
+        `;
+      }
+
+      // Small segment: place label outside the bar.
+      const labelX = side === "left"
+        ? x - 7
+        : x + barW + 7;
+
+      const anchor = side === "left"
+        ? "end"
+        : "start";
+
+      const lineStartX = side === "left"
+        ? x
+        : x + barW;
+
+      const lineEndX = side === "left"
+        ? labelX + 3
+        : labelX - 3;
+
+      return `
+        <line
+          x1="${lineStartX}"
+          y1="${centreY}"
+          x2="${lineEndX}"
+          y2="${centreY}"
+          stroke="#34495e"
+          stroke-width="1"
+        />
+
+        <text
+          x="${labelX}"
+          y="${centreY + 4}"
+          text-anchor="${anchor}"
+          fill="#263746"
+          font-family="Arial, sans-serif"
+          font-size="11"
+          font-weight="bold"
+          paint-order="stroke"
+          stroke="#ffffff"
+          stroke-width="3"
+          stroke-linejoin="round"
+        >${esc(labelText)}</text>
+      `;
+    }
+
+    // Draw female and male segments.
+    const femaleBar = `
       <rect
         x="${x}"
         y="${femaleY}"
@@ -170,7 +283,9 @@ export function ageSexFigure(records) {
         height="${femaleH}"
         fill="${C.female}"
       />
+    `;
 
+    const maleBar = `
       <rect
         x="${x}"
         y="${maleY}"
@@ -178,45 +293,47 @@ export function ageSexFigure(records) {
         height="${maleH}"
         fill="${C.male}"
       />
+    `;
+
+    // Female small-segment labels go to the right.
+    const femaleLabel = createSegmentLabel({
+      value: item.female,
+      percentage: femalePct,
+      segmentY: femaleY,
+      segmentHeight: femaleH,
+      side: "right"
+    });
+
+    // Male small-segment labels go to the left.
+    const maleLabel = createSegmentLabel({
+      value: item.male,
+      percentage: malePct,
+      segmentY: maleY,
+      segmentHeight: maleH,
+      side: "left"
+    });
+
+    return `
+      ${femaleBar}
+      ${maleBar}
+
+      ${femaleLabel}
+      ${maleLabel}
 
       <text
         x="${x + barW / 2}"
-        y="${top + plotH + 25}"
+        y="${baseY + 25}"
         text-anchor="middle"
         class="chart-label"
       >${esc(item.age)}</text>
-
-      <text
-        x="${x + barW / 2}"
-        y="${femaleY + Math.max(16, femaleH / 2) - 5}"
-        text-anchor="middle"
-        class="column-label"
-      >${fmt(femalePct)}%</text>
-
-      <text
-        x="${x + barW / 2}"
-        y="${femaleY + Math.max(16, femaleH / 2) + 11}"
-        text-anchor="middle"
-        class="column-label"
-      >${item.female}</text>
-
-      <text
-        x="${x + barW / 2}"
-        y="${maleY + Math.max(16, maleH / 2) - 5}"
-        text-anchor="middle"
-        class="column-label"
-      >${fmt(malePct)}%</text>
-
-      <text
-        x="${x + barW / 2}"
-        y="${maleY + Math.max(16, maleH / 2) + 11}"
-        text-anchor="middle"
-        class="column-label"
-      >${item.male}</text>
     `;
   }).join("");
 
-   const ageSexLegend = svgLegend(
+  /* -------------------------------------------------------
+     LEGEND
+  ------------------------------------------------------- */
+
+  const ageSexLegend = svgLegend(
     [
       { label: "Female", color: C.female },
       { label: "Male", color: C.male }
@@ -229,6 +346,10 @@ export function ageSexFigure(records) {
     }
   );
 
+  /* -------------------------------------------------------
+     CHART
+  ------------------------------------------------------- */
+
   const chart = figure(
     titleWithN(
       "Figure 1. Percentage distribution of female and male staff within each age group",
@@ -237,11 +358,20 @@ export function ageSexFigure(records) {
 
     `
       <svg
+        xmlns="http://www.w3.org/2000/svg"
         class="chart-svg age-sex-chart"
         viewBox="0 0 ${width} ${height + 40 + ageSexLegend.height}"
         width="${width}"
         height="${height + 40 + ageSexLegend.height}"
       >
+        <rect
+          x="0"
+          y="0"
+          width="${width}"
+          height="${height + 40 + ageSexLegend.height}"
+          fill="#ffffff"
+        />
+
         ${grid}
         ${columns}
 
@@ -265,7 +395,11 @@ export function ageSexFigure(records) {
     `,
     "Each stacked column totals 100%. Percentages use valid sex responses within that age group."
   );
-  
+
+  /* -------------------------------------------------------
+     TABLE 1
+  ------------------------------------------------------- */
+
   const tab = `
     <h4>
       Table 1. Sex distribution across age groups
@@ -294,3 +428,4 @@ export function ageSexFigure(records) {
 
   return chart + tab;
 }
+
