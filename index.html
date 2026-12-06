@@ -111,13 +111,19 @@
   </button>
 
   
+
 <section class="outlier-management">
-  <h3>Outlier Detection & Data Cleaning</h3>
+  <h3>Outlier Detection &amp; Data Cleaning</h3>
 
   <p>
-    Review potentially invalid assessment results before
-    generating the corporate health report.
+    Review potentially invalid assessment results for the
+    currently selected agency before generating the report.
   </p>
+
+  <div class="outlier-agency-summary">
+    <span>Currently analysing:</span>
+    <strong id="outlierAgencyLabel">All agencies (combined)</strong>
+  </div>
 
   <label for="outlierMethod">
     Detection method
@@ -180,6 +186,7 @@
     </table>
   </div>
 </section>
+
 
 
   <button class="good" id="generateAfterImport">
