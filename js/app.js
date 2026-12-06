@@ -4,6 +4,12 @@
  */
 
 import {
+  setOutlierRecords,
+  getAnalysisRecords,
+  initialiseOutlierUI
+} from "./outlier-ui.js";
+
+import {
   $,
   downloadFile,
   escapeHTML
@@ -108,7 +114,8 @@ function refreshAgencyPicker() {
  * Return records for the selected agency.
  */
 function selectedRecords(name = $("agencySelect").value) {
-  const records = readParticipants();
+  // Retrieve records after applying outlier settings.
+  const records = getAnalysisRecords();
 
   return name === ALL
     ? records
@@ -219,6 +226,8 @@ ${nodes.map(node => node.outerHTML).join("")}
   );
 }
 
+initialiseOutlierUI();
+
 /**
  * Set up page event listeners.
  */
@@ -266,6 +275,7 @@ function setup() {
   $("applyMapping").addEventListener("click", () => {
     try {
       const count = applyCSVMapping();
+      setOutlierRecords(readParticipants());
       const names = refreshAgencyPicker();
 
       $("generateAfterImport").disabled = count === 0;
@@ -310,6 +320,7 @@ function setup() {
    */
   $("sample").addEventListener("click", () => {
     loadSample();
+    setOutlierRecords(readParticipants());
     refreshAgencyPicker();
 
     $("generateAfterImport").disabled = false;
