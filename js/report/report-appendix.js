@@ -1,0 +1,167 @@
+/** Supplementary appendix builder. */
+import { readinessStages } from "../assessment-analysis.js";
+import { esc, fmt, table } from "./report-utils.js";
+import {
+  subgroupHTML,
+  distributionTable,
+  perceptionHTML,
+  numericSummaryTable
+} from "./report-health.js";
+
+export function appendix(records, model) {
+  let html = `
+    <h4>Blood pressure distribution by demographic group</h4>
+  `;
+
+  for (const group of [
+    "age",
+    "sex",
+    "designation"
+  ]) {
+    html += subgroupHTML(
+      records,
+      "bpCategory",
+      group,
+      `Blood pressure distribution by ${group}`
+    );
+  }
+
+
+  html += `
+    <h4>Body composition distributions</h4>
+  `;
+
+  for (const [key, label] of [
+    ["smmCat", "SMM"],
+    ["pbfCategory", "PBF"],
+    ["bmiCat", "BMI"]
+  ]) {
+    html += distributionTable(
+      records,
+      key,
+      `${label} distribution`
+    );
+
+    for (const group of [
+      "age",
+      "sex",
+      "designation"
+    ]) {
+      html += subgroupHTML(
+        records,
+        key,
+        group,
+        `${label} categories by ${group}`
+      );
+    }
+  }
+
+
+  html += distributionTable(
+    records,
+    "sedentaryCat",
+    "Distribution of staff by sedentary behaviour"
+  );
+
+
+  /* Muscle-strengthening activity. */
+
+  const strength = model.behavior[2] || {
+    met: 0,
+    notMet: 0,
+    n: 0,
+    percent: null
+  };
+
+  const strengthNotMetPercent = strength.n
+    ? strength.notMet / strength.n * 100
+    : 0;
+
+  html += `
+    <h4>Muscle-strengthening activity</h4>
+
+    ${table(
+      [
+        "Response",
+        "Count",
+        "Valid n",
+        "Percentage"
+      ],
+
+      [
+        [
+          "Meets: at least 2 days/week",
+          strength.met,
+          strength.n,
+          strength.percent == null
+            ? "—"
+            : `${fmt(strength.percent)}%`
+        ],
+        [
+          "Does not meet",
+          strength.notMet,
+          strength.n,
+          `${fmt(strengthNotMetPercent)}%`
+        ]
+      ]
+    )}
+  `;
+
+
+  /* Readiness to change. */
+
+  html += `
+    <h4>Readiness to change</h4>
+
+    ${table(
+      [
+        "Stage",
+        "Count",
+        "Valid n",
+        "Percentage"
+      ],
+
+      readinessStages.map(stage => {
+        const count = model.readiness[stage] || 0;
+
+        return [
+          esc(stage),
+          count,
+          model.rN,
+          `${fmt(
+            model.rN ? count / model.rN * 100 : 0
+          )}%`
+        ];
+      })
+    )}
+  `;
+
+
+  /* Perception of health and well-being. */
+
+  html += `
+    <h4>Perception of health and well-being</h4>
+    ${perceptionHTML(model, {})}
+  `;
+
+
+  /* Fitness results. */
+
+  html += `
+    <h4>Fitness results of staff</h4>
+
+    ${numericSummaryTable(
+      model.measures.filter(x =>
+        [
+          "bal",
+          "shoulder",
+          "grip",
+          "sitStand",
+          "stepHR"
+        ].includes(x.key)
+      )
+    )}
+  `;
+
+  return html;
+}
