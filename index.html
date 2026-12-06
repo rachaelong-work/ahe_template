@@ -110,6 +110,78 @@
     Apply field mapping / import rows
   </button>
 
+  
+<section class="outlier-management">
+  <h3>Outlier Detection & Data Cleaning</h3>
+
+  <p>
+    Review potentially invalid assessment results before
+    generating the corporate health report.
+  </p>
+
+  <label for="outlierMethod">
+    Detection method
+  </label>
+
+  <select id="outlierMethod">
+    <option value="range">
+      Accepted measurement ranges
+    </option>
+
+    <option value="statistical">
+      Statistical outliers (IQR)
+    </option>
+
+    <option value="both" selected>
+      Both methods
+    </option>
+  </select>
+
+  <label class="outlier-checkbox">
+    <input
+      type="checkbox"
+      id="excludeOutliers"
+    />
+    Exclude flagged measurements from analysis
+  </label>
+
+  <div class="outlier-summary">
+    <span>
+      Flagged measurements:
+      <strong id="outlierCount">0</strong>
+    </span>
+
+    <span>
+      Excluded measurements:
+      <strong id="excludedOutlierCount">0</strong>
+    </span>
+  </div>
+
+  <div class="outlier-table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Participant ID</th>
+          <th>Agency</th>
+          <th>Assessment</th>
+          <th>Value</th>
+          <th>Flag type</th>
+          <th>Reason</th>
+        </tr>
+      </thead>
+
+      <tbody id="outlierTableBody">
+        <tr>
+          <td colspan="6">
+            Import participant data to detect outliers.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+
   <button class="good" id="generateAfterImport">
     Generate report for selected agency
   </button>
