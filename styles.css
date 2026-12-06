@@ -1399,3 +1399,23 @@ footer {
     padding: 16px;
   }
 }
+
+
+.outlier-agency-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 14px;
+  margin: 12px 0;
+  background: #eef5fb;
+  border: 1px solid #cbddec;
+  border-radius: 8px;
+  color: #24445f;
+  font-size: 14px;
+}
+
+.outlier-agency-summary strong {
+  color: #073b68;
+}
+
