@@ -3,7 +3,16 @@
  * Keeps the public renderReport(records, meta) interface used by app.js.
  */
 import { analyse, readinessStages } from "../assessment-analysis.js";
-import { $, C, esc, fmt, put, putText, table } from "./utils.js";
+import { $ } from "../utils.js";
+
+import {
+  C,
+  esc,
+  fmt,
+  put,
+  putText,
+  table
+} from "./report-utils.js";
 import { donutChart } from "./report-charts.js";
 import { ageSexFigure, demographicDonuts } from "./report-demographics.js";
 import {
