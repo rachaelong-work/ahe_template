@@ -341,26 +341,46 @@ ${nodes.map(node => node.outerHTML).join("\n")}
  * Display duplicate participant records.
  */
 function refreshDuplicateDisplay() {
-  const duplicates = getDuplicateRecords();
+  const allDuplicates = getDuplicateRecords();
   const stats = getImportStats();
 
-  const button = $("showDuplicates");
-  const panel = $("duplicatePanel");
-  const tbody = $("duplicateTableBody");
+  const selectedAgency = $("agencySelect")?.value || "__ALL__";
 
+  const normalise = value =>
+    String(value || "Unassigned").trim().toLowerCase();
+
+  // Filter duplicate records according to the selected agency.
+  const duplicates = selectedAgency === "__ALL__"
+    ? allDuplicates
+    : allDuplicates.filter(record =>
+        normalise(record.agency) === normalise(selectedAgency)
+      );
+
+  // Count removed records for the selected agency.
+  const removedDuplicates = duplicates.filter(record =>
+    record.duplicateStatus.startsWith("Removed")
+  );
+
+  const button = $("showDuplicates");
+  const tbody = $("duplicateTableBody");
   const removedCount = $("duplicateRemovedCount");
   const reviewCount = $("duplicateReviewCount");
+  const agencyLabel = $("duplicateAgencyLabel");
+
+  if (agencyLabel) {
+    agencyLabel.textContent = selectedAgency === "__ALL__"
+      ? "All agencies (duplicates checked separately)"
+      : selectedAgency;
+  }
 
   if (button) {
-    button.textContent =
-      `Show Duplicates (${stats.duplicatesRemoved})`;
-
-    button.disabled = stats.duplicatesRemoved === 0;
+    button.textContent = `Show Duplicates (${removedDuplicates.length})`;
+    button.disabled = removedDuplicates.length === 0;
   }
 
   if (removedCount) {
     removedCount.textContent =
-      stats.duplicatesRemoved.toLocaleString("en-SG");
+      removedDuplicates.length.toLocaleString("en-SG");
   }
 
   if (reviewCount) {
@@ -372,23 +392,23 @@ function refreshDuplicateDisplay() {
 
   tbody.replaceChildren();
 
-  if (!duplicates.length) {
+  if (duplicates.length === 0) {
     const tr = document.createElement("tr");
     const td = document.createElement("td");
 
     td.colSpan = 5;
-    td.textContent = "No duplicate records found.";
+    td.textContent = selectedAgency === "__ALL__"
+      ? "No duplicate records found."
+      : `No duplicate records found for ${selectedAgency}.`;
 
-    tr.append(td);
-    tbody.append(tr);
+    tr.appendChild(td);
+    tbody.appendChild(tr);
 
     return;
   }
 
   const formatTimestamp = value => {
-    if (!Number.isFinite(value)) {
-      return "Unavailable";
-    }
+    if (!Number.isFinite(value)) return "Unavailable";
 
     return new Date(value).toLocaleString("en-SG", {
       day: "2-digit",
@@ -402,10 +422,9 @@ function refreshDuplicateDisplay() {
   duplicates.forEach(record => {
     const tr = document.createElement("tr");
 
-    tr.className =
-      record.duplicateStatus.startsWith("Kept")
-        ? "status-kept"
-        : "status-removed";
+    tr.className = record.duplicateStatus.startsWith("Kept")
+      ? "status-kept"
+      : "status-removed";
 
     const values = [
       record.workEmail,
@@ -417,14 +436,11 @@ function refreshDuplicateDisplay() {
 
     values.forEach(value => {
       const td = document.createElement("td");
-
-      // Use textContent to avoid inserting untrusted CSV data as HTML.
       td.textContent = String(value ?? "");
-
-      tr.append(td);
+      tr.appendChild(td);
     });
 
-    tbody.append(tr);
+    tbody.appendChild(tr);
   });
 }
 
@@ -829,6 +845,7 @@ $("agencySelect").addEventListener(
 $("showDuplicates").addEventListener("click", () => {
   refreshDuplicateDisplay();
 
+
   $("duplicatePanel").hidden = false;
 
   $("duplicatePanel").scrollIntoView({
@@ -849,3 +866,5 @@ $("closeDuplicates").addEventListener("click", () => {
 setup();
 
 refreshAgencyPicker();
+refreshDuplicateDisplay();
+generate();
