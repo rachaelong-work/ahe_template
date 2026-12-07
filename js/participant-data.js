@@ -339,6 +339,9 @@ let rawRows = [];
 let mapping = {};
 let importedRecords = null;
 
+// Records identified as duplicates during the latest import.
+let duplicateRecords = [];
+
 /* =========================================================
    2A. ADDITIONAL SOURCE FIELDS
 ========================================================= */
@@ -658,6 +661,17 @@ export function getImportStats() {
   return { ...importStats };
 }
 
+/**
+ * Retrieve duplicate records for the review interface.
+ *
+ * Includes:
+ * - The latest record retained.
+ * - Older records removed during deduplication.
+ */
+export function getDuplicateRecords() {
+  return duplicateRecords.map(record => ({ ...record }));
+}
+
 /* =========================================================
    3D. DEDUPLICATE PARTICIPANTS
 ========================================================= */
@@ -678,9 +692,13 @@ export function getImportStats() {
  * The complete latest record is retained.
  * Assessment fields are never mixed between records.
  */
+
 function deduplicateParticipants(records = []) {
   const emailToIndex = new Map();
   const uniqueRecords = [];
+
+  const removedRecords = [];
+  const duplicateEmails = new Set();
 
   let duplicatesRemoved = 0;
   let missingWorkEmail = 0;
@@ -695,6 +713,7 @@ function deduplicateParticipants(records = []) {
       ? record.assessmentTimestamp
       : null;
 
+    // Records without email are retained.
     if (!email) {
       missingWorkEmail++;
 
@@ -710,7 +729,7 @@ function deduplicateParticipants(records = []) {
       missingTimestamp++;
     }
 
-    // First occurrence.
+    // First occurrence of this email.
     if (!emailToIndex.has(email)) {
       emailToIndex.set(email, uniqueRecords.length);
 
@@ -722,8 +741,9 @@ function deduplicateParticipants(records = []) {
       return;
     }
 
-    // Duplicate participant found.
+    // Duplicate participant identified.
     duplicatesRemoved++;
+    duplicateEmails.add(email);
 
     const existingIndex = emailToIndex.get(email);
     const existingRecord = uniqueRecords[existingIndex];
@@ -742,12 +762,46 @@ function deduplicateParticipants(records = []) {
       );
 
     if (shouldReplace) {
+      // Previous record becomes the removed record.
+      removedRecords.push({
+        ...existingRecord,
+        workEmail: email,
+        duplicateStatus: "Removed — older result"
+      });
+
+      // Newer record replaces it.
       uniqueRecords[existingIndex] = {
         ...record,
         workEmail: email
       };
+
+    } else {
+      // Existing record remains.
+      // Current record is removed.
+      removedRecords.push({
+        ...record,
+        workEmail: email,
+        duplicateStatus: "Removed — older or equal result"
+      });
     }
   });
+
+  // Build the duplicate review list.
+  // Include both removed records and retained latest records.
+  const retainedDuplicateRecords = uniqueRecords
+    .filter(record =>
+      record.workEmail &&
+      duplicateEmails.has(record.workEmail)
+    )
+    .map(record => ({
+      ...record,
+      duplicateStatus: "Kept — latest result"
+    }));
+
+  duplicateRecords = [
+    ...retainedDuplicateRecords,
+    ...removedRecords
+  ];
 
   importStats = {
     ...importStats,
@@ -1491,6 +1545,7 @@ export function readParticipants() {
 
 export function clearParticipants() {
   importedRecords = null;
+   duplicateRecords = [];
 
   importStats = {
     sourceRows: 0,
@@ -1630,6 +1685,7 @@ export function csvTemplate() {
 ========================================================= */
 
 export function loadSample() {
+   duplicateRecords = [];
   importedRecords = [
     {
       agency: "Agency A",
