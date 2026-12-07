@@ -106,10 +106,72 @@
 
   <div id="columnMapping" class="mapping" hidden></div>
 
+<div class="import-actions">
   <button class="good" id="applyMapping">
     Apply field mapping / import rows
   </button>
 
+  <button class="light" id="showDuplicates" disabled>
+    Show Duplicates (0)
+  </button>
+</div>
+
+<section id="duplicatePanel" class="duplicate-management" hidden>
+
+  <div class="duplicate-heading">
+    <div>
+      <h3>Duplicate Participant Records</h3>
+      <p class="hint">
+        Review retained and removed records identified using Work Email.
+      </p>
+    </div>
+
+    <button class="light" id="closeDuplicates">
+      Close
+    </button>
+  </div>
+
+  <div class="duplicate-summary">
+    <span>
+      Duplicate records removed:
+      <strong id="duplicateRemovedCount">0</strong>
+    </span>
+
+    <span>
+      Duplicate records reviewed:
+      <strong id="duplicateReviewCount">0</strong>
+    </span>
+  </div>
+
+  <div class="duplicate-table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Work Email</th>
+          <th>Participant ID</th>
+          <th>Agency</th>
+          <th>Assessment Timestamp</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+
+      <tbody id="duplicateTableBody">
+        <tr>
+          <td colspan="5">
+            No duplicate records to display.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p class="figure-note">
+    Only records marked "Kept — latest result" are included
+    in report generation. Removed records are retained here
+    for review only.
+  </p>
+
+</section>
   
 
 <section class="outlier-management">
