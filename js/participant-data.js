@@ -694,11 +694,10 @@ export function getDuplicateRecords() {
  */
 
 function deduplicateParticipants(records = []) {
-  const emailToIndex = new Map();
+  const recordIndex = new Map();
   const uniqueRecords = [];
-
   const removedRecords = [];
-  const duplicateEmails = new Set();
+  const duplicateKeys = new Set();
 
   let duplicatesRemoved = 0;
   let missingWorkEmail = 0;
@@ -706,14 +705,14 @@ function deduplicateParticipants(records = []) {
 
   records.forEach(record => {
     const email = normaliseEmail(record.workEmail);
+    const agency = String(record.agency || "Unassigned")
+      .trim()
+      .toLowerCase();
 
-    const timestamp = Number.isFinite(
-      record.assessmentTimestamp
-    )
+    const timestamp = Number.isFinite(record.assessmentTimestamp)
       ? record.assessmentTimestamp
       : null;
 
-    // Records without email are retained.
     if (!email) {
       missingWorkEmail++;
 
@@ -729,9 +728,11 @@ function deduplicateParticipants(records = []) {
       missingTimestamp++;
     }
 
-    // First occurrence of this email.
-    if (!emailToIndex.has(email)) {
-      emailToIndex.set(email, uniqueRecords.length);
+    // Duplicate detection is specific to each agency.
+    const duplicateKey = `${agency}::${email}`;
+
+    if (!recordIndex.has(duplicateKey)) {
+      recordIndex.set(duplicateKey, uniqueRecords.length);
 
       uniqueRecords.push({
         ...record,
@@ -741,11 +742,10 @@ function deduplicateParticipants(records = []) {
       return;
     }
 
-    // Duplicate participant identified.
     duplicatesRemoved++;
-    duplicateEmails.add(email);
+    duplicateKeys.add(duplicateKey);
 
-    const existingIndex = emailToIndex.get(email);
+    const existingIndex = recordIndex.get(duplicateKey);
     const existingRecord = uniqueRecords[existingIndex];
 
     const existingTimestamp = Number.isFinite(
@@ -762,22 +762,18 @@ function deduplicateParticipants(records = []) {
       );
 
     if (shouldReplace) {
-      // Previous record becomes the removed record.
       removedRecords.push({
         ...existingRecord,
         workEmail: email,
         duplicateStatus: "Removed — older result"
       });
 
-      // Newer record replaces it.
       uniqueRecords[existingIndex] = {
         ...record,
         workEmail: email
       };
 
     } else {
-      // Existing record remains.
-      // Current record is removed.
       removedRecords.push({
         ...record,
         workEmail: email,
@@ -786,13 +782,19 @@ function deduplicateParticipants(records = []) {
     }
   });
 
-  // Build the duplicate review list.
-  // Include both removed records and retained latest records.
+  // Include the retained latest record for every duplicate group.
   const retainedDuplicateRecords = uniqueRecords
-    .filter(record =>
-      record.workEmail &&
-      duplicateEmails.has(record.workEmail)
-    )
+    .filter(record => {
+      const email = normaliseEmail(record.workEmail);
+
+      if (!email) return false;
+
+      const agency = String(record.agency || "Unassigned")
+        .trim()
+        .toLowerCase();
+
+      return duplicateKeys.has(`${agency}::${email}`);
+    })
     .map(record => ({
       ...record,
       duplicateStatus: "Kept — latest result"
