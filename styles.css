@@ -1419,3 +1419,106 @@ footer {
   color: #073b68;
 }
 
+
+/* =========================================================
+   DUPLICATE REVIEW
+========================================================= */
+
+.import-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.import-actions button {
+  flex: 1;
+}
+
+.duplicate-management {
+  margin: 18px 0;
+  padding: 18px;
+  background: #f8fafc;
+  border: 1px solid #dce5ec;
+  border-radius: 10px;
+}
+
+.duplicate-management[hidden] {
+  display: none !important;
+}
+
+.duplicate-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.duplicate-heading h3 {
+  margin-top: 0;
+  margin-bottom: 5px;
+}
+
+.duplicate-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding: 12px;
+  margin-bottom: 14px;
+  background: #eef3f8;
+  border-radius: 7px;
+  font-size: 14px;
+}
+
+.duplicate-summary strong {
+  color: #073b68;
+}
+
+.duplicate-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.duplicate-table-wrapper table {
+  width: 100%;
+  min-width: 650px;
+  border-collapse: collapse;
+  background: #ffffff;
+}
+
+.duplicate-table-wrapper th,
+.duplicate-table-wrapper td {
+  padding: 10px;
+  border: 1px solid #dce5ec;
+  text-align: left;
+  font-size: 13px;
+}
+
+.duplicate-table-wrapper th {
+  background: #eaf0f5;
+  color: #173b59;
+  font-weight: 700;
+}
+
+.duplicate-table-wrapper tr.status-kept td:last-child {
+  color: #18794e;
+  font-weight: 700;
+}
+
+.duplicate-table-wrapper tr.status-removed td:last-child {
+  color: #b45309;
+  font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  .duplicate-heading {
+    flex-direction: column;
+  }
+
+  .import-actions {
+    flex-direction: column;
+  }
+}
+
+
