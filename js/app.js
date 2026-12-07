@@ -28,6 +28,8 @@ import {
   applyCSVMapping,
   csvTemplate,
   loadSample,
+  getDuplicateRecords,
+  getImportStats,
   FIELDS
 } from "./participant-data.js";
 
@@ -334,6 +336,98 @@ ${nodes.map(node => node.outerHTML).join("\n")}
   );
 }
 
+
+/**
+ * Display duplicate participant records.
+ */
+function refreshDuplicateDisplay() {
+  const duplicates = getDuplicateRecords();
+  const stats = getImportStats();
+
+  const button = $("showDuplicates");
+  const panel = $("duplicatePanel");
+  const tbody = $("duplicateTableBody");
+
+  const removedCount = $("duplicateRemovedCount");
+  const reviewCount = $("duplicateReviewCount");
+
+  if (button) {
+    button.textContent =
+      `Show Duplicates (${stats.duplicatesRemoved})`;
+
+    button.disabled = stats.duplicatesRemoved === 0;
+  }
+
+  if (removedCount) {
+    removedCount.textContent =
+      stats.duplicatesRemoved.toLocaleString("en-SG");
+  }
+
+  if (reviewCount) {
+    reviewCount.textContent =
+      duplicates.length.toLocaleString("en-SG");
+  }
+
+  if (!tbody) return;
+
+  tbody.replaceChildren();
+
+  if (!duplicates.length) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+
+    td.colSpan = 5;
+    td.textContent = "No duplicate records found.";
+
+    tr.append(td);
+    tbody.append(tr);
+
+    return;
+  }
+
+  const formatTimestamp = value => {
+    if (!Number.isFinite(value)) {
+      return "Unavailable";
+    }
+
+    return new Date(value).toLocaleString("en-SG", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+  };
+
+  duplicates.forEach(record => {
+    const tr = document.createElement("tr");
+
+    tr.className =
+      record.duplicateStatus.startsWith("Kept")
+        ? "status-kept"
+        : "status-removed";
+
+    const values = [
+      record.workEmail,
+      record.id,
+      record.agency,
+      formatTimestamp(record.assessmentTimestamp),
+      record.duplicateStatus
+    ];
+
+    values.forEach(value => {
+      const td = document.createElement("td");
+
+      // Use textContent to avoid inserting untrusted CSV data as HTML.
+      td.textContent = String(value ?? "");
+
+      tr.append(td);
+    });
+
+    tbody.append(tr);
+  });
+}
+
 /* =========================================================
    7. APPLICATION SETUP
 ========================================================= */
@@ -419,6 +513,7 @@ function setup() {
          * applyCSVMapping() in participant-data.js.
          */
         const count = applyCSVMapping();
+         refreshDuplicateDisplay();
 
         /*
          * Pass the deduplicated records to the
@@ -496,6 +591,7 @@ function setup() {
     "click",
     () => {
       loadSample();
+       refreshDuplicateDisplay();
 
       /*
        * Refresh outlier detection with sample records.
@@ -726,6 +822,24 @@ $("agencySelect").addEventListener(
     }
   );
 
+/* -------------------------------------------------------
+   DUPLICATE REVIEW BUTTONS
+------------------------------------------------------- */
+
+$("showDuplicates").addEventListener("click", () => {
+  refreshDuplicateDisplay();
+
+  $("duplicatePanel").hidden = false;
+
+  $("duplicatePanel").scrollIntoView({
+    behavior: "smooth",
+    block: "nearest"
+  });
+});
+
+$("closeDuplicates").addEventListener("click", () => {
+  $("duplicatePanel").hidden = true;
+});
 }
 
 /* =========================================================
