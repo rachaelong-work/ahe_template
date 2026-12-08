@@ -9,6 +9,10 @@ import {
   numericSummaryTable
 } from "./report-health.js";
 
+import {
+  participantFitnessTable
+} from "./report-fitness.js";
+
 export function appendix(records, model) {
   let html = `
     <h4>Blood pressure distribution by demographic group</h4>
@@ -148,21 +152,27 @@ export function appendix(records, model) {
 
   /* Fitness results. */
 
-  html += `
-    <h4>Fitness results of staff</h4>
+/* Fitness results. */
 
-    ${numericSummaryTable(
-      model.measures.filter(x =>
-        [
-          "bal",
-          "shoulder",
-          "grip",
-          "sitStand",
-          "stepHR"
-        ].includes(x.key)
-      )
-    )}
-  `;
+html += `
+  <h4>Fitness results of staff</h4>
+
+  ${participantFitnessTable(model)}
+
+  <h4>Fitness Indicator Descriptive Statistics</h4>
+
+  ${numericSummaryTable(
+    model.measures.filter(x =>
+      [
+        "bal",
+        "shoulder",
+        "grip",
+        "sitStand",
+        "stepHR"
+      ].includes(x.key)
+    )
+  )}
+`;
 
   return html;
 }
