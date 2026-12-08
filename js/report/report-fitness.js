@@ -1,13 +1,13 @@
 
 /**
- * Fitness performance summary table.
+ * Fitness performance classification summary table.
  *
- * Groups the existing ASTAR classifications into:
- * - Below Average: Very Poor, Poor, Below Average
- * - Average: Average
- * - Above Average: Above Average, Good, Excellent
+ * Each row represents a fitness assessment.
+ * Each column represents an ASTAR performance category.
  *
- * Does not change the existing fitness norms or classifications.
+ * Cell format: Number of participants (percentage).
+ *
+ * Existing fitness norms and classifications are retained.
  */
 
 import { esc, fmt, table } from "./report-utils.js";
@@ -19,20 +19,30 @@ const FITNESS_ASSESSMENTS = [
   },
   {
     key: "shoulder",
-    label: "Flexibility"
+    label: "Shoulder Mobility"
   },
   {
     key: "grip",
-    label: "Muscular Strength"
+    label: "Handgrip Strength"
   },
   {
     key: "sitStand",
-    label: "Muscular Endurance"
+    label: "1-Minute Sit-to-Stand"
   },
   {
     key: "step",
-    label: "Cardiorespiratory Fitness"
+    label: "3-Minute Step Test"
   }
+];
+
+const FITNESS_CATEGORIES = [
+  "Very Poor",
+  "Poor",
+  "Below Average",
+  "Average",
+  "Above Average",
+  "Good",
+  "Excellent"
 ];
 
 function normaliseCategory(category) {
@@ -43,30 +53,10 @@ function normaliseCategory(category) {
     .replace(/\s+/g, " ");
 }
 
-function getPerformanceBand(category) {
-  const value = normaliseCategory(category);
-
-  if (
-    ["very poor", "poor", "below average"].includes(value)
-  ) {
-    return "belowAverage";
-  }
-
-  if (value === "average") {
-    return "average";
-  }
-
-  if (
-    ["above average", "good", "excellent"].includes(value)
-  ) {
-    return "aboveAverage";
-  }
-
-  return null;
-}
-
 function formatCount(count, total) {
-  if (!total) return "0 (0%)";
+  if (total === 0) {
+    return "0 (0%)";
+  }
 
   const percentage = (count / total) * 100;
 
@@ -77,32 +67,40 @@ export function participantFitnessTable(model) {
   const participants = model.fitnessResults || [];
 
   const rows = FITNESS_ASSESSMENTS.map(assessment => {
-    const counts = {
-      belowAverage: 0,
-      average: 0,
-      aboveAverage: 0
-    };
+    const counts = {};
+
+    FITNESS_CATEGORIES.forEach(category => {
+      counts[category] = 0;
+    });
 
     let total = 0;
 
     participants.forEach(participant => {
       const result = participant.results?.[assessment.key];
 
-      if (!result || !result.category) return;
+      if (!result || !result.category) {
+        return;
+      }
 
-      const band = getPerformanceBand(result.category);
+      const category = normaliseCategory(result.category);
 
-      if (!band) return;
+      const matchedCategory = FITNESS_CATEGORIES.find(
+        item => normaliseCategory(item) === category
+      );
 
-      counts[band]++;
+      if (!matchedCategory) {
+        return;
+      }
+
+      counts[matchedCategory]++;
       total++;
     });
 
     return [
-      esc(`${assessment.label} (n=${total})`),
-      formatCount(counts.belowAverage, total),
-      formatCount(counts.average, total),
-      formatCount(counts.aboveAverage, total)
+      `${esc(assessment.label)} (n=${total})`,
+      ...FITNESS_CATEGORIES.map(category =>
+        formatCount(counts[category], total)
+      )
     ];
   });
 
@@ -110,22 +108,26 @@ export function participantFitnessTable(model) {
     <h4>Fitness Performance of Staff</h4>
 
     <p class="figure-note">
-      Staff performance is grouped into three categories:
-      below average, average and above average. Below average
-      combines Very Poor, Poor and Below Average classifications.
-      Above average combines Above Average, Good and Excellent
-      classifications. Percentages are calculated using the number
-      of participants with a valid result for each assessment.
-      Existing age- and sex-specific ASTAR reference norms
-      are retained.
+      The table presents the distribution of staff fitness
+      performance across the seven classification categories
+      based on the existing age- and sex-specific ASTAR
+      reference norms. Each cell shows the number of
+      participants followed by the percentage in brackets.
+      Percentages are calculated using the number of
+      participants with a valid classification for each
+      respective fitness assessment.
     </p>
 
     ${table(
       [
         "Fitness Component",
+        "Very Poor",
+        "Poor",
         "Below Average",
         "Average",
-        "Above Average"
+        "Above Average",
+        "Good",
+        "Excellent"
       ],
       rows
     )}
