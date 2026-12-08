@@ -272,23 +272,25 @@ export function renderReport(records, meta = {}) {
      FITNESS RESULTS
   ------------------------------------------------------- */
 
-  put("fitnessCharts", "");
+html += `
+  <h4>Fitness results of staff</h4>
 
-  put(
-    "fitnessTables",
+  ${participantFitnessTable(model)}
 
-    numericSummaryTable(
-      model.measures.filter(x =>
-        [
-          "bal",
-          "shoulder",
-          "grip",
-          "sitStand",
-          "stepHR"
-        ].includes(x.key)
-      )
+  <h4>Fitness Indicator Descriptive Statistics</h4>
+
+  ${numericSummaryTable(
+    model.measures.filter(x =>
+      [
+        "bal",
+        "shoulder",
+        "grip",
+        "sitStand",
+        "stepHR"
+      ].includes(x.key)
     )
-  );
+  )}
+`;
 
 
   /* -------------------------------------------------------
