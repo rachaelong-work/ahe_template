@@ -1521,4 +1521,37 @@ footer {
   }
 }
 
+/* =========================================================
+   PARTICIPANT FITNESS CLASSIFICATION TABLE
+========================================================= */
+
+.report-table {
+  font-size: 11px;
+}
+
+.report-table th,
+.report-table td {
+  padding: 7px 8px;
+  vertical-align: middle;
+}
+
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+@media print {
+  .table-wrap {
+    overflow: visible;
+  }
+
+  .report-table {
+    font-size: 9px;
+  }
+
+  .report-table tr {
+    break-inside: avoid;
+  }
+}
+
 
