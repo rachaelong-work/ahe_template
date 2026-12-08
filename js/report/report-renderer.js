@@ -370,28 +370,14 @@ export function renderReport(records, meta = {}) {
    * The table uses the shared report-fitness.js module.
    */
 
-  put(
-    "fitnessTables",
+/* Fitness results summary table. */
 
-    `
-      ${participantFitnessTable(model)}
-
-      <h4>Fitness Indicator Descriptive Statistics</h4>
-
-      ${numericSummaryTable(
-        model.measures.filter(x =>
-          [
-            "bal",
-            "shoulder",
-            "grip",
-            "sitStand",
-            "stepHR"
-          ].includes(x.key)
-        )
-      )}
-    `
-  );
-
+put(
+  "fitnessTables",
+  `
+    ${participantFitnessTable(model)}
+  `
+);
 
   /* -------------------------------------------------------
      KEY FINDINGS
