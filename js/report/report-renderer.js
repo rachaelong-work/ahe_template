@@ -1,9 +1,20 @@
+
 /**
  * Main AHE report assembly.
  * Keeps the public renderReport(records, meta) interface used by app.js.
  */
-import { analyse, readinessStages } from "../assessment-analysis.js";
+
+import {
+  analyse,
+  readinessStages
+} from "../assessment-analysis.js";
+
 import { $ } from "../utils.js";
+
+
+/* =========================================================
+   REPORT UTILITIES
+========================================================= */
 
 import {
   C,
@@ -13,98 +24,45 @@ import {
   putText,
   table
 } from "./report-utils.js";
+
+
+/* =========================================================
+   REPORT MODULES
+========================================================= */
+
 import { donutChart } from "./report-charts.js";
-import { ageSexFigure, demographicDonuts } from "./report-demographics.js";
+
+import {
+  ageSexFigure,
+  demographicDonuts
+} from "./report-demographics.js";
+
 import {
   stackedCategoryBars,
   distributionTable,
   perceptionHTML,
   numericSummaryTable
 } from "./report-health.js";
+
 import {
   comparisonBar,
   sedentaryChart,
   readinessFigure
 } from "./report-lifestyle.js";
+
 import { appendix } from "./report-appendix.js";
+
+import {
+  participantFitnessTable
+} from "./report-fitness.js";
 
 
 /* =========================================================
-   PARTICIPANT FITNESS CLASSIFICATION TABLE
+   MAIN REPORT RENDERER
 ========================================================= */
 
-function participantFitnessTable(model) {
-  const participants = model.fitnessResults || [];
-
-  if (!participants.length) {
-    return `
-      <h4>Participant Fitness Performance Classification</h4>
-      <p class="hint">
-        No participant fitness classifications available.
-      </p>
-    `;
-  }
-
-  const formatResult = result => {
-    if (!result || !result.category) {
-      return "Not classified";
-    }
-
-    const score = result.value == null
-      ? ""
-      : ` (${fmt(result.value)})`;
-
-    return `${esc(result.category)}${score}`;
-  };
-
-  const rows = participants.map(participant => {
-    const results = participant.results || {};
-
-    return [
-      esc(participant.id || "—"),
-      esc(participant.agency || "—"),
-      participant.ageYears == null
-        ? "—"
-        : fmt(participant.ageYears, 0),
-      esc(participant.sex || "—"),
-      formatResult(results.shoulder),
-      formatResult(results.grip),
-      formatResult(results.balance),
-      formatResult(results.sitStand),
-      formatResult(results.step)
-    ];
-  });
-
-  return `
-    <h4>Participant Fitness Performance Classification</h4>
-
-    <p class="figure-note">
-      Individual classifications are based on the existing
-      age- and sex-specific ASTAR reference norms.
-      Values in brackets represent assessment scores.
-      Handgrip strength uses the highest valid attempt,
-      while shoulder mobility uses the worse shoulder result.
-    </p>
-
-    ${table(
-      [
-        "Participant ID",
-        "Agency",
-        "Age",
-        "Sex",
-        "Shoulder Mobility (cm)",
-        "Handgrip (kg)",
-        "Balance (sec)",
-        "Sit-to-Stand (reps)",
-        "3-Minute Step Test (bpm)"
-      ],
-      rows
-    )}
-  `;
-}
-
-
 export function renderReport(records, meta = {}) {
+
   const model = analyse(records);
 
   const company = meta.company || "Agency";
@@ -121,22 +79,27 @@ export function renderReport(records, meta = {}) {
 
   putText(
     "outMeta",
+
     `Assessment: ${meta.programme || "AHE assessment"} · Date: ${meta.date || "Not stated"} · Participants: ${model.n.toLocaleString("en-SG")} · Prepared by: ${meta.author || "Not stated"}`
   );
 
   putText(
     "overview",
+
     `This report summarises ${model.n.toLocaleString("en-SG")} participant records for ${company}. Each percentage uses valid responses for the relevant measure; missing and unclassifiable responses are excluded from that denominator.`
   );
 
   putText(
     "aboutOut",
+
     meta.about ||
+
       "This report presents group-level descriptive results from the supplied AHE assessment data. It is intended for programme planning and does not constitute an individual clinical assessment."
   );
 
   putText(
     "demoNarrative",
+
     "Demographic distributions are calculated using valid recorded responses. Percentages within each age group use that age group's valid sex responses."
   );
 
@@ -148,6 +111,7 @@ export function renderReport(records, meta = {}) {
 
   put(
     "demoBars",
+
     ageSexFigure(records) +
     demographicDonuts(records)
   );
@@ -162,8 +126,11 @@ export function renderReport(records, meta = {}) {
 
     donutChart(
       records,
+
       "bpCategory",
+
       "Figure 3. Distribution of staff blood pressure categories (%)",
+
       {
         Normal: C.green,
         "High-normal": C.yellow,
@@ -183,6 +150,7 @@ export function renderReport(records, meta = {}) {
 
     stackedCategoryBars(
       records,
+
       "Figure 4. Proportion of staff by SMM, BMI and PBF categories (%)"
     )
   );
@@ -193,6 +161,7 @@ export function renderReport(records, meta = {}) {
   ------------------------------------------------------- */
 
   const behaviorTitles = [
+
     "Figure 5a. Staff meeting the guideline of at least 150 minutes of aerobic exercise per week (%)",
 
     "Figure 5b. Staff choosing healthier meals and beverages at least 5 times per week (%)",
@@ -200,31 +169,54 @@ export function renderReport(records, meta = {}) {
     "Figure 5c. Staff meeting the muscle-strengthening guideline of at least 2 days per week (%)",
 
     "Figure 5d. Staff meeting the sedentary behaviour guideline of 8 hours or less per day (%)"
+
   ];
+
 
   /*
    * Figures 5a–5c use the first three behaviour indicators.
-   * Figure 5d uses the fourth behaviour indicator, if supplied.
-   * Figure 5e shows the low, moderate and high sedentary categories.
+   *
+   * Figure 5d uses the fourth behaviour indicator,
+   * if supplied.
+   *
+   * Figure 5e shows the low, moderate and high
+   * sedentary categories.
    */
 
   const lifestyleFigures = model.behavior
+
     .slice(0, 3)
+
     .map((item, index) =>
-      comparisonBar(behaviorTitles[index], item)
+      comparisonBar(
+        behaviorTitles[index],
+        item
+      )
     )
+
     .join("");
+
 
   const sedentaryGuideline = model.behavior[3];
 
+
   const figure5d = sedentaryGuideline
-    ? comparisonBar(behaviorTitles[3], sedentaryGuideline)
+
+    ? comparisonBar(
+        behaviorTitles[3],
+        sedentaryGuideline
+      )
+
     : "";
+
 
   put(
     "lifestyleCharts",
+
     lifestyleFigures +
+
     figure5d +
+
     sedentaryChart(records)
   );
 
@@ -257,6 +249,7 @@ export function renderReport(records, meta = {}) {
           x.missing,
           x.met,
           x.notMet,
+
           x.percent == null
             ? "—"
             : `${fmt(x.percent)}%`
@@ -279,10 +272,13 @@ export function renderReport(records, meta = {}) {
       "healthyResponse",
       "sedentaryCat"
     ]
+
       .map((key, i) =>
         distributionTable(
           records,
+
           key,
+
           [
             "Aerobic activity responses",
             "Muscle-strengthening activity responses",
@@ -291,6 +287,7 @@ export function renderReport(records, meta = {}) {
           ][i]
         )
       )
+
       .join("")
   );
 
@@ -301,9 +298,14 @@ export function renderReport(records, meta = {}) {
 
   put(
     "readinessCharts",
+
     readinessFigure(model)
   );
 
+
+  /* -------------------------------------------------------
+     READINESS TABLE
+  ------------------------------------------------------- */
 
   put(
     "readinessTable",
@@ -317,68 +319,93 @@ export function renderReport(records, meta = {}) {
       ],
 
       readinessStages.map(stage => {
-        const count = model.readiness[stage] || 0;
+
+        const count =
+          model.readiness[stage] || 0;
 
         return [
           esc(stage),
           count,
           model.rN,
+
           `${fmt(
-            model.rN ? count / model.rN * 100 : 0
+            model.rN
+              ? count / model.rN * 100
+              : 0
           )}%`
         ];
+
       })
     )
   );
 
 
   /* -------------------------------------------------------
-     PERCEPTION
+     PERCEPTION OF HEALTH AND WELL-BEING
   ------------------------------------------------------- */
 
-  put("perceptionCharts", "");
+  put(
+    "perceptionCharts",
+    ""
+  );
 
   put(
     "perceptionTable",
-    perceptionHTML(model, meta)
+
+    perceptionHTML(
+      model,
+      meta
+    )
   );
 
 
+  /* -------------------------------------------------------
+     FITNESS INDICATORS
+  ------------------------------------------------------- */
 
-/* -------------------------------------------------------
-   FITNESS RESULTS
-------------------------------------------------------- */
+  /*
+   * Participant-level fitness classification table
+   * appears above the descriptive statistics.
+   *
+   * The table uses the shared report-fitness.js module.
+   */
 
-put(
-  "fitnessTables",
+  put(
+    "fitnessTables",
 
-  `
-    ${participantFitnessTable(model)}
+    `
+      ${participantFitnessTable(model)}
 
-    <h4>Fitness Indicator Descriptive Statistics</h4>
+      <h4>Fitness Indicator Descriptive Statistics</h4>
 
-    ${numericSummaryTable(
-      model.measures.filter(x =>
-        [
-          "bal",
-          "shoulder",
-          "grip",
-          "sitStand",
-          "stepHR"
-        ].includes(x.key)
-      )
-    )}
-  `
-);
+      ${numericSummaryTable(
+        model.measures.filter(x =>
+          [
+            "bal",
+            "shoulder",
+            "grip",
+            "sitStand",
+            "stepHR"
+          ].includes(x.key)
+        )
+      )}
+    `
+  );
 
 
   /* -------------------------------------------------------
      KEY FINDINGS
   ------------------------------------------------------- */
 
-  const aerobic = model.behavior[0] || {};
-  const healthy = model.behavior[1] || {};
-  const strength = model.behavior[2] || {};
+  const aerobic =
+    model.behavior[0] || {};
+
+  const healthy =
+    model.behavior[1] || {};
+
+  const strength =
+    model.behavior[2] || {};
+
 
   put(
     "keyFindings",
@@ -395,7 +422,9 @@ put(
         <li>
           ${
             aerobic.n
+
               ? `${fmt(aerobic.percent)}% (${aerobic.met}/${aerobic.n}) of valid aerobic responses meet the 150-minute weekly guideline.`
+
               : "No classifiable aerobic activity responses were available."
           }
         </li>
@@ -403,7 +432,9 @@ put(
         <li>
           ${
             healthy.n
+
               ? `${fmt(healthy.percent)}% (${healthy.met}/${healthy.n}) of valid responses report healthier meal and beverage choices at least five times per week.`
+
               : "No classifiable healthier-choice responses were available."
           }
         </li>
@@ -411,7 +442,9 @@ put(
         <li>
           ${
             strength.n
+
               ? `${fmt(strength.percent)}% (${strength.met}/${strength.n}) of valid responses meet the muscle-strengthening guideline.`
+
               : "No classifiable muscle-strengthening responses were available."
           }
         </li>
@@ -425,13 +458,18 @@ put(
      RECOMMENDATIONS
   ------------------------------------------------------- */
 
-  put("execRecs", "");
+  put(
+    "execRecs",
+    ""
+  );
+
 
   put(
     "recommendations",
 
     `
       <ol>
+
         <li>
           Prioritise opportunities that address the largest
           observed health and behaviour needs.
@@ -446,6 +484,7 @@ put(
           Support sustainable improvements through accessible
           aerobic, strength, nutrition and wellbeing programmes.
         </li>
+
       </ol>
     `
   );
@@ -522,13 +561,33 @@ put(
      APPENDICES
   ------------------------------------------------------- */
 
+  /*
+   * Appendix content is generated separately
+   * in report-appendix.js.
+   *
+   * It also uses the shared participant fitness
+   * classification table.
+   */
+
   put(
     "appendixTables",
-    appendix(records, model)
+
+    appendix(
+      records,
+      model
+    )
   );
 
-  put("appendixLifestyle", "");
-  put("appendixFitness", "");
+
+  put(
+    "appendixLifestyle",
+    ""
+  );
+
+  put(
+    "appendixFitness",
+    ""
+  );
 
 
   /* -------------------------------------------------------
@@ -551,9 +610,20 @@ put(
   const report = $("report");
 
   if (report) {
-    report.dataset.recordCount = String(model.n);
-    report.dataset.generatedAt = new Date().toISOString();
+
+    report.dataset.recordCount =
+      String(model.n);
+
+    report.dataset.generatedAt =
+      new Date().toISOString();
+
   }
 
+
+  /* -------------------------------------------------------
+     RETURN ANALYSIS MODEL
+  ------------------------------------------------------- */
+
   return model;
+
 }
