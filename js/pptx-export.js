@@ -19,6 +19,8 @@
  * Does not recalculate or modify assessment classifications.
  */
 
+import { analyse } from "./assessment-analysis.js";
+
 const PPT_COLORS = {
   navy: "073B68",
   blue: "286C9F",
@@ -1002,40 +1004,168 @@ async function buildLifestyleSlide(
    13. SLIDE 6 — FITNESS PERFORMANCE
 ========================================================= */
 
+
+const FITNESS_CATEGORY_ORDER = [
+  "Very Poor",
+  "Poor",
+  "Below Average",
+  "Average",
+  "Above Average",
+  "Good",
+  "Excellent"
+];
+
 function buildFitnessPerformanceSlide(
   pptx,
-  report,
+  model,
   company
 ) {
   const slide = pptx.addSlide();
 
   addSlideHeader(
     slide,
-    "Fitness Performance",
-    "Distribution of participants across the seven fitness performance categories"
+    "Fitness Performance of Staff",
+    "Distribution of staff fitness performance across seven age- and sex-specific ASTAR classification categories"
   );
 
-  const appendix = getReportElement(
-    report,
-    "#appendixTables"
+  const summaries = model?.fitnessSummary || [];
+
+  if (!summaries.length) {
+    slide.addText(
+      "Fitness classification data unavailable.",
+      {
+        x: 1,
+        y: 2.5,
+        w: 11,
+        h: 0.6,
+        fontFace: "Aptos",
+        fontSize: 15,
+        color: PPT_COLORS.grey,
+        align: "center"
+      }
+    );
+
+    addSlideFooter(slide, company, 6);
+    return;
+  }
+
+  const tableRows = [
+    [
+      "Fitness Component",
+      ...FITNESS_CATEGORY_ORDER
+    ]
+  ];
+
+  summaries.forEach(item => {
+    const categoryMap = Object.fromEntries(
+      (item.categories || []).map(category => [
+        category.label,
+        category
+      ])
+    );
+
+    const row = [
+      `${item.label} (n=${item.n})`
+    ];
+
+    FITNESS_CATEGORY_ORDER.forEach(categoryName => {
+      const category = categoryMap[categoryName];
+
+      if (!category) {
+        row.push("0 (0%)");
+        return;
+      }
+
+      const count = Number(category.count) || 0;
+      const percentage = Number(category.percent) || 0;
+
+      row.push(
+        `${count} (${percentage.toFixed(0)}%)`
+      );
+    });
+
+    tableRows.push(row);
+  });
+
+  const pptTable = tableRows.map((row, rowIndex) =>
+    row.map((value, columnIndex) => {
+      const isHeader = rowIndex === 0;
+      const isFirstColumn = columnIndex === 0;
+
+      return {
+        text: String(value),
+        options: {
+          bold: isHeader || isFirstColumn,
+
+          color: isHeader
+            ? PPT_COLORS.navy
+            : isFirstColumn
+              ? PPT_COLORS.navy
+              : PPT_COLORS.grey,
+
+          fill: {
+            color: isHeader
+              ? PPT_COLORS.lightBlue
+              : rowIndex % 2 === 0
+                ? PPT_COLORS.lightGrey
+                : PPT_COLORS.white
+          },
+
+          fontFace: "Aptos",
+          fontSize: isHeader ? 9 : 8.5,
+          align: columnIndex === 0 ? "left" : "center",
+          valign: "mid",
+          margin: 0.07
+        }
+      };
+    })
   );
 
-  const fitnessTable = findTableAfterHeading(
-    appendix,
-    "participant fitness performance classification"
-  );
+  slide.addTable(pptTable, {
+    x: 0.4,
+    y: 1.65,
+    w: 12.5,
 
-  addHtmlTableToSlide(
-    slide,
-    fitnessTable,
+    colW: [
+      2.15,
+      1.42,
+      1.15,
+      1.55,
+      1.15,
+      1.55,
+      1.15,
+      1.38
+    ],
+
+    rowH: 0.58,
+
+    border: {
+      type: "solid",
+      color: PPT_COLORS.border,
+      pt: 0.6
+    },
+
+    fontFace: "Aptos",
+    fontSize: 8.5,
+    margin: 0.07,
+    valign: "mid",
+    autoFit: false
+  });
+
+  slide.addText(
+    "Each cell shows the number of participants followed by the percentage in brackets. Percentages use valid classified results for the respective fitness assessment. Missing or unclassifiable results are excluded.",
     {
-      x: 0.35,
-      y: 1.55,
-      w: 12.65,
-      fontSize: 7,
-      rowH: 0.65,
-      emptyText:
-        "Fitness classification table unavailable."
+      x: 0.55,
+      y: 5.35,
+      w: 12.1,
+      h: 0.65,
+      fontFace: "Aptos",
+      fontSize: 9,
+      italic: true,
+      color: PPT_COLORS.grey,
+      margin: 0.02,
+      valign: "mid",
+      breakLine: false
     }
   );
 
@@ -1212,6 +1342,8 @@ export async function exportToPptx(
   const company =
     meta.company || "Agency";
 
+  const model = analyse(records);
+
   const subtitle = [
     meta.programme || "AHE assessment",
     meta.date || "Date not stated",
@@ -1257,7 +1389,7 @@ export async function exportToPptx(
 
   buildFitnessPerformanceSlide(
     pptx,
-    report,
+    model,
     company
   );
 
