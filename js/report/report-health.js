@@ -462,7 +462,7 @@ export function perceptionHTML(model, meta = {}) {
    */
 
   const defaultPSD = {
-    perHealth: 6.6,
+    perHealth: 6.8,
     perActive: 7.3,
     perSocial: 7.1,
     perProductivity: 6.9,
