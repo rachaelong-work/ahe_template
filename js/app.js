@@ -476,6 +476,7 @@ function setup() {
 
 $("downloadOutlierCSV")
   ?.addEventListener("click", () => {
+
     try {
       const records = selectedRecords();
 
@@ -486,26 +487,27 @@ $("downloadOutlierCSV")
 
       const result = downloadOutlierCSV(
         records,
-        "both",
-        "AHE_Outlier_Detection_Report.csv"
+        "AHE_Out_of_Range_Measurements.csv"
       );
 
-      console.log("Outlier CSV generated:", result);
+      if (!result.downloaded) {
+        alert(
+          "No measurements were found outside the accepted management ranges."
+        );
+        return;
+      }
 
       alert(
-        "Outlier CSV exported successfully.\n\n" +
-        `Participants: ${result.totalParticipants}\n` +
-        `Measurements checked: ${result.totalMeasurements}\n` +
-        `Flagged measurements: ${result.flaggedMeasurements}\n` +
-        `Invalid measurements: ${result.invalidMeasurements}\n` +
-        `Statistical outliers: ${result.statisticalOutliers}`
+        "Out-of-range CSV exported successfully.\n\n" +
+        `Participants affected: ${result.totalParticipants}\n` +
+        `Measurements outside range: ${result.flaggedMeasurements}`
       );
 
     } catch (error) {
       console.error("Outlier CSV export failed:", error);
 
       alert(
-        "Unable to export outlier CSV. Check the console."
+        "Unable to export the out-of-range CSV. Please check the console."
       );
     }
   });
