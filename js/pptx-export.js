@@ -1,9 +1,11 @@
 
 /**
- * AHE Corporate Health & Fitness Report
+ * =========================================================
+ * AHE CORPORATE HEALTH & FITNESS REPORT
  * PowerPoint Export Module
+ * =========================================================
  *
- * Generates an 8-slide management presentation.
+ * Creates an eight-slide management presentation.
  *
  * Slides:
  * 1. Demographic overview
@@ -11,15 +13,29 @@
  * 3. Blood pressure profile
  * 4. Body composition profile
  * 5. Lifestyle behaviours
- * 6. Fitness performance
+ * 6. Fitness performance classification
  * 7. Fitness mean and median
  * 8. Personal and workplace wellbeing
  *
- * Uses existing report HTML, charts and tables.
- * Does not recalculate or modify assessment classifications.
+ * Fitness classifications are generated directly from
+ * assessment-analysis.js using the existing ASTAR norms.
+ *
+ * Existing report charts are reused where appropriate.
+ * =========================================================
  */
 
-import { analyse } from "./assessment-analysis.js";
+// IMPORTANT:
+// This path assumes pptx-export.js is inside a subfolder
+// one level below assessment-analysis.js.
+// Change it to "./assessment-analysis.js" if both files
+// are in the same folder.
+
+import { analyse } from "../assessment-analysis.js";
+
+
+/* =========================================================
+   1. COLOUR PALETTE AND CONSTANTS
+========================================================= */
 
 const PPT_COLORS = {
   navy: "073B68",
@@ -28,19 +44,29 @@ const PPT_COLORS = {
   grey: "66798A",
   lightGrey: "F1F4F7",
   white: "FFFFFF",
-  border: "DCE4EB"
+  border: "DCE4EB",
+  darkText: "263746"
 };
 
 const PPT_WIDTH = 13.333;
 const PPT_HEIGHT = 7.5;
 
+const FITNESS_CATEGORY_ORDER = [
+  "Very Poor",
+  "Poor",
+  "Below Average",
+  "Average",
+  "Above Average",
+  "Good",
+  "Excellent"
+];
+
 
 /* =========================================================
-   1. POWERPOINT INITIALISATION
+   2. POWERPOINT INITIALISATION
 ========================================================= */
 
 function getPptxConstructor() {
-  // PptxGenJS browser bundles commonly expose pptxgen.
   const PptxGenJS =
     window.pptxgen ||
     window.PptxGenJS;
@@ -57,7 +83,7 @@ function getPptxConstructor() {
 
 
 /* =========================================================
-   2. GENERAL HELPERS
+   3. GENERAL HELPERS
 ========================================================= */
 
 function cleanText(value) {
@@ -65,7 +91,6 @@ function cleanText(value) {
     .replace(/\s+/g, " ")
     .trim();
 }
-
 
 
 function addSlideHeader(
@@ -87,7 +112,8 @@ function addSlideHeader(
     fontSize: options.titleFontSize ?? 24,
     bold: true,
     color: PPT_COLORS.navy,
-    margin: 0
+    margin: 0,
+    fit: "shrink"
   });
 
   slide.addShape("line", {
@@ -110,11 +136,12 @@ function addSlideHeader(
       fontFace: "Aptos",
       fontSize: options.subtitleFontSize ?? 9,
       color: PPT_COLORS.grey,
-      margin: 0
+      margin: 0,
+      fit: "shrink",
+      valign: "mid"
     });
   }
 }
-
 
 
 function addSlideFooter(slide, company, slideNumber) {
@@ -172,15 +199,8 @@ function getReportTables(container) {
 
 
 /* =========================================================
-   3. SVG TO PNG CONVERSION
+   4. SVG TO PNG CONVERSION
 ========================================================= */
-
-/**
- * Copies important computed SVG styles into the SVG itself.
- *
- * This prevents charts from losing their CSS styling when
- * transferred into PowerPoint.
- */
 
 function inlineSvgStyles(sourceSvg) {
   const clone = sourceSvg.cloneNode(true);
@@ -225,7 +245,8 @@ function inlineSvgStyles(sourceSvg) {
         : "";
     }).filter(Boolean);
 
-    const existingStyle = node.getAttribute("style") || "";
+    const existingStyle =
+      node.getAttribute("style") || "";
 
     node.setAttribute(
       "style",
@@ -236,11 +257,6 @@ function inlineSvgStyles(sourceSvg) {
   return clone;
 }
 
-
-/**
- * Converts an SVG into a PNG data URL.
- * This makes chart rendering more reliable in PowerPoint.
- */
 
 async function svgToPng(svg, scale = 2) {
   if (!svg) return null;
@@ -262,13 +278,11 @@ async function svgToPng(svg, scale = 2) {
       height = values[3];
     }
   } else {
-    width = Number(
-      clone.getAttribute("width")
-    ) || width;
+    width =
+      Number(clone.getAttribute("width")) || width;
 
-    height = Number(
-      clone.getAttribute("height")
-    ) || height;
+    height =
+      Number(clone.getAttribute("height")) || height;
 
     clone.setAttribute(
       "viewBox",
@@ -299,7 +313,9 @@ async function svgToPng(svg, scale = 2) {
 
       image.onerror = () => {
         reject(
-          new Error("Unable to convert an SVG chart into an image.")
+          new Error(
+            "Unable to convert an SVG chart into an image."
+          )
         );
       };
 
@@ -342,10 +358,6 @@ async function svgToPng(svg, scale = 2) {
 }
 
 
-/**
- * Adds an existing report SVG to a slide.
- */
-
 async function addSvgToSlide(
   slide,
   svg,
@@ -362,8 +374,7 @@ async function addSvgToSlide(
     x: options.x ?? 0.7,
     y: options.y ?? 1.5,
     w: options.w ?? 11.9,
-    h: options.h ?? 5.3,
-    sizing: "contain"
+    h: options.h ?? 5.3
   });
 
   return true;
@@ -371,7 +382,7 @@ async function addSvgToSlide(
 
 
 /* =========================================================
-   4. HTML TABLE TO POWERPOINT TABLE
+   5. HTML TABLE TO POWERPOINT TABLE
 ========================================================= */
 
 function extractTableRows(htmlTable) {
@@ -402,9 +413,11 @@ function addHtmlTableToSlide(
         y: options.y ?? 2,
         w: options.w ?? 11.7,
         h: 0.5,
+        fontFace: "Aptos",
         fontSize: 13,
         color: PPT_COLORS.grey,
-        align: "center"
+        align: "center",
+        margin: 0.05
       }
     );
 
@@ -420,8 +433,8 @@ function addHtmlTableToSlide(
     ...rows.map(row => row.length)
   );
 
-  const data = rows.map((row, rowIndex) => {
-    return Array.from(
+  const data = rows.map((row, rowIndex) =>
+    Array.from(
       { length: columnCount },
       (_, columnIndex) => {
         const isHeader = rowIndex === 0;
@@ -433,37 +446,43 @@ function addHtmlTableToSlide(
             bold: isHeader || isFirstColumn,
 
             color: isHeader
-              ? PPT_COLORS.white
-              : PPT_COLORS.navy,
-
-            fill: isHeader
               ? PPT_COLORS.navy
-              : rowIndex % 2 === 0
-                ? PPT_COLORS.lightGrey
-                : PPT_COLORS.white,
+              : PPT_COLORS.darkText,
+
+            fill: {
+              color: isHeader
+                ? PPT_COLORS.lightBlue
+                : rowIndex % 2 === 0
+                  ? PPT_COLORS.lightGrey
+                  : PPT_COLORS.white
+            },
 
             fontFace: "Aptos",
             fontSize: options.fontSize ?? 9,
             margin: 0.06,
-            valign: "mid"
+            valign: "mid",
+            align: isFirstColumn ? "left" : "center",
+            breakLine: false
           }
         };
       }
-    );
-  });
+    )
+  );
 
   slide.addTable(data, {
     x: options.x ?? 0.65,
     y: options.y ?? 1.5,
     w: options.w ?? 12,
-    h: options.h,
-    colW: options.colW,
+    ...(options.h ? { h: options.h } : {}),
+    ...(options.colW ? { colW: options.colW } : {}),
     rowH: options.rowH ?? 0.38,
+
     border: {
       type: "solid",
       color: PPT_COLORS.border,
       pt: 0.5
     },
+
     fontFace: "Aptos",
     fontSize: options.fontSize ?? 9,
     color: PPT_COLORS.navy,
@@ -477,17 +496,8 @@ function addHtmlTableToSlide(
 
 
 /* =========================================================
-   5. FIND TABLES USING THEIR HEADING
+   6. FIND TABLES USING THEIR HEADING
 ========================================================= */
-
-/**
- * Finds a table located after a specific heading.
- *
- * This is used for:
- * - Blood pressure by age group
- * - Fitness performance classification
- * - Fitness descriptive statistics
- */
 
 function findTableAfterHeading(
   container,
@@ -518,7 +528,8 @@ function findTableAfterHeading(
       return current;
     }
 
-    const nestedTable = current.querySelector?.("table");
+    const nestedTable =
+      current.querySelector?.("table");
 
     if (nestedTable) {
       return nestedTable;
@@ -536,16 +547,8 @@ function findTableAfterHeading(
 
 
 /* =========================================================
-   6. AGE DISTRIBUTION DATA
+   7. AGE DISTRIBUTION DATA
 ========================================================= */
-
-/**
- * The existing report uses these age group labels:
- * Under 30, 30–39, 40–49, 50–59, 60+.
- *
- * The age distribution is calculated from the selected
- * records supplied to this exporter.
- */
 
 function getAgeDistribution(records) {
   const ageGroups = [
@@ -581,7 +584,7 @@ function getAgeDistribution(records) {
 
 
 /* =========================================================
-   7. AGE DISTRIBUTION BAR CHART
+   8. AGE DISTRIBUTION BAR CHART
 ========================================================= */
 
 function addAgeDistributionChart(slide, records) {
@@ -603,6 +606,7 @@ function addAgeDistributionChart(slide, records) {
         y: 2.7,
         w: 11,
         h: 0.5,
+        fontFace: "Aptos",
         fontSize: 15,
         color: PPT_COLORS.grey,
         align: "center"
@@ -668,6 +672,7 @@ function addAgeDistributionChart(slide, records) {
       y: 6.55,
       w: 11,
       h: 0.25,
+      fontFace: "Aptos",
       fontSize: 9,
       color: PPT_COLORS.grey,
       align: "center"
@@ -677,7 +682,7 @@ function addAgeDistributionChart(slide, records) {
 
 
 /* =========================================================
-   8. SLIDE 1 — DEMOGRAPHIC OVERVIEW
+   9. SLIDE 1 — DEMOGRAPHIC OVERVIEW
 ========================================================= */
 
 async function buildDemographicSlide(
@@ -688,23 +693,21 @@ async function buildDemographicSlide(
 ) {
   const slide = pptx.addSlide();
 
-addSlideHeader(
-  slide,
-  "Demographic Overview",
-  subtitle,
-  {
-    titleFontSize: 30,
-    subtitleFontSize: 12
-  }
-);
+  addSlideHeader(
+    slide,
+    "Demographic Overview",
+    subtitle,
+    {
+      titleFontSize: 30,
+      subtitleFontSize: 12
+    }
+  );
 
   const demo = getReportElement(
     report,
     "#demoBars"
   );
 
-  // The actual renderer creates the two donuts
-  // inside the .two-donuts container.
   const donutContainer = demo?.querySelector(
     ".two-donuts"
   );
@@ -734,6 +737,7 @@ addSlideHeader(
         y: 2.5,
         w: 11,
         h: 0.8,
+        fontFace: "Aptos",
         fontSize: 13,
         color: PPT_COLORS.grey,
         align: "center"
@@ -746,7 +750,7 @@ addSlideHeader(
 
 
 /* =========================================================
-   9. SLIDE 2 — AGE DISTRIBUTION
+   10. SLIDE 2 — AGE DISTRIBUTION
 ========================================================= */
 
 function buildAgeSlide(
@@ -772,14 +776,13 @@ function buildAgeSlide(
 
 
 /* =========================================================
-   10. SLIDE 3 — BLOOD PRESSURE
+   11. SLIDE 3 — BLOOD PRESSURE
 ========================================================= */
 
 async function buildBloodPressureSlide(
   pptx,
   report,
-  company,
-  subtitle
+  company
 ) {
   const slide = pptx.addSlide();
 
@@ -803,6 +806,7 @@ async function buildBloodPressureSlide(
       w: 5.2,
       h: 4.9
     });
+
   } else {
     slide.addText(
       "Blood pressure chart unavailable.",
@@ -811,6 +815,7 @@ async function buildBloodPressureSlide(
         y: 2.5,
         w: 4.8,
         h: 0.5,
+        fontFace: "Aptos",
         fontSize: 12,
         color: PPT_COLORS.grey,
         align: "center"
@@ -847,7 +852,7 @@ async function buildBloodPressureSlide(
 
 
 /* =========================================================
-   11. SLIDE 4 — BODY COMPOSITION
+   12. SLIDE 4 — BODY COMPOSITION
 ========================================================= */
 
 async function buildBodyCompositionSlide(
@@ -871,8 +876,6 @@ async function buildBodyCompositionSlide(
   const svgs = getReportSvgs(bodyContainer);
 
   if (svgs.length) {
-    // The existing stackedCategoryBars function
-    // produces one combined SVG containing SMM, BMI and PBF.
     await addSvgToSlide(slide, svgs[0], {
       x: 0.65,
       y: 1.45,
@@ -888,6 +891,7 @@ async function buildBodyCompositionSlide(
         y: 2.5,
         w: 11,
         h: 0.5,
+        fontFace: "Aptos",
         fontSize: 14,
         color: PPT_COLORS.grey,
         align: "center"
@@ -900,9 +904,8 @@ async function buildBodyCompositionSlide(
 
 
 /* =========================================================
-   12. SLIDE 5 — LIFESTYLE BEHAVIOURS
+   13. SLIDE 5 — LIFESTYLE BEHAVIOURS
 ========================================================= */
-
 
 async function buildLifestyleSlide(
   pptx,
@@ -924,12 +927,22 @@ async function buildLifestyleSlide(
 
   const svgs = getReportSvgs(lifestyle);
 
-  // Actual report renderer order:
-  // 0 = Aerobic activity
-  // 1 = Healthier food choices
-  // 2 = Strength training
-  // 3 = Sedentary guideline
-  // 4 = Sedentary category distribution
+  /*
+   * Existing report renderer order:
+   *
+   * 0 = Aerobic activity
+   * 1 = Healthier food choices
+   * 2 = Strength training
+   * 3 = Sedentary guideline
+   * 4 = Sedentary category distribution
+   *
+   * PowerPoint order:
+   *
+   * 1. Aerobic activity
+   * 2. Strength training
+   * 3. Healthier food choices
+   * 4. Sedentary behaviour
+   */
 
   const figures = [
     {
@@ -940,19 +953,19 @@ async function buildLifestyleSlide(
     },
     {
       chartIndex: 2,
-      title: "Figure 5c. Muscle-strengthening activity",
+      title: "Figure 5b. Muscle-strengthening activity",
       x: 6.8,
       y: 1.35
     },
     {
       chartIndex: 1,
-      title: "Figure 5b. Healthier food choices",
+      title: "Figure 5c. Healthier food choices",
       x: 0.4,
       y: 4.0
     },
     {
       chartIndex: 4,
-      title: "Figure 5e. Sedentary behaviour categories",
+      title: "Figure 5d. Sedentary behaviour",
       x: 6.8,
       y: 4.0
     }
@@ -972,7 +985,7 @@ async function buildLifestyleSlide(
         x: figure.x,
         y: figure.y,
         w: 6.1,
-        h: 2.0
+        h: 1.95
       }
     );
 
@@ -980,7 +993,7 @@ async function buildLifestyleSlide(
       figure.title,
       {
         x: figure.x + 0.1,
-        y: figure.y + 2.02,
+        y: figure.y + 1.98,
         w: 5.9,
         h: 0.35,
         fontFace: "Aptos",
@@ -1005,6 +1018,7 @@ async function buildLifestyleSlide(
         y: 2.5,
         w: 11,
         h: 0.5,
+        fontFace: "Aptos",
         fontSize: 14,
         color: PPT_COLORS.grey,
         align: "center"
@@ -1017,19 +1031,21 @@ async function buildLifestyleSlide(
 
 
 /* =========================================================
-   13. SLIDE 6 — FITNESS PERFORMANCE
+   14. SLIDE 6 — FITNESS PERFORMANCE CLASSIFICATION
 ========================================================= */
 
-
-const FITNESS_CATEGORY_ORDER = [
-  "Very Poor",
-  "Poor",
-  "Below Average",
-  "Average",
-  "Above Average",
-  "Good",
-  "Excellent"
-];
+/**
+ * Creates the fitness classification table directly
+ * from model.fitnessSummary.
+ *
+ * This does NOT depend on an HTML table being present.
+ *
+ * Each cell contains:
+ * count (percentage)
+ *
+ * Percentages use the valid classified participants
+ * for that individual fitness component.
+ */
 
 function buildFitnessPerformanceSlide(
   pptx,
@@ -1038,30 +1054,32 @@ function buildFitnessPerformanceSlide(
 ) {
   const slide = pptx.addSlide();
 
-addSlideHeader(
-  slide,
-  "Fitness Performance of Staff",
-  "Distribution of participants across the seven fitness performance categories",
-  {
-    titleFontSize: 30,
-    subtitleFontSize: 12
-  }
-);
+  addSlideHeader(
+    slide,
+    "Fitness Performance of Staff",
+    "Distribution of participants across the seven fitness performance categories based on existing age- and sex-specific ASTAR reference norms",
+    {
+      titleFontSize: 30,
+      subtitleFontSize: 11,
+      subtitleHeight: 0.42
+    }
+  );
 
   const summaries = model?.fitnessSummary || [];
 
   if (!summaries.length) {
     slide.addText(
-      "Fitness classification data unavailable.",
+      "Fitness classification data unavailable. Check that analyse(records) returns fitnessSummary.",
       {
-        x: 1,
+        x: 0.8,
         y: 2.5,
-        w: 11,
-        h: 0.6,
+        w: 11.7,
+        h: 0.7,
         fontFace: "Aptos",
-        fontSize: 15,
+        fontSize: 14,
         color: PPT_COLORS.grey,
-        align: "center"
+        align: "center",
+        valign: "mid"
       }
     );
 
@@ -1079,7 +1097,7 @@ addSlideHeader(
   summaries.forEach(item => {
     const categoryMap = Object.fromEntries(
       (item.categories || []).map(category => [
-        category.label,
+        String(category.label).trim(),
         category
       ])
     );
@@ -1097,7 +1115,11 @@ addSlideHeader(
       }
 
       const count = Number(category.count) || 0;
-      const percentage = Number(category.percent) || 0;
+
+      const percentage =
+        category.percent == null
+          ? 0
+          : Number(category.percent);
 
       row.push(
         `${count} (${percentage.toFixed(0)}%)`
@@ -1107,57 +1129,62 @@ addSlideHeader(
     tableRows.push(row);
   });
 
-  const pptTable = tableRows.map((row, rowIndex) =>
-    row.map((value, columnIndex) => {
-      const isHeader = rowIndex === 0;
-      const isFirstColumn = columnIndex === 0;
+  const tableData = tableRows.map(
+    (row, rowIndex) =>
+      row.map((value, columnIndex) => {
+        const isHeader = rowIndex === 0;
+        const isFirstColumn = columnIndex === 0;
 
-      return {
-        text: String(value),
-        options: {
-          bold: isHeader || isFirstColumn,
+        return {
+          text: String(value),
 
-          color: isHeader
-            ? PPT_COLORS.navy
-            : isFirstColumn
+          options: {
+            bold: isHeader || isFirstColumn,
+
+            color: isHeader || isFirstColumn
               ? PPT_COLORS.navy
-              : PPT_COLORS.grey,
+              : PPT_COLORS.darkText,
 
-          fill: {
-            color: isHeader
-              ? PPT_COLORS.lightBlue
-              : rowIndex % 2 === 0
-                ? PPT_COLORS.lightGrey
-                : PPT_COLORS.white
-          },
+            fill: {
+              color: isHeader
+                ? PPT_COLORS.lightBlue
+                : rowIndex % 2 === 0
+                  ? PPT_COLORS.lightGrey
+                  : PPT_COLORS.white
+            },
 
-          fontFace: "Aptos",
-          fontSize: isHeader ? 9 : 8.5,
-          align: columnIndex === 0 ? "left" : "center",
-          valign: "mid",
-          margin: 0.07
-        }
-      };
-    })
+            fontFace: "Aptos",
+            fontSize: isHeader ? 10 : 9.5,
+
+            align: isFirstColumn
+              ? "left"
+              : "center",
+
+            valign: "mid",
+            margin: 0.08,
+            breakLine: false
+          }
+        };
+      })
   );
 
-  slide.addTable(pptTable, {
-    x: 0.4,
-    y: 1.65,
-    w: 12.5,
+  slide.addTable(tableData, {
+    x: 0.35,
+    y: 1.75,
+    w: 12.65,
 
     colW: [
-      2.15,
-      1.42,
+      2.2,
+      1.45,
       1.15,
       1.55,
-      1.15,
+      1.2,
       1.55,
-      1.15,
-      1.38
+      1.1,
+      1.45
     ],
 
-    rowH: 0.58,
+    rowH: 0.62,
 
     border: {
       type: "solid",
@@ -1166,17 +1193,18 @@ addSlideHeader(
     },
 
     fontFace: "Aptos",
-    fontSize: 10,
-    margin: 0.07,
+    fontSize: 9.5,
+    color: PPT_COLORS.darkText,
+    margin: 0.08,
     valign: "mid",
     autoFit: false
   });
 
   slide.addText(
-    "Each cell shows the number of participants followed by the percentage in brackets. Percentages use valid classified results for the respective fitness assessment. Missing or unclassifiable results are excluded.",
+    "Each cell shows the number of participants followed by the percentage in brackets. Percentages use valid classified results for the respective fitness assessment. Missing or unclassifiable results are excluded from the denominator.",
     {
       x: 0.55,
-      y: 5.35,
+      y: 5.95,
       w: 12.1,
       h: 0.65,
       fontFace: "Aptos",
@@ -1185,7 +1213,7 @@ addSlideHeader(
       color: PPT_COLORS.grey,
       margin: 0.02,
       valign: "mid",
-      breakLine: false
+      fit: "shrink"
     }
   );
 
@@ -1194,7 +1222,7 @@ addSlideHeader(
 
 
 /* =========================================================
-   14. SLIDE 7 — FITNESS MEAN AND MEDIAN
+   15. SLIDE 7 — FITNESS MEAN AND MEDIAN
 ========================================================= */
 
 function buildFitnessStatisticsSlide(
@@ -1239,7 +1267,7 @@ function buildFitnessStatisticsSlide(
 
 
 /* =========================================================
-   15. SLIDE 8 — PERCEPTION AND WELLBEING
+   16. SLIDE 8 — PERCEPTION AND WELLBEING
 ========================================================= */
 
 function buildWellbeingSlide(
@@ -1285,6 +1313,7 @@ function buildWellbeingSlide(
         y: 2.5,
         w: 11,
         h: 0.5,
+        fontFace: "Aptos",
         fontSize: 14,
         color: PPT_COLORS.grey,
         align: "center"
@@ -1297,7 +1326,7 @@ function buildWellbeingSlide(
 
 
 /* =========================================================
-   16. MAIN POWERPOINT EXPORT FUNCTION
+   17. MAIN POWERPOINT EXPORT FUNCTION
 ========================================================= */
 
 /**
@@ -1310,7 +1339,7 @@ function buildWellbeingSlide(
  *   Report metadata.
  *
  * @param {HTMLElement} report
- *   Rendered report element containing the charts and tables.
+ *   Rendered report element containing charts and tables.
  *
  * @param {string} filename
  *   Download filename.
@@ -1362,8 +1391,6 @@ export async function exportToPptx(
   const company =
     meta.company || "Agency";
 
-  const model = analyse(records);
-
   const subtitle = [
     meta.programme || "AHE assessment",
     meta.date || "Date not stated",
@@ -1371,8 +1398,17 @@ export async function exportToPptx(
   ].join(" | ");
 
   /*
+   * Generate the analysis model from the same selected
+   * and cleaned records used by the report.
+   *
+   * This supplies the fitnessSummary for slide 6.
+   * Existing ASTAR classification logic is not duplicated.
+   */
+
+  const model = analyse(records);
+
+  /*
    * Build all eight slides.
-   * Existing report charts and tables are reused.
    */
 
   await buildDemographicSlide(
@@ -1391,8 +1427,7 @@ export async function exportToPptx(
   await buildBloodPressureSlide(
     pptx,
     report,
-    company,
-    subtitle
+    company
   );
 
   await buildBodyCompositionSlide(
