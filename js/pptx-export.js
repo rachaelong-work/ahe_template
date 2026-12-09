@@ -1,73 +1,94 @@
 
 /**
  * AHE Corporate Health & Fitness Report
- * PowerPoint export — 8-slide management presentation.
+ * PowerPoint Export Module
  *
- * Charts are exported as SVG images to preserve their appearance.
- * Tables are recreated as native PowerPoint tables.
+ * Generates an 8-slide management presentation.
  *
- * Requires PptxGenJS to be loaded in index.html.
+ * Slides:
+ * 1. Demographic overview
+ * 2. Age distribution
+ * 3. Blood pressure profile
+ * 4. Body composition profile
+ * 5. Lifestyle behaviours
+ * 6. Fitness performance
+ * 7. Fitness mean and median
+ * 8. Personal and workplace wellbeing
+ *
+ * Uses existing report HTML, charts and tables.
+ * Does not recalculate or modify assessment classifications.
  */
 
-const COLORS = {
+const PPT_COLORS = {
   navy: "073B68",
   blue: "286C9F",
   lightBlue: "EAF2F8",
   grey: "66798A",
   lightGrey: "F1F4F7",
   white: "FFFFFF",
-  border: "DCE4EB",
-  female: "D66B9B",
-  male: "286C9F",
-  green: "39A96B",
-  yellow: "E6B83F",
-  orange: "E87525",
-  red: "D83B36"
+  border: "DCE4EB"
 };
 
-const SW = 13.333;
-const SH = 7.5;
+const PPT_WIDTH = 13.333;
+const PPT_HEIGHT = 7.5;
 
-function getPptxLibrary() {
-  const Pptx = window.PptxGenJS;
 
-  if (!Pptx) {
+/* =========================================================
+   1. POWERPOINT INITIALISATION
+========================================================= */
+
+function getPptxConstructor() {
+  // PptxGenJS browser bundles commonly expose pptxgen.
+  const PptxGenJS =
+    window.pptxgen ||
+    window.PptxGenJS;
+
+  if (!PptxGenJS) {
     throw new Error(
-      "PowerPoint export library did not load. Check the PptxGenJS script in index.html."
+      "PptxGenJS could not be found. " +
+      "Check that the PowerPoint library is loaded in index.html."
     );
   }
 
-  return Pptx;
+  return PptxGenJS;
 }
 
-function safeText(value) {
+
+/* =========================================================
+   2. GENERAL HELPERS
+========================================================= */
+
+function cleanText(value) {
   return String(value ?? "")
     .replace(/\s+/g, " ")
     .trim();
 }
 
+
 function addSlideHeader(slide, title, subtitle = "") {
-  slide.background = { color: COLORS.white };
+  slide.background = {
+    color: PPT_COLORS.white
+  };
 
   slide.addText(title, {
     x: 0.55,
-    y: 0.28,
+    y: 0.3,
     w: 12.2,
     h: 0.48,
     fontFace: "Aptos Display",
-    fontSize: 25,
+    fontSize: 24,
     bold: true,
-    color: COLORS.navy,
+    color: PPT_COLORS.navy,
     margin: 0
   });
 
   slide.addShape("line", {
     x: 0.55,
-    y: 0.92,
+    y: 0.93,
     w: 12.2,
     h: 0,
     line: {
-      color: COLORS.blue,
+      color: PPT_COLORS.blue,
       width: 1.5
     }
   });
@@ -77,16 +98,17 @@ function addSlideHeader(slide, title, subtitle = "") {
       x: 0.58,
       y: 1.02,
       w: 12,
-      h: 0.3,
+      h: 0.28,
       fontFace: "Aptos",
-      fontSize: 10,
-      color: COLORS.grey,
+      fontSize: 9,
+      color: PPT_COLORS.grey,
       margin: 0
     });
   }
 }
 
-function addFooter(slide, company, page) {
+
+function addSlideFooter(slide, company, slideNumber) {
   slide.addText(
     `${company} | AHE Corporate Health & Fitness Report`,
     {
@@ -96,28 +118,63 @@ function addFooter(slide, company, page) {
       h: 0.16,
       fontFace: "Aptos",
       fontSize: 8,
-      color: COLORS.grey,
+      color: PPT_COLORS.grey,
       margin: 0
     }
   );
 
-  slide.addText(String(page), {
+  slide.addText(String(slideNumber), {
     x: 12.2,
     y: 7.14,
     w: 0.5,
     h: 0.2,
     fontFace: "Aptos",
     fontSize: 9,
-    color: COLORS.grey,
+    color: PPT_COLORS.grey,
     align: "right",
     margin: 0
   });
 }
 
-function svgToData(svg) {
-  if (!svg) return null;
 
-  const clone = svg.cloneNode(true);
+function getReportElement(report, selector) {
+  if (!report) return null;
+
+  return report.querySelector(selector);
+}
+
+
+function getReportSvgs(container) {
+  if (!container) return [];
+
+  return [
+    ...container.querySelectorAll("svg")
+  ];
+}
+
+
+function getReportTables(container) {
+  if (!container) return [];
+
+  return [
+    ...container.querySelectorAll("table")
+  ];
+}
+
+
+/* =========================================================
+   3. SVG TO PNG CONVERSION
+========================================================= */
+
+/**
+ * Copies important computed SVG styles into the SVG itself.
+ *
+ * This prevents charts from losing their CSS styling when
+ * transferred into PowerPoint.
+ */
+
+function inlineSvgStyles(sourceSvg) {
+  const clone = sourceSvg.cloneNode(true);
 
   if (!clone.getAttribute("xmlns")) {
     clone.setAttribute(
@@ -126,68 +183,321 @@ function svgToData(svg) {
     );
   }
 
-  if (!clone.getAttribute("width")) {
-    clone.setAttribute("width", "1000");
+  const nodes = [
+    clone,
+    ...clone.querySelectorAll("*")
+  ];
+
+  const properties = [
+    "fill",
+    "stroke",
+    "stroke-width",
+    "stroke-linecap",
+    "stroke-linejoin",
+    "font-family",
+    "font-size",
+    "font-weight",
+    "text-anchor",
+    "opacity",
+    "display",
+    "visibility"
+  ];
+
+  nodes.forEach(node => {
+    if (!(node instanceof Element)) return;
+
+    const computed = window.getComputedStyle(node);
+
+    const styles = properties.map(property => {
+      const value = computed.getPropertyValue(property);
+
+      return value
+        ? `${property}:${value}`
+        : "";
+    }).filter(Boolean);
+
+    const existingStyle = node.getAttribute("style") || "";
+
+    node.setAttribute(
+      "style",
+      `${existingStyle};${styles.join(";")}`
+    );
+  });
+
+  return clone;
+}
+
+
+/**
+ * Converts an SVG into a PNG data URL.
+ * This makes chart rendering more reliable in PowerPoint.
+ */
+
+async function svgToPng(svg, scale = 2) {
+  if (!svg) return null;
+
+  const clone = inlineSvgStyles(svg);
+
+  const viewBox = clone.getAttribute("viewBox");
+
+  let width = 1000;
+  let height = 600;
+
+  if (viewBox) {
+    const values = viewBox
+      .split(/\s+/)
+      .map(Number);
+
+    if (values.length === 4) {
+      width = values[2];
+      height = values[3];
+    }
+  } else {
+    width = Number(
+      clone.getAttribute("width")
+    ) || width;
+
+    height = Number(
+      clone.getAttribute("height")
+    ) || height;
+
+    clone.setAttribute(
+      "viewBox",
+      `0 0 ${width} ${height}`
+    );
   }
 
-  if (!clone.getAttribute("height")) {
-    clone.setAttribute("height", "600");
-  }
+  clone.setAttribute("width", String(width));
+  clone.setAttribute("height", String(height));
 
   const source = new XMLSerializer()
     .serializeToString(clone);
 
-  return (
-    "data:image/svg+xml;base64," +
-    btoa(unescape(encodeURIComponent(source)))
+  const svgBlob = new Blob(
+    [source],
+    {
+      type: "image/svg+xml;charset=utf-8"
+    }
   );
+
+  const objectUrl = URL.createObjectURL(svgBlob);
+
+  try {
+    const image = new Image();
+
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+
+      image.onerror = () => {
+        reject(
+          new Error("Unable to convert an SVG chart into an image.")
+        );
+      };
+
+      image.src = objectUrl;
+    });
+
+    const canvas = document.createElement("canvas");
+
+    canvas.width = Math.ceil(width * scale);
+    canvas.height = Math.ceil(height * scale);
+
+    const context = canvas.getContext("2d");
+
+    if (!context) {
+      throw new Error("Unable to create chart canvas.");
+    }
+
+    context.fillStyle = "#FFFFFF";
+
+    context.fillRect(
+      0,
+      0,
+      canvas.width,
+      canvas.height
+    );
+
+    context.drawImage(
+      image,
+      0,
+      0,
+      canvas.width,
+      canvas.height
+    );
+
+    return canvas.toDataURL("image/png");
+
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
 }
 
-function addSvg(slide, svg, options = {}) {
+
+/**
+ * Adds an existing report SVG to a slide.
+ */
+
+async function addSvgToSlide(
+  slide,
+  svg,
+  options = {}
+) {
   if (!svg) return false;
 
-  const data = svgToData(svg);
+  const imageData = await svgToPng(svg);
 
-  const x = options.x ?? 0.7;
-  const y = options.y ?? 1.5;
-  const w = options.w ?? 5.8;
-  const h = options.h ?? 4.9;
+  if (!imageData) return false;
 
   slide.addImage({
-    data,
-    x,
-    y,
-    w,
-    h,
+    data: imageData,
+    x: options.x ?? 0.7,
+    y: options.y ?? 1.5,
+    w: options.w ?? 11.9,
+    h: options.h ?? 5.3,
     sizing: "contain"
   });
 
   return true;
 }
 
-function getSvgs(container) {
-  return container
-    ? [...container.querySelectorAll("svg")]
-    : [];
+
+/* =========================================================
+   4. HTML TABLE TO POWERPOINT TABLE
+========================================================= */
+
+function extractTableRows(htmlTable) {
+  if (!htmlTable) return [];
+
+  return [
+    ...htmlTable.querySelectorAll("tr")
+  ].map(row =>
+    [
+      ...row.querySelectorAll("th, td")
+    ].map(cell =>
+      cleanText(cell.innerText || cell.textContent)
+    )
+  );
 }
 
-function getTables(container) {
-  return container
-    ? [...container.querySelectorAll("table")]
-    : [];
+
+function addHtmlTableToSlide(
+  slide,
+  htmlTable,
+  options = {}
+) {
+  if (!htmlTable) {
+    slide.addText(
+      options.emptyText || "No valid data available.",
+      {
+        x: options.x ?? 0.8,
+        y: options.y ?? 2,
+        w: options.w ?? 11.7,
+        h: 0.5,
+        fontSize: 13,
+        color: PPT_COLORS.grey,
+        align: "center"
+      }
+    );
+
+    return false;
+  }
+
+  const rows = extractTableRows(htmlTable)
+    .filter(row => row.length);
+
+  if (!rows.length) return false;
+
+  const columnCount = Math.max(
+    ...rows.map(row => row.length)
+  );
+
+  const data = rows.map((row, rowIndex) => {
+    return Array.from(
+      { length: columnCount },
+      (_, columnIndex) => {
+        const isHeader = rowIndex === 0;
+        const isFirstColumn = columnIndex === 0;
+
+        return {
+          text: row[columnIndex] || "",
+          options: {
+            bold: isHeader || isFirstColumn,
+
+            color: isHeader
+              ? PPT_COLORS.white
+              : PPT_COLORS.navy,
+
+            fill: isHeader
+              ? PPT_COLORS.navy
+              : rowIndex % 2 === 0
+                ? PPT_COLORS.lightGrey
+                : PPT_COLORS.white,
+
+            fontFace: "Aptos",
+            fontSize: options.fontSize ?? 9,
+            margin: 0.06,
+            valign: "mid"
+          }
+        };
+      }
+    );
+  });
+
+  slide.addTable(data, {
+    x: options.x ?? 0.65,
+    y: options.y ?? 1.5,
+    w: options.w ?? 12,
+    h: options.h,
+    colW: options.colW,
+    rowH: options.rowH ?? 0.38,
+    border: {
+      type: "solid",
+      color: PPT_COLORS.border,
+      pt: 0.5
+    },
+    fontFace: "Aptos",
+    fontSize: options.fontSize ?? 9,
+    color: PPT_COLORS.navy,
+    margin: 0.06,
+    valign: "mid",
+    autoFit: false
+  });
+
+  return true;
 }
 
-function findHeadingSection(container, headingText) {
+
+/* =========================================================
+   5. FIND TABLES USING THEIR HEADING
+========================================================= */
+
+/**
+ * Finds a table located after a specific heading.
+ *
+ * This is used for:
+ * - Blood pressure by age group
+ * - Fitness performance classification
+ * - Fitness descriptive statistics
+ */
+
+function findTableAfterHeading(
+  container,
+  headingText
+) {
   if (!container) return null;
 
   const headings = [
-    ...container.querySelectorAll("h1,h2,h3,h4,h5")
+    ...container.querySelectorAll(
+      "h1, h2, h3, h4, h5, h6"
+    )
   ];
 
+  const target = headingText.toLowerCase();
+
   const heading = headings.find(item =>
-    safeText(item.textContent)
+    cleanText(item.textContent)
       .toLowerCase()
-      .includes(headingText.toLowerCase())
+      .includes(target)
   );
 
   if (!heading) return null;
@@ -205,7 +515,7 @@ function findHeadingSection(container, headingText) {
       return nestedTable;
     }
 
-    if (/^H[1-5]$/.test(current.tagName)) {
+    if (/^H[1-6]$/.test(current.tagName)) {
       break;
     }
 
@@ -215,108 +525,21 @@ function findHeadingSection(container, headingText) {
   return null;
 }
 
-function tableRowsFromHTML(table) {
-  if (!table) return [];
 
-  return [...table.querySelectorAll("tr")].map(row =>
-    [...row.children].map(cell =>
-      safeText(cell.innerText || cell.textContent)
-    )
-  );
-}
+/* =========================================================
+   6. AGE DISTRIBUTION DATA
+========================================================= */
 
-function addPowerPointTable(
-  slide,
-  htmlTable,
-  options = {}
-) {
-  if (!htmlTable) {
-    slide.addText(
-      options.emptyText || "No valid data available.",
-      {
-        x: options.x ?? 0.8,
-        y: options.y ?? 2,
-        w: options.w ?? 11.8,
-        h: 0.5,
-        fontSize: 12,
-        color: COLORS.grey
-      }
-    );
+/**
+ * The existing report uses these age group labels:
+ * Under 30, 30–39, 40–49, 50–59, 60+.
+ *
+ * The age distribution is calculated from the selected
+ * records supplied to this exporter.
+ */
 
-    return;
-  }
-
-  const rows = tableRowsFromHTML(htmlTable);
-
-  if (!rows.length) return;
-
-  const columnCount = Math.max(
-    ...rows.map(row => row.length)
-  );
-
-  const data = rows.map((row, rowIndex) =>
-    Array.from(
-      { length: columnCount },
-      (_, index) => ({
-        text: row[index] || "",
-        options: {
-          bold: rowIndex === 0 || index === 0,
-          color:
-            rowIndex === 0
-              ? COLORS.white
-              : COLORS.navy,
-          fill:
-            rowIndex === 0
-              ? COLORS.navy
-              : rowIndex % 2 === 0
-                ? COLORS.lightGrey
-                : COLORS.white,
-          fontFace: "Aptos",
-          fontSize: options.fontSize ?? 10,
-          margin: 0.06,
-          breakLine: false
-        }
-      })
-    )
-  );
-
-  slide.addTable(data, {
-    x: options.x ?? 0.65,
-    y: options.y ?? 1.55,
-    w: options.w ?? 12,
-    h: options.h,
-    colW: options.colW,
-    rowH: options.rowH ?? 0.34,
-    border: {
-      type: "solid",
-      color: COLORS.border,
-      pt: 0.5
-    },
-    color: COLORS.navy,
-    fontFace: "Aptos",
-    fontSize: options.fontSize ?? 10,
-    margin: 0.06,
-    valign: "mid",
-    autoFit: false
-  });
-}
-
-function addSectionTable(
-  slide,
-  container,
-  heading,
-  options = {}
-) {
-  const htmlTable = findHeadingSection(
-    container,
-    heading
-  );
-
-  addPowerPointTable(slide, htmlTable, options);
-}
-
-function ageDistribution(records) {
-  const order = [
+function getAgeDistribution(records) {
+  const ageGroups = [
     "Under 30",
     "30–39",
     "40–49",
@@ -324,41 +547,55 @@ function ageDistribution(records) {
     "60+"
   ];
 
-  const counts = new Map(
-    order.map(label => [label, 0])
+  const counts = Object.fromEntries(
+    ageGroups.map(group => [group, 0])
   );
 
   records.forEach(record => {
-    const age = safeText(record.age);
+    const ageGroup = cleanText(record.age);
 
-    if (counts.has(age)) {
-      counts.set(age, counts.get(age) + 1);
+    if (
+      Object.prototype.hasOwnProperty.call(
+        counts,
+        ageGroup
+      )
+    ) {
+      counts[ageGroup]++;
     }
   });
 
-  return order.map(label => ({
-    label,
-    count: counts.get(label)
+  return ageGroups.map(group => ({
+    label: group,
+    count: counts[group]
   }));
 }
 
-function addAgeChart(slide, records) {
-  const data = ageDistribution(records);
-  const total = data.reduce(
-    (sum, item) => sum + item.count,
+
+/* =========================================================
+   7. AGE DISTRIBUTION BAR CHART
+========================================================= */
+
+function addAgeDistributionChart(slide, records) {
+  const distribution = getAgeDistribution(records);
+
+  const labels = distribution.map(item => item.label);
+  const values = distribution.map(item => item.count);
+
+  const total = values.reduce(
+    (sum, value) => sum + value,
     0
   );
 
   if (!total) {
     slide.addText(
-      "No valid age-group data available.",
+      "No valid age-group information available.",
       {
         x: 1,
-        y: 2.5,
+        y: 2.7,
         w: 11,
         h: 0.5,
-        fontSize: 16,
-        color: COLORS.grey,
+        fontSize: 15,
+        color: PPT_COLORS.grey,
         align: "center"
       }
     );
@@ -371,208 +608,600 @@ function addAgeChart(slide, records) {
     [
       {
         name: "Participants",
-        labels: data.map(item => item.label),
-        values: data.map(item => item.count)
+        labels,
+        values
       }
     ],
     {
-      x: 1.0,
-      y: 1.65,
-      w: 11.2,
+      x: 0.9,
+      y: 1.55,
+      w: 11.5,
       h: 4.9,
+
       catAxisLabelFontFace: "Aptos",
       catAxisLabelFontSize: 13,
+
       valAxisLabelFontFace: "Aptos",
       valAxisLabelFontSize: 11,
+
       valAxisMinVal: 0,
-      showLegend: false,
-      showTitle: false,
-      showValue: true,
-      showCatName: false,
-      showValAxisTitle: true,
       valAxisTitle: "Number of participants",
-      showCatAxisTitle: true,
       catAxisTitle: "Age group",
-      chartColors: [COLORS.blue],
-      showBorder: false,
-      showValAxis: true,
-      showCatAxis: true,
-      showValue: true,
-      dataLabelPosition: "outEnd",
-      dataLabelColor: COLORS.navy,
-      dataLabelFormatCode: "0",
-      showDataLabel: true,
-      showPercent: false,
-      showLeaderLines: false,
-      showMarker: false,
-      showLine: false,
-      showCatName: false,
-      showSerName: false,
-      showVal: true,
-      showLegendKey: false,
+
+      showLegend: false,
       showTitle: false,
       showValue: true,
-      showCategoryName: false,
-      showSeriesName: false,
-      showDataLabel: true,
-      showValAxisTitle: true,
+
       showCatAxisTitle: true,
-      showCatName: false,
-      showValName: false,
-      showVal: true,
-      showCat: false,
-      showSer: false,
-      showPercent: false,
-      showLeaderLines: false,
-      showLegend: false,
-      showTitle: false,
-      showValue: true,
-      showDataLabel: true,
+      showValAxisTitle: true,
+
       showValAxis: true,
       showCatAxis: true,
+
       showGridLines: true,
-      showCatName: false,
-      showSerName: false,
-      showValName: false,
-      showVal: true,
-      showCat: false,
-      showSer: false,
-      showPercent: false,
-      showLegendKey: false,
-      showLeaderLines: false,
-      showMarker: false,
-      showLine: false,
-      showTitle: false,
-      showValue: true,
-      showDataLabel: true,
-      showCatName: false,
-      showSerName: false,
-      showValName: false,
-      showVal: true,
-      showCat: false,
-      showSer: false,
-      showPercent: false,
-      showLegend: false,
+
+      chartColors: [
+        PPT_COLORS.blue
+      ],
+
+      dataLabelPosition: "outEnd",
+      dataLabelColor: PPT_COLORS.navy,
+      dataLabelFormatCode: "0",
+
       showBorder: false
     }
   );
 
   slide.addText(
-    `Valid age records: ${total}`,
+    `Valid age-group records: ${total.toLocaleString("en-SG")}`,
     {
       x: 1,
       y: 6.55,
       w: 11,
       h: 0.25,
       fontSize: 9,
-      color: COLORS.grey,
+      color: PPT_COLORS.grey,
       align: "center"
     }
   );
 }
 
-function addChartsFromContainer(
-  slide,
-  container,
-  options = {}
-) {
-  const svgs = getSvgs(container);
 
-  if (!svgs.length) {
+/* =========================================================
+   8. SLIDE 1 — DEMOGRAPHIC OVERVIEW
+========================================================= */
+
+async function buildDemographicSlide(
+  pptx,
+  report,
+  company,
+  subtitle
+) {
+  const slide = pptx.addSlide();
+
+  addSlideHeader(
+    slide,
+    "Demographic Overview",
+    subtitle
+  );
+
+  const demo = getReportElement(
+    report,
+    "#demoBars"
+  );
+
+  // The actual renderer creates the two donuts
+  // inside the .two-donuts container.
+  const donutContainer = demo?.querySelector(
+    ".two-donuts"
+  );
+
+  const donuts = getReportSvgs(donutContainer);
+
+  if (donuts.length >= 2) {
+    await addSvgToSlide(slide, donuts[0], {
+      x: 0.65,
+      y: 1.45,
+      w: 5.9,
+      h: 5.2
+    });
+
+    await addSvgToSlide(slide, donuts[1], {
+      x: 6.8,
+      y: 1.45,
+      w: 5.9,
+      h: 5.2
+    });
+
+  } else {
     slide.addText(
-      options.emptyText || "No chart data available.",
+      "The sex and designation donut charts could not be found. Check the report demographic chart output.",
+      {
+        x: 1,
+        y: 2.5,
+        w: 11,
+        h: 0.8,
+        fontSize: 13,
+        color: PPT_COLORS.grey,
+        align: "center"
+      }
+    );
+  }
+
+  addSlideFooter(slide, company, 1);
+}
+
+
+/* =========================================================
+   9. SLIDE 2 — AGE DISTRIBUTION
+========================================================= */
+
+function buildAgeSlide(
+  pptx,
+  records,
+  company
+) {
+  const slide = pptx.addSlide();
+
+  addSlideHeader(
+    slide,
+    "Age Distribution",
+    "Distribution of participants across age groups"
+  );
+
+  addAgeDistributionChart(
+    slide,
+    records
+  );
+
+  addSlideFooter(slide, company, 2);
+}
+
+
+/* =========================================================
+   10. SLIDE 3 — BLOOD PRESSURE
+========================================================= */
+
+async function buildBloodPressureSlide(
+  pptx,
+  report,
+  company,
+  subtitle
+) {
+  const slide = pptx.addSlide();
+
+  addSlideHeader(
+    slide,
+    "Blood Pressure Profile",
+    "Overall blood pressure distribution and distribution across age groups"
+  );
+
+  const bpContainer = getReportElement(
+    report,
+    "#bpCharts"
+  );
+
+  const bpSvg = getReportSvgs(bpContainer)[0];
+
+  if (bpSvg) {
+    await addSvgToSlide(slide, bpSvg, {
+      x: 0.35,
+      y: 1.5,
+      w: 5.2,
+      h: 4.9
+    });
+  } else {
+    slide.addText(
+      "Blood pressure chart unavailable.",
+      {
+        x: 0.6,
+        y: 2.5,
+        w: 4.8,
+        h: 0.5,
+        fontSize: 12,
+        color: PPT_COLORS.grey,
+        align: "center"
+      }
+    );
+  }
+
+  const appendix = getReportElement(
+    report,
+    "#appendixTables"
+  );
+
+  const ageTable = findTableAfterHeading(
+    appendix,
+    "blood pressure distribution by age"
+  );
+
+  addHtmlTableToSlide(
+    slide,
+    ageTable,
+    {
+      x: 5.55,
+      y: 1.65,
+      w: 7.2,
+      fontSize: 8,
+      rowH: 0.4,
+      emptyText:
+        "Blood pressure distribution by age group is unavailable."
+    }
+  );
+
+  addSlideFooter(slide, company, 3);
+}
+
+
+/* =========================================================
+   11. SLIDE 4 — BODY COMPOSITION
+========================================================= */
+
+async function buildBodyCompositionSlide(
+  pptx,
+  report,
+  company
+) {
+  const slide = pptx.addSlide();
+
+  addSlideHeader(
+    slide,
+    "Body Composition Profile",
+    "Skeletal muscle mass, body mass index and percentage body fat"
+  );
+
+  const bodyContainer = getReportElement(
+    report,
+    "#bodyCharts"
+  );
+
+  const svgs = getReportSvgs(bodyContainer);
+
+  if (svgs.length) {
+    // The existing stackedCategoryBars function
+    // produces one combined SVG containing SMM, BMI and PBF.
+    await addSvgToSlide(slide, svgs[0], {
+      x: 0.65,
+      y: 1.45,
+      w: 12,
+      h: 5.35
+    });
+
+  } else {
+    slide.addText(
+      "Body composition charts are unavailable.",
       {
         x: 1,
         y: 2.5,
         w: 11,
         h: 0.5,
         fontSize: 14,
-        color: COLORS.grey,
+        color: PPT_COLORS.grey,
         align: "center"
       }
     );
-
-    return;
   }
 
-  const positions = options.positions || [];
-
-  svgs.forEach((svg, index) => {
-    const position = positions[index] || {
-      x: options.x ?? 0.7,
-      y: options.y ?? 1.5,
-      w: options.w ?? 11.9,
-      h: options.h ?? 5.2
-    };
-
-    addSvg(slide, svg, position);
-  });
+  addSlideFooter(slide, company, 4);
 }
 
-function addPerceptionSlide(slide, report) {
-  const container = report.querySelector(
+
+/* =========================================================
+   12. SLIDE 5 — LIFESTYLE BEHAVIOURS
+========================================================= */
+
+async function buildLifestyleSlide(
+  pptx,
+  report,
+  company
+) {
+  const slide = pptx.addSlide();
+
+  addSlideHeader(
+    slide,
+    "Lifestyle Behaviours",
+    "Aerobic activity, strength training, healthier food choices and sedentary behaviour"
+  );
+
+  const lifestyle = getReportElement(
+    report,
+    "#lifestyleCharts"
+  );
+
+  const svgs = getReportSvgs(lifestyle);
+
+  /*
+   * Actual report-renderer order:
+   *
+   * 0 = Aerobic activity
+   * 1 = Healthier food choices
+   * 2 = Strength training
+   * 3 = Sedentary guideline
+   * 4 = Sedentary category distribution
+   *
+   * Requested slide order:
+   *
+   * 0 = Aerobic activity
+   * 1 = Strength training
+   * 2 = Healthier food choices
+   * 3 = Sedentary behaviour
+   */
+
+  const chartOrder = [
+    0,
+    2,
+    1,
+    4
+  ];
+
+  const positions = [
+    {
+      x: 0.4,
+      y: 1.4,
+      w: 6.1,
+      h: 2.55
+    },
+    {
+      x: 6.8,
+      y: 1.4,
+      w: 6.1,
+      h: 2.55
+    },
+    {
+      x: 0.4,
+      y: 4.0,
+      w: 6.1,
+      h: 2.55
+    },
+    {
+      x: 6.8,
+      y: 4.0,
+      w: 6.1,
+      h: 2.55
+    }
+  ];
+
+  let added = 0;
+
+  for (let i = 0; i < chartOrder.length; i++) {
+    const chartIndex = chartOrder[i];
+
+    const svg = svgs[chartIndex];
+
+    if (!svg) continue;
+
+    await addSvgToSlide(
+      slide,
+      svg,
+      positions[i]
+    );
+
+    added++;
+  }
+
+  if (!added) {
+    slide.addText(
+      "Lifestyle charts are unavailable.",
+      {
+        x: 1,
+        y: 2.5,
+        w: 11,
+        h: 0.5,
+        fontSize: 14,
+        color: PPT_COLORS.grey,
+        align: "center"
+      }
+    );
+  }
+
+  addSlideFooter(slide, company, 5);
+}
+
+
+/* =========================================================
+   13. SLIDE 6 — FITNESS PERFORMANCE
+========================================================= */
+
+function buildFitnessPerformanceSlide(
+  pptx,
+  report,
+  company
+) {
+  const slide = pptx.addSlide();
+
+  addSlideHeader(
+    slide,
+    "Fitness Performance",
+    "Distribution of participants across the seven fitness performance categories"
+  );
+
+  const appendix = getReportElement(
+    report,
+    "#appendixTables"
+  );
+
+  const fitnessTable = findTableAfterHeading(
+    appendix,
+    "participant fitness performance classification"
+  );
+
+  addHtmlTableToSlide(
+    slide,
+    fitnessTable,
+    {
+      x: 0.35,
+      y: 1.55,
+      w: 12.65,
+      fontSize: 7,
+      rowH: 0.65,
+      emptyText:
+        "Fitness classification table unavailable."
+    }
+  );
+
+  addSlideFooter(slide, company, 6);
+}
+
+
+/* =========================================================
+   14. SLIDE 7 — FITNESS MEAN AND MEDIAN
+========================================================= */
+
+function buildFitnessStatisticsSlide(
+  pptx,
+  report,
+  company
+) {
+  const slide = pptx.addSlide();
+
+  addSlideHeader(
+    slide,
+    "Fitness Performance — Mean and Median",
+    "Descriptive statistics for the fitness assessments"
+  );
+
+  const appendix = getReportElement(
+    report,
+    "#appendixTables"
+  );
+
+  const statisticsTable = findTableAfterHeading(
+    appendix,
+    "fitness indicator descriptive statistics"
+  );
+
+  addHtmlTableToSlide(
+    slide,
+    statisticsTable,
+    {
+      x: 0.65,
+      y: 1.65,
+      w: 12,
+      fontSize: 10,
+      rowH: 0.55,
+      emptyText:
+        "Fitness descriptive statistics unavailable."
+    }
+  );
+
+  addSlideFooter(slide, company, 7);
+}
+
+
+/* =========================================================
+   15. SLIDE 8 — PERCEPTION AND WELLBEING
+========================================================= */
+
+function buildWellbeingSlide(
+  pptx,
+  report,
+  company
+) {
+  const slide = pptx.addSlide();
+
+  addSlideHeader(
+    slide,
+    "Perception of Personal and Workplace Wellbeing",
+    "Staff-reported perceptions and comparison with PSD benchmarks"
+  );
+
+  const perception = getReportElement(
+    report,
     "#perceptionTable"
   );
 
-  const tables = getTables(container);
+  const tables = getReportTables(perception);
 
-  if (!tables.length) {
+  if (tables.length) {
+    addHtmlTableToSlide(
+      slide,
+      tables[0],
+      {
+        x: 0.75,
+        y: 1.65,
+        w: 11.85,
+        fontSize: 10,
+        rowH: 0.48,
+        emptyText:
+          "No perception and wellbeing results available."
+      }
+    );
+
+  } else {
     slide.addText(
-      "No perception and wellbeing results available.",
+      "Perception and wellbeing results are unavailable.",
       {
         x: 1,
         y: 2.5,
         w: 11,
         h: 0.5,
         fontSize: 14,
-        color: COLORS.grey,
+        color: PPT_COLORS.grey,
         align: "center"
       }
     );
-
-    return;
   }
 
-  // Use the existing report's perception table.
-  addPowerPointTable(slide, tables[0], {
-    x: 0.75,
-    y: 1.55,
-    w: 11.85,
-    fontSize: 11,
-    rowH: 0.43
-  });
+  addSlideFooter(slide, company, 8);
 }
 
+
+/* =========================================================
+   16. MAIN POWERPOINT EXPORT FUNCTION
+========================================================= */
+
 /**
- * Export an eight-slide PowerPoint presentation.
+ * Creates the complete eight-slide PowerPoint presentation.
  *
- * @param {Array} records Outlier-cleaned participant records.
- * @param {Object} meta Report metadata.
- * @param {HTMLElement} report Rendered report element.
- * @param {string} filename Output filename.
+ * @param {Array} records
+ *   Selected and cleaned participant records.
+ *
+ * @param {Object} meta
+ *   Report metadata.
+ *
+ * @param {HTMLElement} report
+ *   Rendered report element containing the charts and tables.
+ *
+ * @param {string} filename
+ *   Download filename.
  */
+
 export async function exportToPptx(
   records,
-  meta,
-  report,
+  meta = {},
+  report = document.querySelector("#report"),
   filename = "AHE_Corporate_Health_Fitness_Report.pptx"
 ) {
-  if (!records?.length) {
-    throw new Error("There are no participant records to export.");
+  if (!Array.isArray(records) || !records.length) {
+    throw new Error(
+      "There are no participant records available for export."
+    );
   }
 
   if (!report) {
-    throw new Error("The report has not been generated.");
+    throw new Error(
+      "The report element could not be found. Generate the report first."
+    );
   }
 
-  const PptxGenJS = getPptxLibrary();
+  const PptxGenJS = getPptxConstructor();
+
   const pptx = new PptxGenJS();
 
   pptx.layout = "LAYOUT_WIDE";
+
   pptx.author = meta.author || "AHE";
-  pptx.subject = "Corporate Health and Fitness Report";
-  pptx.title = meta.company || "AHE Corporate Health & Fitness Report";
+
+  pptx.subject =
+    "Corporate Health and Fitness Report";
+
+  pptx.title =
+    meta.company ||
+    "AHE Corporate Health & Fitness Report";
+
   pptx.company = "AHE";
+
+  pptx.lang = "en-SG";
 
   pptx.theme = {
     headFontFace: "Aptos Display",
@@ -580,263 +1209,77 @@ export async function exportToPptx(
     lang: "en-SG"
   };
 
-  const company = meta.company || "Agency";
-  const subtitle =
-    `${meta.programme || "AHE assessment"} | ` +
-    `${meta.date || "Date not stated"} | ` +
-    `${records.length.toLocaleString("en-SG")} participants`;
+  const company =
+    meta.company || "Agency";
 
-  /* =====================================================
-     SLIDE 1 — DEMOGRAPHIC OVERVIEW
-  ===================================================== */
+  const subtitle = [
+    meta.programme || "AHE assessment",
+    meta.date || "Date not stated",
+    `${records.length.toLocaleString("en-SG")} participants`
+  ].join(" | ");
 
-  {
-    const slide = pptx.addSlide();
+  /*
+   * Build all eight slides.
+   * Existing report charts and tables are reused.
+   */
 
-    addSlideHeader(
-      slide,
-      "Demographic Overview",
-      subtitle
-    );
+  await buildDemographicSlide(
+    pptx,
+    report,
+    company,
+    subtitle
+  );
 
-    const demo = report.querySelector("#demoBars");
-    const donuts = demo?.querySelector(".two-donuts");
-    const svgs = getSvgs(donuts);
+  buildAgeSlide(
+    pptx,
+    records,
+    company
+  );
 
-    if (svgs.length >= 2) {
-      addSvg(slide, svgs[0], {
-        x: 0.65,
-        y: 1.45,
-        w: 5.9,
-        h: 5.3
-      });
+  await buildBloodPressureSlide(
+    pptx,
+    report,
+    company,
+    subtitle
+  );
 
-      addSvg(slide, svgs[1], {
-        x: 6.8,
-        y: 1.45,
-        w: 5.9,
-        h: 5.3
-      });
-    } else {
-      addChartsFromContainer(slide, demo, {
-        x: 0.8,
-        y: 1.5,
-        w: 11.7,
-        h: 5
-      });
-    }
+  await buildBodyCompositionSlide(
+    pptx,
+    report,
+    company
+  );
 
-    addFooter(slide, company, 1);
-  }
+  await buildLifestyleSlide(
+    pptx,
+    report,
+    company
+  );
 
-  /* =====================================================
-     SLIDE 2 — AGE DISTRIBUTION
-  ===================================================== */
+  buildFitnessPerformanceSlide(
+    pptx,
+    report,
+    company
+  );
 
-  {
-    const slide = pptx.addSlide();
+  buildFitnessStatisticsSlide(
+    pptx,
+    report,
+    company
+  );
 
-    addSlideHeader(
-      slide,
-      "Age Distribution",
-      "Distribution of participants across age groups"
-    );
+  buildWellbeingSlide(
+    pptx,
+    report,
+    company
+  );
 
-    addAgeChart(slide, records);
-
-    addFooter(slide, company, 2);
-  }
-
-  /* =====================================================
-     SLIDE 3 — BLOOD PRESSURE
-  ===================================================== */
-
-  {
-    const slide = pptx.addSlide();
-
-    addSlideHeader(
-      slide,
-      "Blood Pressure Profile",
-      "Overall blood pressure distribution and age-group comparison"
-    );
-
-    const bp = report.querySelector("#bpCharts");
-    const bpSvg = getSvgs(bp)[0];
-
-    if (bpSvg) {
-      addSvg(slide, bpSvg, {
-        x: 0.35,
-        y: 1.45,
-        w: 5.3,
-        h: 4.95
-      });
-    }
-
-    addSectionTable(
-      slide,
-      report.querySelector("#appendixTables"),
-      "blood pressure distribution by age",
-      {
-        x: 5.75,
-        y: 1.65,
-        w: 7.0,
-        fontSize: 9,
-        rowH: 0.42
-      }
-    );
-
-    addFooter(slide, company, 3);
-  }
-
-  /* =====================================================
-     SLIDE 4 — BODY COMPOSITION
-  ===================================================== */
-
-  {
-    const slide = pptx.addSlide();
-
-    addSlideHeader(
-      slide,
-      "Body Composition Profile",
-      "Skeletal muscle mass, body mass index and percentage body fat"
-    );
-
-    const body = report.querySelector("#bodyCharts");
-
-    addChartsFromContainer(slide, body, {
-      positions: [
-        { x: 0.55, y: 1.35, w: 12.1, h: 5.5 }
-      ]
-    });
-
-    addFooter(slide, company, 4);
-  }
-
-  /* =====================================================
-     SLIDE 5 — LIFESTYLE BEHAVIOURS
-  ===================================================== */
-
-  {
-    const slide = pptx.addSlide();
-
-    addSlideHeader(
-      slide,
-      "Lifestyle Behaviours",
-      "Aerobic activity, strength training, healthier food choices and sedentary behaviour"
-    );
-
-    const lifestyle = report.querySelector(
-      "#lifestyleCharts"
-    );
-
-    const svgs = getSvgs(lifestyle).slice(0, 4);
-
-    const positions = [
-      { x: 0.45, y: 1.4, w: 6.05, h: 2.55 },
-      { x: 6.8, y: 1.4, w: 6.05, h: 2.55 },
-      { x: 0.45, y: 4.0, w: 6.05, h: 2.55 },
-      { x: 6.8, y: 4.0, w: 6.05, h: 2.55 }
-    ];
-
-    svgs.forEach((svg, index) => {
-      addSvg(slide, svg, positions[index]);
-    });
-
-    if (!svgs.length) {
-      slide.addText(
-        "No lifestyle behaviour charts available.",
-        {
-          x: 1,
-          y: 2.5,
-          w: 11,
-          h: 0.5,
-          fontSize: 14,
-          color: COLORS.grey,
-          align: "center"
-        }
-      );
-    }
-
-    addFooter(slide, company, 5);
-  }
-
-  /* =====================================================
-     SLIDE 6 — FITNESS PERFORMANCE
-  ===================================================== */
-
-  {
-    const slide = pptx.addSlide();
-
-    addSlideHeader(
-      slide,
-      "Fitness Performance",
-      "Distribution of staff across the seven fitness performance categories"
-    );
-
-    addSectionTable(
-      slide,
-      report.querySelector("#fitnessTables"),
-      "participant fitness performance classification",
-      {
-        x: 0.55,
-        y: 1.55,
-        w: 12.25,
-        fontSize: 9,
-        rowH: 0.58
-      }
-    );
-
-    addFooter(slide, company, 6);
-  }
-
-  /* =====================================================
-     SLIDE 7 — FITNESS MEAN AND MEDIAN
-  ===================================================== */
-
-  {
-    const slide = pptx.addSlide();
-
-    addSlideHeader(
-      slide,
-      "Fitness Performance — Mean and Median",
-      "Descriptive statistics for the fitness assessments"
-    );
-
-    addSectionTable(
-      slide,
-      report.querySelector("#fitnessTables"),
-      "fitness indicator descriptive statistics",
-      {
-        x: 0.8,
-        y: 1.65,
-        w: 11.75,
-        fontSize: 11,
-        rowH: 0.55
-      }
-    );
-
-    addFooter(slide, company, 7);
-  }
-
-  /* =====================================================
-     SLIDE 8 — PERCEPTION AND WELLBEING
-  ===================================================== */
-
-  {
-    const slide = pptx.addSlide();
-
-    addSlideHeader(
-      slide,
-      "Perception of Personal and Workplace Wellbeing",
-      "Staff-reported perceptions across the wellbeing indicators"
-    );
-
-    addPerceptionSlide(slide, report);
-
-    addFooter(slide, company, 8);
-  }
+  /*
+   * Download PowerPoint.
+   */
 
   await pptx.writeFile({
     fileName: filename
   });
+
+  return true;
 }
