@@ -17,7 +17,7 @@
  * 8. Personal and Workplace Wellbeing
  */
 
-import { analyse } from "../assessment-analysis.js";
+import { analyse } from "./assessment-analysis.js";
 
 
 /* =========================================================
