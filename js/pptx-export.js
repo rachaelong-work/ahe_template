@@ -21,7 +21,7 @@ import { analyse } from "./assessment-analysis.js";
 
 
 /* =========================================================
-   1. DESIGN SETTINGS — TKPS AHE 7 STYLE
+   1. DESIGN SETTINGS
 ========================================================= */
 
 const THEME = {
@@ -48,6 +48,15 @@ const FONT = {
 const PAGE = {
   width: 13.333,
   height: 7.5
+};
+
+const LAYOUT = {
+  left: 0.55,
+  right: 0.55,
+  titleY: 0.18,
+  titleH: 0.65,
+  contentTop: 1.15,
+  footerY: 7.18
 };
 
 const FITNESS_CATEGORIES = [
@@ -86,10 +95,18 @@ function createPresentation(meta = {}) {
 
   pptx.layout = "LAYOUT_WIDE";
 
-  pptx.author = meta.author || "Active Health Experience";
+  pptx.author =
+    meta.author || "Active Health Experience";
+
   pptx.company = "Active Health Experience";
-  pptx.subject = "Corporate Health and Fitness Report";
-  pptx.title = meta.company || "AHE Corporate Health and Fitness Report";
+
+  pptx.subject =
+    "Corporate Health and Fitness Report";
+
+  pptx.title =
+    meta.company ||
+    "AHE Corporate Health and Fitness Report";
+
   pptx.lang = "en-SG";
 
   pptx.theme = {
@@ -147,28 +164,24 @@ function addWhiteBackground(slide) {
    4. SLIDE HEADING
 ========================================================= */
 
-function addHeading(
-  slide,
-  title,
-  options = {}
-) {
+function addHeading(slide, title, options = {}) {
   addWhiteBackground(slide);
 
   slide.addText(title, {
     x: 0.55,
-    y: 0.08,
+    y: options.y ?? LAYOUT.titleY,
     w: 12.23,
-    h: options.height || 0.64,
+    h: options.height ?? LAYOUT.titleH,
 
     fontFace: FONT.heading,
-    fontSize: options.fontSize || 32,
+    fontSize: options.fontSize ?? 30,
     bold: true,
 
     color: THEME.red,
     align: "center",
     valign: "mid",
 
-    margin: 0.02,
+    margin: 0,
     fit: "shrink",
     breakLine: false
   });
@@ -179,19 +192,15 @@ function addHeading(
    5. FIGURE CAPTIONS
 ========================================================= */
 
-function addFigureCaption(
-  slide,
-  caption,
-  options = {}
-) {
+function addFigureCaption(slide, caption, options = {}) {
   slide.addText(caption, {
     x: options.x ?? 1.0,
-    y: options.y ?? 6.45,
+    y: options.y ?? 6.35,
     w: options.w ?? 11.3,
-    h: options.h ?? 0.34,
+    h: options.h ?? 0.35,
 
     fontFace: FONT.caption,
-    fontSize: options.fontSize ?? 14,
+    fontSize: options.fontSize ?? 13,
     color: THEME.caption,
 
     align: "center",
@@ -207,21 +216,17 @@ function addFigureCaption(
    6. NARRATIVE TEXT
 ========================================================= */
 
-function addNarrative(
-  slide,
-  text,
-  options = {}
-) {
+function addNarrative(slide, text, options = {}) {
   if (!text) return;
 
   slide.addText(cleanText(text), {
-    x: options.x ?? 1.1,
-    y: options.y ?? 6.0,
-    w: options.w ?? 11.1,
-    h: options.h ?? 0.85,
+    x: options.x ?? 1.0,
+    y: options.y ?? 5.85,
+    w: options.w ?? 11.3,
+    h: options.h ?? 0.75,
 
     fontFace: FONT.body,
-    fontSize: options.fontSize ?? 13,
+    fontSize: options.fontSize ?? 12,
     color: THEME.body,
 
     margin: 0.04,
@@ -273,7 +278,8 @@ function prepareSvg(sourceSvg) {
 
     const styles = styleProperties
       .map(property => {
-        const value = computed.getPropertyValue(property);
+        const value =
+          computed.getPropertyValue(property);
 
         return value
           ? `${property}:${value}`
@@ -300,6 +306,9 @@ function prepareSvg(sourceSvg) {
     );
   }
 
+  // Prevent SVG content from being stretched.
+  clone.setAttribute("preserveAspectRatio", "xMidYMid meet");
+
   return clone;
 }
 
@@ -310,7 +319,8 @@ async function svgToPng(svg, scale = 2) {
   const clone = prepareSvg(svg);
 
   const viewBox = clone.getAttribute("viewBox")
-    .split(/\s+/)
+    .trim()
+    .split(/[\s,]+/)
     .map(Number);
 
   const width = viewBox[2] || 1000;
@@ -376,23 +386,81 @@ async function svgToPng(svg, scale = 2) {
 }
 
 
-async function addSvg(
-  slide,
-  svg,
-  options = {}
-) {
+/**
+ * Add an SVG chart without distorting its proportions.
+ *
+ * The original chart aspect ratio is retained.
+ * The chart is centred within its allocated area.
+ */
+async function addSvg(slide, svg, options = {}) {
   if (!svg) return false;
 
   const image = await svgToPng(svg);
 
   if (!image) return false;
 
+  const viewBox = svg.getAttribute("viewBox");
+
+  let originalWidth = 1000;
+  let originalHeight = 600;
+
+  if (viewBox) {
+    const values = viewBox
+      .trim()
+      .split(/[\s,]+/)
+      .map(Number);
+
+    if (
+      values.length === 4 &&
+      values[2] > 0 &&
+      values[3] > 0
+    ) {
+      originalWidth = values[2];
+      originalHeight = values[3];
+    }
+  } else {
+    originalWidth =
+      Number(svg.getAttribute("width")) || 1000;
+
+    originalHeight =
+      Number(svg.getAttribute("height")) || 600;
+  }
+
+  const boxX = options.x ?? 0.6;
+  const boxY = options.y ?? 1.0;
+  const boxW = options.w ?? 12.0;
+  const boxH = options.h ?? 4.8;
+
+  const aspectRatio =
+    originalWidth / originalHeight;
+
+  const boxRatio = boxW / boxH;
+
+  let imageW;
+  let imageH;
+
+  // Fit the image inside the allocated area.
+  if (aspectRatio >= boxRatio) {
+    imageW = boxW;
+    imageH = boxW / aspectRatio;
+  } else {
+    imageH = boxH;
+    imageW = boxH * aspectRatio;
+  }
+
+  // Centre the image.
+  const imageX =
+    boxX + (boxW - imageW) / 2;
+
+  const imageY =
+    boxY + (boxH - imageH) / 2;
+
   slide.addImage({
     data: image,
-    x: options.x ?? 0.6,
-    y: options.y ?? 1.0,
-    w: options.w ?? 12,
-    h: options.h ?? 4.8
+    x: imageX,
+    y: imageY,
+    w: imageW,
+    h: imageH
   });
 
   return true;
@@ -418,11 +486,7 @@ function readHtmlTable(htmlTable) {
 }
 
 
-function addPowerPointTable(
-  slide,
-  rows,
-  options = {}
-) {
+function addPowerPointTable(slide, rows, options = {}) {
   if (!rows?.length) {
     slide.addText(
       options.emptyText || "Data unavailable.",
@@ -479,20 +543,17 @@ function addPowerPointTable(
               : "center",
 
             valign: "mid",
-            margin: 0.07
+            margin: 0.06
           }
         };
       }
     )
   );
 
-  slide.addTable(cells, {
+  const tableOptions = {
     x: options.x ?? 0.65,
     y: options.y ?? 1.3,
     w: options.w ?? 12,
-    ...(options.h ? { h: options.h } : {}),
-    ...(options.colW ? { colW: options.colW } : {}),
-
     rowH: options.rowH ?? 0.42,
 
     border: {
@@ -504,20 +565,26 @@ function addPowerPointTable(
     fontFace: FONT.body,
     fontSize: options.fontSize ?? 10,
 
-    margin: 0.07,
+    margin: 0.06,
     valign: "mid",
     autoFit: false
-  });
+  };
+
+  if (options.h) {
+    tableOptions.h = options.h;
+  }
+
+  if (options.colW) {
+    tableOptions.colW = options.colW;
+  }
+
+  slide.addTable(cells, tableOptions);
 
   return true;
 }
 
 
-function addHtmlTable(
-  slide,
-  table,
-  options = {}
-) {
+function addHtmlTable(slide, table, options = {}) {
   return addPowerPointTable(
     slide,
     readHtmlTable(table),
@@ -530,10 +597,7 @@ function addHtmlTable(
    9. FIND A TABLE BY ITS HEADING
 ========================================================= */
 
-function findTableAfterHeading(
-  container,
-  searchText
-) {
+function findTableAfterHeading(container, searchText) {
   if (!container) return null;
 
   const target = searchText.toLowerCase();
@@ -586,9 +650,7 @@ async function buildDemographicSlide(
 ) {
   const slide = pptx.addSlide();
 
-  addHeading(slide, "Demographic Overview", {
-    fontSize: 32
-  });
+  addHeading(slide, "Demographic Overview");
 
   const container = getElement(
     report,
@@ -602,17 +664,17 @@ async function buildDemographicSlide(
 
   if (donuts.length >= 2) {
     await addSvg(slide, donuts[0], {
-      x: 0.5,
-      y: 1.0,
-      w: 6.1,
-      h: 3.8
+      x: 0.55,
+      y: 1.15,
+      w: 6.0,
+      h: 3.65
     });
 
     await addSvg(slide, donuts[1], {
-      x: 6.75,
-      y: 1.0,
-      w: 6.1,
-      h: 3.8
+      x: 6.78,
+      y: 1.15,
+      w: 6.0,
+      h: 3.65
     });
 
   } else {
@@ -635,8 +697,8 @@ async function buildDemographicSlide(
     slide,
     "Figure 1. Distribution of staff across sex and designation",
     {
-      y: 4.85,
-      h: 0.4
+      y: 4.95,
+      h: 0.35
     }
   );
 
@@ -644,11 +706,11 @@ async function buildDemographicSlide(
     slide,
     subtitle,
     {
-      x: 1.1,
-      y: 5.45,
-      w: 11.1,
-      h: 1.0,
-      fontSize: 14
+      x: 1.0,
+      y: 5.55,
+      w: 11.3,
+      h: 0.7,
+      fontSize: 13
     }
   );
 
@@ -677,20 +739,20 @@ async function buildAgeSlide(
   const svgs = getSvgs(container);
 
   /*
-   * The report renderer places the demographic donut
-   * charts first, followed by the age-and-sex figure.
-   *
-   * Use the age chart rather than deriving new age bands.
+   * Expected renderer order:
+   * 0 = First demographic donut
+   * 1 = Second demographic donut
+   * 2 = Age-and-sex chart
    */
 
   const ageChart = svgs[2] || null;
 
   if (ageChart) {
     await addSvg(slide, ageChart, {
-      x: 0.9,
-      y: 1.0,
-      w: 11.5,
-      h: 4.8
+      x: 0.85,
+      y: 1.15,
+      w: 11.65,
+      h: 4.55
     });
 
   } else {
@@ -713,7 +775,9 @@ async function buildAgeSlide(
     slide,
     "Figure 2. Distribution of staff across age groups",
     {
-      y: 5.95
+      y: 5.85,
+      h: 0.4,
+      fontSize: 14
     }
   );
 
@@ -743,10 +807,10 @@ async function buildBloodPressureSlide(
 
   if (svgs.length) {
     await addSvg(slide, svgs[0], {
-      x: 0.6,
-      y: 0.9,
+      x: 0.45,
+      y: 1.35,
       w: 6.0,
-      h: 4.5
+      h: 4.35
     });
   }
 
@@ -765,13 +829,14 @@ async function buildBloodPressureSlide(
       slide,
       ageTable,
       {
-        x: 6.7,
-        y: 1.3,
-        w: 6.0,
+        x: 6.65,
+        y: 1.55,
+        w: 6.1,
         fontSize: 9,
-        rowH: 0.42
+        rowH: 0.4
       }
     );
+
   } else if (!svgs.length) {
     slide.addText(
       "Blood pressure information unavailable.",
@@ -792,8 +857,8 @@ async function buildBloodPressureSlide(
     slide,
     "Figure 3. Distribution of staff blood pressure and age-group breakdown",
     {
-      y: 6.1,
-      fontSize: 12
+      y: 6.25,
+      fontSize: 11
     }
   );
 
@@ -823,10 +888,10 @@ async function buildBodyCompositionSlide(
 
   if (svgs.length) {
     await addSvg(slide, svgs[0], {
-      x: 0.5,
-      y: 1.0,
-      w: 12.3,
-      h: 4.6
+      x: 0.55,
+      y: 1.25,
+      w: 12.2,
+      h: 4.65
     });
 
   } else {
@@ -849,8 +914,8 @@ async function buildBodyCompositionSlide(
     slide,
     "Figure 4. Distribution of staff by skeletal muscle mass, BMI and percentage body fat",
     {
-      y: 5.75,
-      fontSize: 12
+      y: 6.05,
+      fontSize: 11
     }
   );
 
@@ -879,16 +944,13 @@ async function buildLifestyleSlide(
   const svgs = getSvgs(container);
 
   /*
-   * The report renderer's actual SVG order:
+   * Expected renderer SVG order:
    *
    * 0 = Aerobic activity
    * 1 = Healthier food choices
    * 2 = Muscle-strengthening activity
-   * 3 = Sedentary guideline (8 hours or less)
+   * 3 = Sedentary guideline
    * 4 = Sedentary category distribution
-   *
-   * Four figures are selected to mirror the TKPS AHE 7
-   * lifestyle slide.
    */
 
   const figures = [
@@ -896,25 +958,25 @@ async function buildLifestyleSlide(
       index: 0,
       title: "Figure 5a. Meeting aerobic activity guidelines",
       x: 0.35,
-      y: 0.85
+      y: 1.05
     },
     {
       index: 2,
       title: "Figure 5b. Meeting muscle-strengthening guidelines",
-      x: 6.8,
-      y: 0.85
+      x: 6.85,
+      y: 1.05
     },
     {
       index: 1,
       title: "Figure 5c. Choosing healthier meals and beverages",
       x: 0.35,
-      y: 3.55
+      y: 3.85
     },
     {
       index: 3,
       title: "Figure 5d. Meeting sedentary behaviour guidelines",
-      x: 6.8,
-      y: 3.55
+      x: 6.85,
+      y: 3.85
     }
   ];
 
@@ -932,7 +994,7 @@ async function buildLifestyleSlide(
         x: figure.x,
         y: figure.y,
         w: 6.1,
-        h: 1.7
+        h: 1.55
       }
     );
 
@@ -941,10 +1003,10 @@ async function buildLifestyleSlide(
       figure.title,
       {
         x: figure.x + 0.05,
-        y: figure.y + 1.72,
+        y: figure.y + 1.58,
         w: 6.0,
-        h: 0.45,
-        fontSize: 11
+        h: 0.4,
+        fontSize: 10
       }
     );
 
@@ -972,7 +1034,7 @@ async function buildLifestyleSlide(
 
 
 /* =========================================================
-   15. SLIDE 6 — FITNESS PERFORMANCE CLASSIFICATION
+   15. SLIDE 6 — FITNESS PERFORMANCE
 ========================================================= */
 
 function buildFitnessPerformanceSlide(
@@ -986,7 +1048,7 @@ function buildFitnessPerformanceSlide(
     slide,
     "Fitness Performance",
     {
-      fontSize: 34
+      fontSize: 32
     }
   );
 
@@ -1038,7 +1100,8 @@ function buildFitnessPerformanceSlide(
         return;
       }
 
-      const count = Number(category.count) || 0;
+      const count =
+        Number(category.count) || 0;
 
       const percentage =
         category.percent == null
@@ -1077,11 +1140,11 @@ function buildFitnessPerformanceSlide(
           },
 
           fontFace: FONT.body,
-          fontSize: isHeader ? 10 : 10,
+          fontSize: isHeader ? 9 : 9,
 
           align: isFirst ? "left" : "center",
           valign: "mid",
-          margin: 0.07
+          margin: 0.05
         }
       };
     })
@@ -1089,7 +1152,7 @@ function buildFitnessPerformanceSlide(
 
   slide.addTable(cells, {
     x: 0.3,
-    y: 1.55,
+    y: 1.5,
     w: 12.75,
 
     colW: [
@@ -1103,7 +1166,7 @@ function buildFitnessPerformanceSlide(
       1.45
     ],
 
-    rowH: 0.65,
+    rowH: 0.58,
 
     border: {
       type: "solid",
@@ -1112,8 +1175,8 @@ function buildFitnessPerformanceSlide(
     },
 
     fontFace: FONT.body,
-    fontSize: 10,
-    margin: 0.07,
+    fontSize: 9,
+    margin: 0.05,
     valign: "mid",
     autoFit: false
   });
@@ -1123,9 +1186,9 @@ function buildFitnessPerformanceSlide(
     "Each cell shows the number of participants followed by the percentage in brackets. Percentages are calculated using the number of participants with a valid classification for each respective fitness assessment.",
     {
       x: 0.7,
-      y: 5.85,
+      y: 5.75,
       w: 11.9,
-      h: 0.75,
+      h: 0.85,
       fontSize: 11
     }
   );
@@ -1162,11 +1225,11 @@ function buildFitnessStatisticsSlide(
       slide,
       table,
       {
-        x: 1.0,
-        y: 1.4,
-        w: 11.3,
-        fontSize: 12,
-        rowH: 0.55
+        x: 0.8,
+        y: 1.45,
+        w: 11.75,
+        fontSize: 11,
+        rowH: 0.48
       }
     );
 
@@ -1190,7 +1253,7 @@ function buildFitnessStatisticsSlide(
     slide,
     "Table 1. Descriptive statistics for staff fitness assessments",
     {
-      y: 6.15
+      y: 6.35
     }
   );
 
@@ -1199,7 +1262,7 @@ function buildFitnessStatisticsSlide(
 
 
 /* =========================================================
-   17. SLIDE 8 — PERCEPTION AND WELLBEING
+   17. SLIDE 8 — PERSONAL AND WORKPLACE WELLBEING
 ========================================================= */
 
 function buildWellbeingSlide(
@@ -1213,8 +1276,8 @@ function buildWellbeingSlide(
     slide,
     "Perception of Personal and Workplace Wellbeing",
     {
-      fontSize: 30,
-      height: 0.85
+      fontSize: 27,
+      height: 0.8
     }
   );
 
@@ -1230,11 +1293,11 @@ function buildWellbeingSlide(
       slide,
       tables[0],
       {
-        x: 0.8,
-        y: 1.6,
-        w: 11.8,
-        fontSize: 11,
-        rowH: 0.52
+        x: 0.75,
+        y: 1.55,
+        w: 11.85,
+        fontSize: 10,
+        rowH: 0.48
       }
     );
 
@@ -1258,7 +1321,8 @@ function buildWellbeingSlide(
     slide,
     "Table 2. Staff perception of personal and workplace health and wellbeing",
     {
-      y: 5.3
+      y: 6.35,
+      fontSize: 11
     }
   );
 
@@ -1275,9 +1339,9 @@ function addFooter(slide, company, page) {
     `${company} | Active Health Experience`,
     {
       x: 0.55,
-      y: 7.18,
+      y: 7.15,
       w: 10.5,
-      h: 0.15,
+      h: 0.18,
 
       fontFace: FONT.body,
       fontSize: 8,
@@ -1291,9 +1355,9 @@ function addFooter(slide, company, page) {
     String(page),
     {
       x: 12.2,
-      y: 7.16,
+      y: 7.15,
       w: 0.5,
-      h: 0.15,
+      h: 0.18,
 
       fontFace: FONT.body,
       fontSize: 8,
@@ -1344,14 +1408,14 @@ export async function exportToPptx(
 
   /*
    * Use the same selected records as the report.
-   * This preserves the existing fitness norms and
+   * Preserve existing assessment and fitness
    * classification rules.
    */
 
   const model = analyse(records);
 
   /*
-   * Build the eight slides.
+   * Build all eight slides.
    */
 
   await buildDemographicSlide(
@@ -1404,7 +1468,7 @@ export async function exportToPptx(
   );
 
   /*
-   * Generate the file.
+   * Generate the PowerPoint file.
    */
 
   await pptx.writeFile({
