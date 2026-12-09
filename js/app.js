@@ -52,6 +52,12 @@ import {
   initialiseOutlierUI
 } from "./outlier-ui.js";
 
+import {
+  detectOutliers,
+  cleanOutliers,
+  downloadOutlierCSV
+} from "./outlier-detection.js";
+
 /* =========================================================
    2. CONSTANTS
 ========================================================= */
@@ -464,7 +470,46 @@ function setup() {
    */
   syncOutlierRecords();
 
+/* -------------------------------------------------------
+   7A-1. OUTLIER CSV EXPORT
+------------------------------------------------------- */
 
+$("downloadOutlierCSV")
+  ?.addEventListener("click", () => {
+    try {
+      const records = selectedRecords();
+
+      if (!records || records.length === 0) {
+        alert("Please import participant data first.");
+        return;
+      }
+
+      const result = downloadOutlierCSV(
+        records,
+        "both",
+        "AHE_Outlier_Detection_Report.csv"
+      );
+
+      console.log("Outlier CSV generated:", result);
+
+      alert(
+        "Outlier CSV exported successfully.\n\n" +
+        `Participants: ${result.totalParticipants}\n` +
+        `Measurements checked: ${result.totalMeasurements}\n` +
+        `Flagged measurements: ${result.flaggedMeasurements}\n` +
+        `Invalid measurements: ${result.invalidMeasurements}\n` +
+        `Statistical outliers: ${result.statisticalOutliers}`
+      );
+
+    } catch (error) {
+      console.error("Outlier CSV export failed:", error);
+
+      alert(
+        "Unable to export outlier CSV. Check the console."
+      );
+    }
+  });
+   
   /* -------------------------------------------------------
      7B. INITIALISE PARTICIPANT TABLE
   ------------------------------------------------------- */
