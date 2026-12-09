@@ -67,7 +67,13 @@ function cleanText(value) {
 }
 
 
-function addSlideHeader(slide, title, subtitle = "") {
+
+function addSlideHeader(
+  slide,
+  title,
+  subtitle = "",
+  options = {}
+) {
   slide.background = {
     color: PPT_COLORS.white
   };
@@ -76,9 +82,9 @@ function addSlideHeader(slide, title, subtitle = "") {
     x: 0.55,
     y: 0.3,
     w: 12.2,
-    h: 0.48,
+    h: options.titleHeight ?? 0.55,
     fontFace: "Aptos Display",
-    fontSize: 24,
+    fontSize: options.titleFontSize ?? 24,
     bold: true,
     color: PPT_COLORS.navy,
     margin: 0
@@ -100,14 +106,15 @@ function addSlideHeader(slide, title, subtitle = "") {
       x: 0.58,
       y: 1.02,
       w: 12,
-      h: 0.28,
+      h: options.subtitleHeight ?? 0.35,
       fontFace: "Aptos",
-      fontSize: 9,
+      fontSize: options.subtitleFontSize ?? 9,
       color: PPT_COLORS.grey,
       margin: 0
     });
   }
 }
+
 
 
 function addSlideFooter(slide, company, slideNumber) {
@@ -681,11 +688,15 @@ async function buildDemographicSlide(
 ) {
   const slide = pptx.addSlide();
 
-  addSlideHeader(
-    slide,
-    "Demographic Overview",
-    subtitle
-  );
+addSlideHeader(
+  slide,
+  "Demographic Overview",
+  subtitle,
+  {
+    titleFontSize: 30,
+    subtitleFontSize: 12
+  }
+);
 
   const demo = getReportElement(
     report,
@@ -892,6 +903,7 @@ async function buildBodyCompositionSlide(
    12. SLIDE 5 — LIFESTYLE BEHAVIOURS
 ========================================================= */
 
+
 async function buildLifestyleSlide(
   pptx,
   report,
@@ -912,70 +924,74 @@ async function buildLifestyleSlide(
 
   const svgs = getReportSvgs(lifestyle);
 
-  /*
-   * Actual report-renderer order:
-   *
-   * 0 = Aerobic activity
-   * 1 = Healthier food choices
-   * 2 = Strength training
-   * 3 = Sedentary guideline
-   * 4 = Sedentary category distribution
-   *
-   * Requested slide order:
-   *
-   * 0 = Aerobic activity
-   * 1 = Strength training
-   * 2 = Healthier food choices
-   * 3 = Sedentary behaviour
-   */
+  // Actual report renderer order:
+  // 0 = Aerobic activity
+  // 1 = Healthier food choices
+  // 2 = Strength training
+  // 3 = Sedentary guideline
+  // 4 = Sedentary category distribution
 
-  const chartOrder = [
-    0,
-    2,
-    1,
-    4
-  ];
-
-  const positions = [
+  const figures = [
     {
+      chartIndex: 0,
+      title: "Figure 5a. Aerobic activity",
       x: 0.4,
-      y: 1.4,
-      w: 6.1,
-      h: 2.55
+      y: 1.35
     },
     {
+      chartIndex: 2,
+      title: "Figure 5c. Muscle-strengthening activity",
       x: 6.8,
-      y: 1.4,
-      w: 6.1,
-      h: 2.55
+      y: 1.35
     },
     {
+      chartIndex: 1,
+      title: "Figure 5b. Healthier food choices",
       x: 0.4,
-      y: 4.0,
-      w: 6.1,
-      h: 2.55
+      y: 4.0
     },
     {
+      chartIndex: 4,
+      title: "Figure 5e. Sedentary behaviour categories",
       x: 6.8,
-      y: 4.0,
-      w: 6.1,
-      h: 2.55
+      y: 4.0
     }
   ];
 
   let added = 0;
 
-  for (let i = 0; i < chartOrder.length; i++) {
-    const chartIndex = chartOrder[i];
-
-    const svg = svgs[chartIndex];
+  for (const figure of figures) {
+    const svg = svgs[figure.chartIndex];
 
     if (!svg) continue;
 
     await addSvgToSlide(
       slide,
       svg,
-      positions[i]
+      {
+        x: figure.x,
+        y: figure.y,
+        w: 6.1,
+        h: 2.0
+      }
+    );
+
+    slide.addText(
+      figure.title,
+      {
+        x: figure.x + 0.1,
+        y: figure.y + 2.02,
+        w: 5.9,
+        h: 0.35,
+        fontFace: "Aptos",
+        fontSize: 12,
+        bold: true,
+        color: PPT_COLORS.navy,
+        align: "center",
+        valign: "mid",
+        margin: 0.03,
+        fit: "shrink"
+      }
     );
 
     added++;
@@ -1022,11 +1038,15 @@ function buildFitnessPerformanceSlide(
 ) {
   const slide = pptx.addSlide();
 
-  addSlideHeader(
-    slide,
-    "Fitness Performance of Staff",
-    "Distribution of staff fitness performance across seven age- and sex-specific ASTAR classification categories"
-  );
+addSlideHeader(
+  slide,
+  "Fitness Performance of Staff",
+  "Distribution of participants across the seven fitness performance categories",
+  {
+    titleFontSize: 30,
+    subtitleFontSize: 12
+  }
+);
 
   const summaries = model?.fitnessSummary || [];
 
@@ -1146,7 +1166,7 @@ function buildFitnessPerformanceSlide(
     },
 
     fontFace: "Aptos",
-    fontSize: 8.5,
+    fontSize: 10,
     margin: 0.07,
     valign: "mid",
     autoFit: false
