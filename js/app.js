@@ -14,6 +14,9 @@
 /* =========================================================
    1. IMPORTS
 ========================================================= */
+import {
+  exportToPptx
+} from "./pptx-export.js";
 
 import {
   $,
@@ -856,6 +859,57 @@ $("showDuplicates").addEventListener("click", () => {
 
 $("closeDuplicates").addEventListener("click", () => {
   $("duplicatePanel").hidden = true;
+});
+
+
+/* =====================================================
+   POWERPOINT EXPORT
+===================================================== */
+
+$("pptx").addEventListener("click", async () => {
+  try {
+    // Refresh the report before exporting.
+    build();
+
+    const report = $("report");
+
+    const records = selectedRecords();
+
+    if (!records || !records.length) {
+      throw new Error(
+        "No participant records are available for the selected agency."
+      );
+    }
+
+    const selectedAgency = $("agencySelect").value;
+
+    const reportMeta = metadata(selectedAgency);
+
+    const agencyName =
+      selectedAgency === ALL
+        ? ($("company").value.trim() || "All_Agencies")
+        : selectedAgency;
+
+    const filename =
+      `${safeFile(agencyName)}_AHE_Presentation.pptx`;
+
+    await exportToPptx(
+      records,
+      reportMeta,
+      report,
+      filename
+    );
+
+  } catch (error) {
+    console.error(
+      "PowerPoint export error:",
+      error
+    );
+
+    alert(
+      `Unable to export PowerPoint: ${error.message}`
+    );
+  }
 });
 }
 
