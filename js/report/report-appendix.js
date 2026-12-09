@@ -150,13 +150,10 @@ export function appendix(records, model) {
   `;
 
 
-  /* Fitness results. */
 
 /* Fitness results. */
 
 html += `
-  <h4>Fitness results of staff</h4>
-
   ${participantFitnessTable(model)}
 
   <h4>Fitness Indicator Descriptive Statistics</h4>
@@ -173,6 +170,5 @@ html += `
     )
   )}
 `;
-
   return html;
 }
