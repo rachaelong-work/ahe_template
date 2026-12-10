@@ -1,7 +1,9 @@
 
 /** Supplementary appendix builder. */
+
 import { readinessStages } from "../assessment-analysis.js";
 import { esc, fmt, table } from "./report-utils.js";
+
 import {
   subgroupHTML,
   distributionTable,
@@ -13,10 +15,15 @@ import {
   participantFitnessTable
 } from "./report-fitness.js";
 
+
 export function appendix(records, model) {
   let html = `
     <h4>Blood pressure distribution by demographic group</h4>
   `;
+
+  /* -------------------------------------------------------
+     BLOOD PRESSURE DISTRIBUTIONS
+  ------------------------------------------------------- */
 
   for (const group of [
     "age",
@@ -31,6 +38,10 @@ export function appendix(records, model) {
     );
   }
 
+
+  /* -------------------------------------------------------
+     BODY COMPOSITION DISTRIBUTIONS
+  ------------------------------------------------------- */
 
   html += `
     <h4>Body composition distributions</h4>
@@ -61,6 +72,14 @@ export function appendix(records, model) {
     }
   }
 
+
+  /* -------------------------------------------------------
+     APPENDIX B — DETAILED LIFESTYLE BREAKDOWNS
+  ------------------------------------------------------- */
+
+  html += `
+    <h3>Appendix B. Detailed lifestyle breakdowns</h3>
+  `;
 
   html += distributionTable(
     records,
@@ -150,25 +169,31 @@ export function appendix(records, model) {
   `;
 
 
+  /* -------------------------------------------------------
+     APPENDIX C — FITNESS AND REFERENCE DATA
+  ------------------------------------------------------- */
 
-/* Fitness results. */
+  html += `
+    <h3>Appendix C. Fitness and reference data</h3>
 
-html += `
-  ${participantFitnessTable(model)}
+    <h4>Fitness performance of staff</h4>
 
-  <h4>Fitness Indicator Descriptive Statistics</h4>
+    ${participantFitnessTable(model)}
 
-  ${numericSummaryTable(
-    model.measures.filter(x =>
-      [
-        "bal",
-        "shoulder",
-        "grip",
-        "sitStand",
-        "stepHR"
-      ].includes(x.key)
-    )
-  )}
-`;
+    <h4>Fitness Indicator Descriptive Statistics</h4>
+
+    ${numericSummaryTable(
+      model.measures.filter(x =>
+        [
+          "bal",
+          "shoulder",
+          "grip",
+          "sitStand",
+          "stepHR"
+        ].includes(x.key)
+      )
+    )}
+  `;
+
   return html;
 }
