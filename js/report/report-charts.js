@@ -44,7 +44,7 @@ export function donutChart(
   const cx = 500;
   const cy = chartH / 2;
 
-  const outer = isLarge ? 330 : 205;
+  const outer = isLarge ? 280 : 205;
   const inner = isLarge ? 145 : 115;
 
   /* -------------------------------------------------------
