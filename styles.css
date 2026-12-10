@@ -1312,11 +1312,11 @@ footer {
 
   .donut-percent,
   .donut-count {
-    font-size: 18px;
+    font-size: 25px;
   }
 
   .donut-total {
-    font-size: 30px;
+    font-size: 40px;
   }
 
   .body-legends {
