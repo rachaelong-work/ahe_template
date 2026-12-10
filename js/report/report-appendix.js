@@ -250,15 +250,6 @@ export function appendix(records, model, meta = {}) {
   html += `
 
     <h4>Appendix C. Fitness and reference data</h4>
-
-    <p>
-      Attach or include approved protocol-specific norms
-      where applicable. No cut-offs are invented by this
-      generator.
-    </p>
-
-    <h5>Fitness performance of staff</h5>
-
     ${participantFitnessTable(model)}
 
     <h5>Fitness Indicator Descriptive Statistics</h5>
