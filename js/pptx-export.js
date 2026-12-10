@@ -1241,11 +1241,6 @@ export async function exportToPptx(
     company
   );
 
-  buildFitnessPerformanceSlide(
-    pptx,
-    model,
-    company
-  );
 
   buildFitnessStatisticsSlide(
     pptx,
