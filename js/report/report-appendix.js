@@ -176,8 +176,6 @@ export function appendix(records, model) {
   html += `
     <h3>Appendix C. Fitness and reference data</h3>
 
-    <h4>Fitness performance of staff</h4>
-
     ${participantFitnessTable(model)}
 
     <h4>Fitness Indicator Descriptive Statistics</h4>
