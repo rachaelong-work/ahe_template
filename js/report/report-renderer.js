@@ -219,7 +219,7 @@ export function renderReport(records, meta = {}) {
     "lifestyleTable",
 
     `
-      <h4>Lifestyle indicator summary</h4>
+  ${tableCaption(7, "Lifestyle indicator summary")}
 
       ${table(
         [
@@ -255,10 +255,39 @@ export function renderReport(records, meta = {}) {
      FIGURE 6 — READINESS
   ------------------------------------------------------- */
 
-  put(
-    "readinessCharts",
-    readinessFigure(model)
-  );
+put(
+  "readinessTable",
+
+  tableCaption(9, "Readiness to change") +
+
+  table(
+    [
+      "Stage of change",
+      "Count",
+      "Valid responses",
+      "Percentage"
+    ],
+
+    readinessStages.map(stage => {
+
+      const count =
+        model.readiness[stage] || 0;
+
+      return [
+        esc(stage),
+        count,
+        model.rN,
+
+        `${fmt(
+          model.rN
+            ? count / model.rN * 100
+            : 0
+        )}%`
+      ];
+
+    })
+  )
+);
 
 
   /* -------------------------------------------------------
@@ -307,14 +336,19 @@ export function renderReport(records, meta = {}) {
     ""
   );
 
-  put(
-    "perceptionTable",
+put(
+  "perceptionTable",
 
-    perceptionHTML(
-      model,
-      meta
-    )
-  );
+  tableCaption(
+    10,
+    "Perception of personal and workplace health and well-being"
+  ) +
+
+  perceptionHTML(
+    model,
+    meta
+  )
+);
 
 
   /* -------------------------------------------------------
@@ -328,13 +362,16 @@ export function renderReport(records, meta = {}) {
    * The table uses the shared report-fitness.js module.
    */
 
-  put(
-    "fitnessTables",
+put(
+  "fitnessTables",
 
-    `
-      ${participantFitnessTable(model)}
-    `
-  );
+  tableCaption(
+    8,
+    "Fitness performance of staff"
+  ) +
+
+  participantFitnessTable(model)
+);
 
 
   /* -------------------------------------------------------
@@ -456,49 +493,72 @@ export function renderReport(records, meta = {}) {
      HEALTH TABLES
   ------------------------------------------------------- */
 
-  put(
-    "healthTables",
+put(
+  "healthTables",
 
-    `
-      <h4>Health indicator descriptive statistics</h4>
+  `
+    ${tableCaption(
+      2,
+      "Health indicator descriptive statistics"
+    )}
 
-      ${numericSummaryTable(
-        model.measures.filter(x =>
-          [
-            "bmi",
-            "fat",
-            "smm",
-            "sbp",
-            "dbp"
-          ].includes(x.key)
-        )
-      )}
+    ${numericSummaryTable(
+      model.measures.filter(x =>
+        [
+          "bmi",
+          "fat",
+          "smm",
+          "sbp",
+          "dbp"
+        ].includes(x.key)
+      )
+    )}
 
-      ${distributionTable(
-        records,
-        "bpCategory",
-        "Blood pressure category distribution"
-      )}
+    ${tableCaption(
+      3,
+      "Blood pressure category distribution"
+    )}
 
-      ${distributionTable(
-        records,
-        "smmCat",
-        "SMM category distribution"
-      )}
+    ${distributionTable(
+      records,
+      "bpCategory",
+      "Blood pressure category distribution"
+    )}
 
-      ${distributionTable(
-        records,
-        "bmiCat",
-        "BMI category distribution"
-      )}
+    ${tableCaption(
+      4,
+      "SMM category distribution"
+    )}
 
-      ${distributionTable(
-        records,
-        "pbfCategory",
-        "PBF category distribution"
-      )}
-    `
-  );
+    ${distributionTable(
+      records,
+      "smmCat",
+      "SMM category distribution"
+    )}
+
+    ${tableCaption(
+      5,
+      "BMI category distribution"
+    )}
+
+    ${distributionTable(
+      records,
+      "bmiCat",
+      "BMI category distribution"
+    )}
+
+    ${tableCaption(
+      6,
+      "PBF category distribution"
+    )}
+
+    ${distributionTable(
+      records,
+      "pbfCategory",
+      "PBF category distribution"
+    )}
+  `
+);
 
 
   /* -------------------------------------------------------
