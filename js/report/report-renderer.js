@@ -22,7 +22,8 @@ import {
   fmt,
   put,
   putText,
-  table
+  table,
+  tableCaption
 } from "./report-utils.js";
 
 
