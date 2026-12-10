@@ -105,18 +105,7 @@ export function participantFitnessTable(model) {
   });
 
   return `
-    <h4>Fitness Performance of Staff</h4>
 
-    <p class="figure-note">
-      The table presents the distribution of staff fitness
-      performance across the seven classification categories
-      based on the existing age- and sex-specific
-      reference norms. Each cell shows the number of
-      participants followed by the percentage in brackets.
-      Percentages are calculated using the number of
-      participants with a valid classification for each
-      respective fitness assessment.
-    </p>
 
     ${table(
       [
