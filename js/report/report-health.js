@@ -492,10 +492,7 @@ export function perceptionHTML(model, meta = {}) {
   ]);
 
   return `
-<h4>
-  Perception of personal and workplace health and well-being:
-  company average versus PSO average
-</h4>
+
 
     ${table(
       [
