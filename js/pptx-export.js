@@ -237,19 +237,26 @@ function addNarrative(slide, text, options = {}) {
 }
 
 
+
 /* =========================================================
-   7. SVG STYLING AND CONVERSION
+   7. SVG VECTOR EXPORT
 ========================================================= */
 
+/**
+ * Prepare SVG for PowerPoint.
+ *
+ * - Preserves the original SVG structure.
+ * - Copies computed CSS styles into the SVG.
+ * - Preserves chart colours, labels and typography.
+ * - Maintains the original aspect ratio.
+ */
 function prepareSvg(sourceSvg) {
   const clone = sourceSvg.cloneNode(true);
 
-  if (!clone.getAttribute("xmlns")) {
-    clone.setAttribute(
-      "xmlns",
-      "http://www.w3.org/2000/svg"
-    );
-  }
+  clone.setAttribute(
+    "xmlns",
+    "http://www.w3.org/2000/svg"
+  );
 
   const nodes = [
     clone,
@@ -287,18 +294,22 @@ function prepareSvg(sourceSvg) {
       })
       .filter(Boolean);
 
+    const existingStyle =
+      node.getAttribute("style") || "";
+
     node.setAttribute(
       "style",
-      `${node.getAttribute("style") || ""};${styles.join(";")}`
+      `${existingStyle};${styles.join(";")}`
     );
   });
 
+  // Ensure a valid SVG viewBox.
   if (!clone.getAttribute("viewBox")) {
     const width =
-      Number(clone.getAttribute("width")) || 1000;
+      parseFloat(clone.getAttribute("width")) || 1000;
 
     const height =
-      Number(clone.getAttribute("height")) || 600;
+      parseFloat(clone.getAttribute("height")) || 600;
 
     clone.setAttribute(
       "viewBox",
@@ -306,125 +317,75 @@ function prepareSvg(sourceSvg) {
     );
   }
 
-  // Prevent SVG content from being stretched.
-  clone.setAttribute("preserveAspectRatio", "xMidYMid meet");
+  const dimensions = clone
+    .getAttribute("viewBox")
+    .trim()
+    .split(/[\s,]+/)
+    .map(Number);
+
+  if (
+    dimensions.length !== 4 ||
+    !dimensions.every(Number.isFinite) ||
+    dimensions[2] <= 0 ||
+    dimensions[3] <= 0
+  ) {
+    throw new Error("Invalid SVG dimensions.");
+  }
+
+  clone.setAttribute("width", String(dimensions[2]));
+  clone.setAttribute("height", String(dimensions[3]));
+
+  clone.setAttribute(
+    "preserveAspectRatio",
+    "xMidYMid meet"
+  );
 
   return clone;
 }
 
 
-async function svgToPng(svg, scale = 2) {
-  if (!svg) return null;
-
-  const clone = prepareSvg(svg);
-
-  const viewBox = clone.getAttribute("viewBox")
-    .trim()
-    .split(/[\s,]+/)
-    .map(Number);
-
-  const width = viewBox[2] || 1000;
-  const height = viewBox[3] || 600;
-
-  clone.setAttribute("width", String(width));
-  clone.setAttribute("height", String(height));
+/**
+ * Convert SVG to a base64 SVG data URI.
+ *
+ * IMPORTANT:
+ * This does not convert the graph into PNG.
+ * It retains the SVG vector format.
+ */
+function svgToDataUri(sourceSvg) {
+  const clone = prepareSvg(sourceSvg);
 
   const svgText = new XMLSerializer()
     .serializeToString(clone);
 
-  const blob = new Blob(
-    [svgText],
-    {
-      type: "image/svg+xml;charset=utf-8"
-    }
+  const encoded = btoa(
+    unescape(encodeURIComponent(svgText))
   );
 
-  const url = URL.createObjectURL(blob);
-
-  try {
-    const image = new Image();
-
-    await new Promise((resolve, reject) => {
-      image.onload = resolve;
-      image.onerror = reject;
-      image.src = url;
-    });
-
-    const canvas = document.createElement("canvas");
-
-    canvas.width = Math.ceil(width * scale);
-    canvas.height = Math.ceil(height * scale);
-
-    const context = canvas.getContext("2d");
-
-    if (!context) {
-      throw new Error("Could not create chart canvas.");
-    }
-
-    context.fillStyle = "#FFFFFF";
-
-    context.fillRect(
-      0,
-      0,
-      canvas.width,
-      canvas.height
-    );
-
-    context.drawImage(
-      image,
-      0,
-      0,
-      canvas.width,
-      canvas.height
-    );
-
-    return canvas.toDataURL("image/png");
-
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+  return `data:image/svg+xml;base64,${encoded}`;
 }
 
 
 /**
- * Add an SVG chart without distorting its proportions.
+ * Add SVG vector graph to PowerPoint.
  *
- * The original chart aspect ratio is retained.
- * The chart is centred within its allocated area.
+ * The graph is fitted into its allocated space
+ * without stretching or distorting its proportions.
  */
 async function addSvg(slide, svg, options = {}) {
   if (!svg) return false;
 
-  const image = await svgToPng(svg);
+  const svgData = svgToDataUri(svg);
 
-  if (!image) return false;
+  const clone = prepareSvg(svg);
 
-  const viewBox = svg.getAttribute("viewBox");
+  const dimensions = clone
+    .getAttribute("viewBox")
+    .trim()
+    .split(/[\s,]+/)
+    .map(Number);
 
-  let originalWidth = 1000;
-  let originalHeight = 600;
-
-  if (viewBox) {
-    const values = viewBox
-      .trim()
-      .split(/[\s,]+/)
-      .map(Number);
-
-    if (
-      values.length === 4 &&
-      values[2] > 0 &&
-      values[3] > 0
-    ) {
-      originalWidth = values[2];
-      originalHeight = values[3];
-    }
-  } else {
-    originalWidth =
-      Number(svg.getAttribute("width")) || 1000;
-
-    originalHeight =
-      Number(svg.getAttribute("height")) || 600;
-  }
+  const originalWidth = dimensions[2];
+  const originalHeight = dimensions[3];
 
   const boxX = options.x ?? 0.6;
   const boxY = options.y ?? 1.0;
@@ -434,21 +395,16 @@ async function addSvg(slide, svg, options = {}) {
   const aspectRatio =
     originalWidth / originalHeight;
 
-  const boxRatio = boxW / boxH;
+  // Fit inside the available area.
+  const scale = Math.min(
+    boxW / originalWidth,
+    boxH / originalHeight
+  );
 
-  let imageW;
-  let imageH;
+  const imageW = originalWidth * scale;
+  const imageH = originalHeight * scale;
 
-  // Fit the image inside the allocated area.
-  if (aspectRatio >= boxRatio) {
-    imageW = boxW;
-    imageH = boxW / aspectRatio;
-  } else {
-    imageH = boxH;
-    imageW = boxH * aspectRatio;
-  }
-
-  // Centre the image.
+  // Centre without changing aspect ratio.
   const imageX =
     boxX + (boxW - imageW) / 2;
 
@@ -456,7 +412,7 @@ async function addSvg(slide, svg, options = {}) {
     boxY + (boxH - imageH) / 2;
 
   slide.addImage({
-    data: image,
+    data: svgData,
     x: imageX,
     y: imageY,
     w: imageW,
@@ -465,7 +421,6 @@ async function addSvg(slide, svg, options = {}) {
 
   return true;
 }
-
 
 /* =========================================================
    8. HTML TABLE CONVERSION
@@ -1033,172 +988,9 @@ async function buildLifestyleSlide(
 }
 
 
-/* =========================================================
-   15. SLIDE 6 — FITNESS PERFORMANCE
-========================================================= */
-
-function buildFitnessPerformanceSlide(
-  pptx,
-  model,
-  company
-) {
-  const slide = pptx.addSlide();
-
-  addHeading(
-    slide,
-    "Fitness Performance",
-    {
-      fontSize: 32
-    }
-  );
-
-  const summaries = model?.fitnessSummary || [];
-
-  if (!summaries.length) {
-    slide.addText(
-      "Fitness classification data unavailable. Check the fitnessSummary returned by analyse(records).",
-      {
-        x: 0.8,
-        y: 2.5,
-        w: 11.7,
-        h: 0.7,
-        fontFace: FONT.body,
-        fontSize: 14,
-        color: THEME.grey,
-        align: "center"
-      }
-    );
-
-    addFooter(slide, company, 6);
-    return;
-  }
-
-  const rows = [
-    [
-      "Fitness Component",
-      ...FITNESS_CATEGORIES
-    ]
-  ];
-
-  summaries.forEach(item => {
-    const categoryMap = Object.fromEntries(
-      (item.categories || []).map(category => [
-        String(category.label).trim(),
-        category
-      ])
-    );
-
-    const row = [
-      `${item.label} (n=${item.n})`
-    ];
-
-    FITNESS_CATEGORIES.forEach(label => {
-      const category = categoryMap[label];
-
-      if (!category) {
-        row.push("0 (0%)");
-        return;
-      }
-
-      const count =
-        Number(category.count) || 0;
-
-      const percentage =
-        category.percent == null
-          ? 0
-          : Number(category.percent);
-
-      row.push(
-        `${count} (${percentage.toFixed(0)}%)`
-      );
-    });
-
-    rows.push(row);
-  });
-
-  const cells = rows.map((row, rowIndex) =>
-    row.map((value, columnIndex) => {
-      const isHeader = rowIndex === 0;
-      const isFirst = columnIndex === 0;
-
-      return {
-        text: String(value),
-
-        options: {
-          bold: isHeader || isFirst,
-
-          color: isHeader
-            ? THEME.white
-            : THEME.body,
-
-          fill: {
-            color: isHeader
-              ? THEME.red
-              : rowIndex % 2 === 0
-                ? "F2F2F2"
-                : THEME.white
-          },
-
-          fontFace: FONT.body,
-          fontSize: isHeader ? 9 : 9,
-
-          align: isFirst ? "left" : "center",
-          valign: "mid",
-          margin: 0.05
-        }
-      };
-    })
-  );
-
-  slide.addTable(cells, {
-    x: 0.3,
-    y: 1.5,
-    w: 12.75,
-
-    colW: [
-      2.15,
-      1.45,
-      1.12,
-      1.55,
-      1.12,
-      1.55,
-      1.12,
-      1.45
-    ],
-
-    rowH: 0.58,
-
-    border: {
-      type: "solid",
-      color: THEME.border,
-      pt: 0.6
-    },
-
-    fontFace: FONT.body,
-    fontSize: 9,
-    margin: 0.05,
-    valign: "mid",
-    autoFit: false
-  });
-
-  addNarrative(
-    slide,
-    "Each cell shows the number of participants followed by the percentage in brackets. Percentages are calculated using the number of participants with a valid classification for each respective fitness assessment.",
-    {
-      x: 0.7,
-      y: 5.75,
-      w: 11.9,
-      h: 0.85,
-      fontSize: 11
-    }
-  );
-
-  addFooter(slide, company, 6);
-}
-
 
 /* =========================================================
-   16. SLIDE 7 — FITNESS MEAN AND MEDIAN
+   16. SLIDE 6 — FITNESS MEAN AND MEDIAN
 ========================================================= */
 
 function buildFitnessStatisticsSlide(
@@ -1257,12 +1049,12 @@ function buildFitnessStatisticsSlide(
     }
   );
 
-  addFooter(slide, company, 7);
+  addFooter(slide, company, 6);
 }
 
 
 /* =========================================================
-   17. SLIDE 8 — PERSONAL AND WORKPLACE WELLBEING
+   17. SLIDE 7 — PERSONAL AND WORKPLACE WELLBEING
 ========================================================= */
 
 function buildWellbeingSlide(
@@ -1326,7 +1118,7 @@ function buildWellbeingSlide(
     }
   );
 
-  addFooter(slide, company, 8);
+  addFooter(slide, company, 7);
 }
 
 
