@@ -602,11 +602,13 @@ td input {
 
 /* Centre text for demographic donuts */
 .donut-total-large {
-  font-size: 34px;
+  font-size: 46px;
+  font-weight: 800;
 }
 
 .donut-subtitle-large {
-  font-size: 14px;
+  font-size: 18px;
+   font-weight: 700
 }
 
 /* Centre text for individual donuts */
