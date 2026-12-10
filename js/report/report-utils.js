@@ -26,6 +26,13 @@ export const fmt = (value, decimals = 1) =>
 export const pct = (count, total) =>
   total ? `${fmt(count / total * 100)}%` : "—";
 
+export function tableCaption(number, title) {
+  return `
+    <h4 class="table-caption">
+      Table ${number}. ${esc(title)}
+    </h4>
+  `;
+}
 
 /* Add sample size to figure titles. */
 export function titleWithN(title, n) {
