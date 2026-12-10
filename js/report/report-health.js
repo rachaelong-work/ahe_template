@@ -508,12 +508,6 @@ export function perceptionHTML(model, meta = {}) {
     )}
 
 
-    <p class="figure-note">
-      PSD AHE 7 benchmark means: health & well-being 6.6;
-      sport to stay active 7.3; social connectedness 7.1;
-      productivity 6.9; leadership support 6.8.
-      Scale: 1–10.
-    </p>
   `;
 }
 
