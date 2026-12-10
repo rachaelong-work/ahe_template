@@ -1012,12 +1012,10 @@ export function pbfCategory(value, sex) {
  * SMM category is taken directly from the supplied
  * Tableau SMM Indicator field.
  *
- * The numerical SMM value must first pass the
- * 10–80 kg data-cleaning range in analyse().
- *
- * No additional SMM category cut-offs are invented.
+ * Only recognised classifications are accepted.
+ * Raw numerical SMM measurements are never treated
+ * as category labels.
  */
-
 export function smmCategory(value) {
   const answer = normalise(value);
 
@@ -1025,19 +1023,28 @@ export function smmCategory(value) {
     return null;
   }
 
-  if (answer.includes("under")) {
+  if (
+    answer === "under" ||
+    answer.includes("under ")
+  ) {
     return "Under";
   }
 
-  if (answer.includes("normal")) {
+  if (
+    answer === "normal" ||
+    answer.includes("normal ")
+  ) {
     return "Normal";
   }
 
-  if (answer.includes("over")) {
+  if (
+    answer === "over" ||
+    answer.includes("over ")
+  ) {
     return "Over";
   }
 
-  return String(value).trim();
+  return null;
 }
 
 
