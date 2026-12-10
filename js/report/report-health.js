@@ -492,10 +492,10 @@ export function perceptionHTML(model, meta = {}) {
   ]);
 
   return `
-    <h4>
-      Table 2. Perception of personal and workplace health and well-being:
-      company average versus PSD average
-    </h4>
+<h4>
+  Perception of personal and workplace health and well-being:
+  company average versus PSD average
+</h4>
 
     ${table(
       [
