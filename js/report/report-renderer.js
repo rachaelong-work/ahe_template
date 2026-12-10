@@ -251,9 +251,9 @@ export function renderReport(records, meta = {}) {
   );
 
 
-  /* -------------------------------------------------------
-     FIGURE 6 — READINESS
-  ------------------------------------------------------- */
+/* -------------------------------------------------------
+   TABLE 9 — READINESS TO CHANGE
+------------------------------------------------------- */
 
 put(
   "readinessTable",
@@ -270,8 +270,7 @@ put(
 
     readinessStages.map(stage => {
 
-      const count =
-        model.readiness[stage] || 0;
+      const count = model.readiness[stage] || 0;
 
       return [
         esc(stage),
@@ -280,7 +279,7 @@ put(
 
         `${fmt(
           model.rN
-            ? count / model.rN * 100
+            ? (count / model.rN) * 100
             : 0
         )}%`
       ];
@@ -288,45 +287,6 @@ put(
     })
   )
 );
-
-
-  /* -------------------------------------------------------
-     READINESS TABLE
-  ------------------------------------------------------- */
-
-  put(
-    "readinessTable",
-
-    table(
-      [
-        "Stage of change",
-        "Count",
-        "Valid responses",
-        "Percentage"
-      ],
-
-      readinessStages.map(stage => {
-
-        const count =
-          model.readiness[stage] || 0;
-
-        return [
-          esc(stage),
-          count,
-          model.rN,
-
-          `${fmt(
-            model.rN
-              ? count / model.rN * 100
-              : 0
-          )}%`
-        ];
-
-      })
-    )
-  );
-
-
   /* -------------------------------------------------------
      PERCEPTION OF HEALTH AND WELL-BEING
   ------------------------------------------------------- */
