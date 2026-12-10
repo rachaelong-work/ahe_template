@@ -1,56 +1,20 @@
 
-/**
- * Main AHE report assembly.
- * Keeps the public renderReport(records, meta) interface used by app.js.
- */
+/** Complete appendix builder. */
+
+import { readinessStages } from "../assessment-analysis.js";
 
 import {
-  analyse,
-  readinessStages
-} from "../assessment-analysis.js";
-
-import { $ } from "../utils.js";
-
-
-/* =========================================================
-   REPORT UTILITIES
-========================================================= */
-
-import {
-  C,
   esc,
   fmt,
-  put,
-  putText,
   table
 } from "./report-utils.js";
 
-
-/* =========================================================
-   REPORT MODULES
-========================================================= */
-
-import { donutChart } from "./report-charts.js";
-
 import {
-  ageSexFigure,
-  demographicDonuts
-} from "./report-demographics.js";
-
-import {
-  stackedCategoryBars,
+  subgroupHTML,
   distributionTable,
   perceptionHTML,
   numericSummaryTable
 } from "./report-health.js";
-
-import {
-  comparisonBar,
-  sedentaryChart,
-  readinessFigure
-} from "./report-lifestyle.js";
-
-import { appendix } from "./report-appendix.js";
 
 import {
   participantFitnessTable
@@ -58,263 +22,173 @@ import {
 
 
 /* =========================================================
-   MAIN REPORT RENDERER
+   APPENDIX BUILDER
 ========================================================= */
 
-export function renderReport(records, meta = {}) {
+export function appendix(records, model, meta = {}) {
 
-  const model = analyse(records);
+  let html = `
 
-  const company = meta.company || "Agency";
+    <section class="appendix-section">
 
+      <h3>Appendices</h3>
 
-  /* -------------------------------------------------------
-     REPORT HEADER
-  ------------------------------------------------------- */
+      <h4>Appendix A. Demographic subgroup breakdowns</h4>
 
-  putText(
-    "outCompany",
-    `${company} | Corporate Health & Fitness Report`
-  );
+      <h5>Blood pressure distribution by demographic group</h5>
 
-  putText(
-    "outMeta",
-
-    `Assessment: ${meta.programme || "AHE assessment"} · Date: ${meta.date || "Not stated"} · Participants: ${model.n.toLocaleString("en-SG")} · Prepared by: ${meta.author || "Not stated"}`
-  );
-
-  putText(
-    "overview",
-
-    `This report summarises ${model.n.toLocaleString("en-SG")} participant records for ${company}. Each percentage uses valid responses for the relevant measure; missing and unclassifiable responses are excluded from that denominator.`
-  );
-
-  putText(
-    "aboutOut",
-
-    meta.about ||
-
-      "This report presents group-level descriptive results from the supplied AHE assessment data. It is intended for programme planning and does not constitute an individual clinical assessment."
-  );
-
-  putText(
-    "demoNarrative",
-
-    "Demographic distributions are calculated using valid recorded responses. Percentages within each age group use that age group's valid sex responses."
-  );
+  `;
 
 
   /* -------------------------------------------------------
-     STAFF DEMOGRAPHICS
-     Figure 1, Table 1, Figure 2
+     APPENDIX A — BLOOD PRESSURE
   ------------------------------------------------------- */
 
-  put(
-    "demoBars",
+  for (const group of [
+    "age",
+    "sex",
+    "designation"
+  ]) {
 
-    ageSexFigure(records) +
-    demographicDonuts(records)
-  );
-
-
-  /* -------------------------------------------------------
-     FIGURE 3 — BLOOD PRESSURE
-  ------------------------------------------------------- */
-
-  put(
-    "bpCharts",
-
-    donutChart(
+    html += subgroupHTML(
       records,
-
       "bpCategory",
+      group,
+      `Blood pressure distribution by ${group}`
+    );
 
-      "Figure 3. Distribution of staff blood pressure categories (%)",
-
-      {
-        Normal: C.green,
-        "High-normal": C.yellow,
-        "Grade 1 hypertension": C.orange,
-        "Grade 2 hypertension": C.red
-      }
-    )
-  );
+  }
 
 
   /* -------------------------------------------------------
-     FIGURE 4 — BODY COMPOSITION
+     APPENDIX A — BODY COMPOSITION
   ------------------------------------------------------- */
 
-  put(
-    "bodyCharts",
+  html += `
 
-    stackedCategoryBars(
+    <h5>Body composition distributions</h5>
+
+  `;
+
+  for (const [key, label] of [
+    ["smmCat", "SMM"],
+    ["pbfCategory", "PBF"],
+    ["bmiCat", "BMI"]
+  ]) {
+
+    html += distributionTable(
       records,
+      key,
+      `${label} distribution`
+    );
 
-      "Figure 4. Proportion of staff by SMM, BMI and PBF categories (%)"
-    )
-  );
+    for (const group of [
+      "age",
+      "sex",
+      "designation"
+    ]) {
 
+      html += subgroupHTML(
+        records,
+        key,
+        group,
+        `${label} categories by ${group}`
+      );
 
-  /* -------------------------------------------------------
-     FIGURES 5a–5e — LIFESTYLE
-  ------------------------------------------------------- */
+    }
 
-  const behaviorTitles = [
-
-    "Figure 5a. Staff meeting the guideline of at least 150 minutes of aerobic exercise per week (%)",
-
-    "Figure 5b. Staff choosing healthier meals and beverages at least 5 times per week (%)",
-
-    "Figure 5c. Staff meeting the muscle-strengthening guideline of at least 2 days per week (%)",
-
-    "Figure 5d. Staff meeting the sedentary behaviour guideline of 8 hours or less per day (%)"
-
-  ];
-
-
-  /*
-   * Figures 5a–5c use the first three behaviour indicators.
-   *
-   * Figure 5d uses the fourth behaviour indicator,
-   * if supplied.
-   *
-   * Figure 5e shows the low, moderate and high
-   * sedentary categories.
-   */
-
-  const lifestyleFigures = model.behavior
-
-    .slice(0, 3)
-
-    .map((item, index) =>
-      comparisonBar(
-        behaviorTitles[index],
-        item
-      )
-    )
-
-    .join("");
-
-
-  const sedentaryGuideline = model.behavior[3];
-
-
-  const figure5d = sedentaryGuideline
-
-    ? comparisonBar(
-        behaviorTitles[3],
-        sedentaryGuideline
-      )
-
-    : "";
-
-
-  put(
-    "lifestyleCharts",
-
-    lifestyleFigures +
-
-    figure5d +
-
-    sedentaryChart(records)
-  );
+  }
 
 
   /* -------------------------------------------------------
-     LIFESTYLE SUMMARY TABLE
+     APPENDIX B — LIFESTYLE BREAKDOWNS
   ------------------------------------------------------- */
 
-  put(
-    "lifestyleTable",
+  html += `
 
-    `
-      <h4>Lifestyle indicator summary</h4>
+    <h4>Appendix B. Detailed lifestyle breakdowns</h4>
 
-      ${table(
+  `;
+
+
+  /* Sedentary behaviour. */
+
+  html += distributionTable(
+    records,
+    "sedentaryCat",
+    "Distribution of staff by sedentary behaviour"
+  );
+
+
+  /* Muscle-strengthening activity. */
+
+  const strength = model.behavior[2] || {
+
+    met: 0,
+    notMet: 0,
+    n: 0,
+    percent: null
+
+  };
+
+  const strengthNotMetPercent = strength.n
+
+    ? strength.notMet / strength.n * 100
+
+    : 0;
+
+
+  html += `
+
+    <h4>Muscle-strengthening activity</h4>
+
+    ${table(
+
+      [
+        "Response",
+        "Count",
+        "Valid n",
+        "Percentage"
+      ],
+
+      [
+
         [
-          "Indicator",
-          "Target",
-          "Valid responses",
-          "Missing / unclassifiable",
-          "Meets count",
-          "Does not meet count",
-          "Meets (%)"
+          "Meets: at least 2 days/week",
+          strength.met,
+          strength.n,
+
+          strength.percent == null
+            ? "—"
+            : `${fmt(strength.percent)}%`
         ],
 
-        model.behavior.map(x => [
-          esc(x.label),
-          esc(x.target),
-          x.n,
-          x.missing,
-          x.met,
-          x.notMet,
+        [
+          "Does not meet",
+          strength.notMet,
+          strength.n,
+          `${fmt(strengthNotMetPercent)}%`
+        ]
 
-          x.percent == null
-            ? "—"
-            : `${fmt(x.percent)}%`
-        ])
-      )}
-    `
-  );
+      ]
+
+    )}
+
+  `;
 
 
-  /* -------------------------------------------------------
-     LIFESTYLE APPENDIX
-  ------------------------------------------------------- */
+  /* Readiness to change. */
 
-  put(
-    "lifestyleAppendix",
+  html += `
 
-    [
-      "aerobicCat",
-      "strengthResponse",
-      "healthyResponse",
-      "sedentaryCat"
-    ]
+    <h4>Readiness to change</h4>
 
-      .map((key, i) =>
-        distributionTable(
-          records,
+    ${table(
 
-          key,
-
-          [
-            "Aerobic activity responses",
-            "Muscle-strengthening activity responses",
-            "Healthier meal and beverage responses",
-            "Sedentary behaviour categories"
-          ][i]
-        )
-      )
-
-      .join("")
-  );
-
-
-  /* -------------------------------------------------------
-     FIGURE 6 — READINESS
-  ------------------------------------------------------- */
-
-  put(
-    "readinessCharts",
-
-    readinessFigure(model)
-  );
-
-
-  /* -------------------------------------------------------
-     READINESS TABLE
-  ------------------------------------------------------- */
-
-  put(
-    "readinessTable",
-
-    table(
       [
-        "Stage of change",
+        "Stage",
         "Count",
-        "Valid responses",
+        "Valid n",
         "Percentage"
       ],
 
@@ -324,6 +198,7 @@ export function renderReport(records, meta = {}) {
           model.readiness[stage] || 0;
 
         return [
+
           esc(stage),
           count,
           model.rN,
@@ -333,283 +208,88 @@ export function renderReport(records, meta = {}) {
               ? count / model.rN * 100
               : 0
           )}%`
+
         ];
 
       })
-    )
-  );
+
+    )}
+
+  `;
+
+
+  /* Perception of health and well-being. */
+
+  html += `
+
+    <h4>Perception of health and well-being</h4>
+
+    ${perceptionHTML(model, meta)}
+
+  `;
 
 
   /* -------------------------------------------------------
-     PERCEPTION OF HEALTH AND WELL-BEING
+     APPENDIX C — FITNESS AND REFERENCE DATA
   ------------------------------------------------------- */
 
-  put(
-    "perceptionCharts",
-    ""
-  );
+  html += `
 
-  put(
-    "perceptionTable",
+    <h4>Appendix C. Fitness and reference data</h4>
 
-    perceptionHTML(
-      model,
-      meta
-    )
-  );
+    <p>
+      Attach or include approved protocol-specific norms
+      where applicable. No cut-offs are invented by this
+      generator.
+    </p>
 
+    <h5>Fitness performance of staff</h5>
 
-  /* -------------------------------------------------------
-     FITNESS INDICATORS
-  ------------------------------------------------------- */
-
-  /*
-   * Participant-level fitness classification table
-   * appears above the descriptive statistics.
-   *
-   * The table uses the shared report-fitness.js module.
-   */
-
-/* Fitness results summary table. */
-
-put(
-  "fitnessTables",
-  `
     ${participantFitnessTable(model)}
-  `
-);
 
-  /* -------------------------------------------------------
-     KEY FINDINGS
-  ------------------------------------------------------- */
+    <h5>Fitness Indicator Descriptive Statistics</h5>
 
-  const aerobic =
-    model.behavior[0] || {};
+    ${numericSummaryTable(
 
-  const healthy =
-    model.behavior[1] || {};
+      model.measures.filter(x =>
 
-  const strength =
-    model.behavior[2] || {};
+        [
+          "bal",
+          "shoulder",
+          "grip",
+          "sitStand",
+          "stepHR"
+        ].includes(x.key)
 
+      )
 
-  put(
-    "keyFindings",
+    )}
 
-    `
-      <ul class="findings">
-
-        <li>
-          Dataset includes
-          ${model.n.toLocaleString("en-SG")}
-          participant records.
-        </li>
-
-        <li>
-          ${
-            aerobic.n
-
-              ? `${fmt(aerobic.percent)}% (${aerobic.met}/${aerobic.n}) of valid aerobic responses meet the 150-minute weekly guideline.`
-
-              : "No classifiable aerobic activity responses were available."
-          }
-        </li>
-
-        <li>
-          ${
-            healthy.n
-
-              ? `${fmt(healthy.percent)}% (${healthy.met}/${healthy.n}) of valid responses report healthier meal and beverage choices at least five times per week.`
-
-              : "No classifiable healthier-choice responses were available."
-          }
-        </li>
-
-        <li>
-          ${
-            strength.n
-
-              ? `${fmt(strength.percent)}% (${strength.met}/${strength.n}) of valid responses meet the muscle-strengthening guideline.`
-
-              : "No classifiable muscle-strengthening responses were available."
-          }
-        </li>
-
-      </ul>
-    `
-  );
+  `;
 
 
   /* -------------------------------------------------------
-     RECOMMENDATIONS
+     APPENDIX D — DATA LIMITATIONS
   ------------------------------------------------------- */
 
-  put(
-    "execRecs",
-    ""
-  );
+  const defaultLimitations =
+
+    "Blood pressure categories are calculated only for participants who indicated that they completed the blood pressure test and have valid systolic and diastolic readings. BP categories use the adapted thresholds supplied for this report. BMI categories use <18.5, 18.5–22.9 and >22.9 kg/m². PBF categories use male 10–20% and female 18–28%. SMM uses the supplied SMM Indicator. Sedentary categories are low <6 hours, moderate 6–8 hours inclusive and high >8 hours per day. Percentages exclude missing and unclassifiable responses.";
 
 
-  put(
-    "recommendations",
+  html += `
 
-    `
-      <ol>
+    <h4>Appendix D. Data limitations</h4>
 
-        <li>
-          Prioritise opportunities that address the largest
-          observed health and behaviour needs.
-        </li>
+    <p>
+      ${esc(meta.limits || defaultLimitations)}
+    </p>
 
-        <li>
-          Use subgroup results alongside their response
-          counts and denominators.
-        </li>
+    </section>
 
-        <li>
-          Support sustainable improvements through accessible
-          aerobic, strength, nutrition and wellbeing programmes.
-        </li>
-
-      </ol>
-    `
-  );
+  `;
 
 
-  /* -------------------------------------------------------
-     PROGRAMME IDEAS
-  ------------------------------------------------------- */
-
-  put(
-    "programmeIdeas",
-
-    `
-      <p>
-        Potential programme areas include health assessment
-        follow-up, progressive strength and balance sessions,
-        aerobic conditioning, nutrition education and
-        behaviour-change support.
-      </p>
-    `
-  );
-
-
-  /* -------------------------------------------------------
-     HEALTH TABLES
-  ------------------------------------------------------- */
-
-  put(
-    "healthTables",
-
-    `
-      <h4>Health indicator descriptive statistics</h4>
-
-      ${numericSummaryTable(
-        model.measures.filter(x =>
-          [
-            "bmi",
-            "fat",
-            "smm",
-            "sbp",
-            "dbp"
-          ].includes(x.key)
-        )
-      )}
-
-      ${distributionTable(
-        records,
-        "bpCategory",
-        "Blood pressure category distribution"
-      )}
-
-      ${distributionTable(
-        records,
-        "smmCat",
-        "SMM category distribution"
-      )}
-
-      ${distributionTable(
-        records,
-        "bmiCat",
-        "BMI category distribution"
-      )}
-
-      ${distributionTable(
-        records,
-        "pbfCategory",
-        "PBF category distribution"
-      )}
-    `
-  );
-
-
-  /* -------------------------------------------------------
-     APPENDICES
-  ------------------------------------------------------- */
-
-  /*
-   * Appendix content is generated separately
-   * in report-appendix.js.
-   *
-   * It also uses the shared participant fitness
-   * classification table.
-   */
-
-  put(
-    "appendixTables",
-
-    appendix(
-      records,
-      model
-    )
-  );
-
-
-  put(
-    "appendixLifestyle",
-    ""
-  );
-
-  put(
-    "appendixFitness",
-    ""
-  );
-
-
-  /* -------------------------------------------------------
-     LIMITATIONS
-  ------------------------------------------------------- */
-
-  putText(
-    "limitations",
-
-    meta.limits ||
-
-      "Blood pressure categories are calculated only for participants who indicated that they completed the blood pressure test and have valid systolic and diastolic readings. BP categories use the adapted thresholds supplied for this report. BMI categories use <18.5, 18.5–22.9 and >22.9 kg/m². PBF categories use male 10–20% and female 18–28%. SMM uses the supplied SMM Indicator. Sedentary categories are low <6 hours, moderate 6–8 hours inclusive and high >8 hours per day. Percentages exclude missing and unclassifiable responses."
-  );
-
-
-  /* -------------------------------------------------------
-     REPORT METADATA
-  ------------------------------------------------------- */
-
-  const report = $("report");
-
-  if (report) {
-
-    report.dataset.recordCount =
-      String(model.n);
-
-    report.dataset.generatedAt =
-      new Date().toISOString();
-
-  }
-
-
-  /* -------------------------------------------------------
-     RETURN ANALYSIS MODEL
-  ------------------------------------------------------- */
-
-  return model;
+  return html;
 
 }
