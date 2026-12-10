@@ -613,12 +613,12 @@ td input {
 
 /* Centre text for individual donuts */
 .donut-total-single {
-  font-size: 42px;
+  font-size: 52px;
   font-weight: 800;
 }
 
 .donut-subtitle-single {
-  font-size: 17px;
+  font-size: 20px;
   font-weight: 700;
 }
 
@@ -647,6 +647,8 @@ td input {
   max-width: 100%;
   height: auto;
   min-height: 0;
+  transform: scale(1.08);
+  transform-origin: center;
 }
 
 /* Donut legend below each chart. */
