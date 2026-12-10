@@ -494,7 +494,7 @@ export function perceptionHTML(model, meta = {}) {
   return `
 <h4>
   Perception of personal and workplace health and well-being:
-  company average versus PSD average
+  company average versus PSO average
 </h4>
 
     ${table(
@@ -502,7 +502,7 @@ export function perceptionHTML(model, meta = {}) {
         "Domain",
         "Valid responses",
         "Company average",
-        "PSD average"
+        "PSO average"
       ],
       rows
     )}
