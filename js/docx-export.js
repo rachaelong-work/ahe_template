@@ -124,7 +124,7 @@ function wordParagraph(node) {
       if (child.nodeType !== Node.ELEMENT_NODE) continue;
 
       if (child.tagName === "BR") {
-        runs.push(new TextRun({ break: 1 }));
+        runs.push(new TextRun({ text: " " }));
         continue;
       }
 
