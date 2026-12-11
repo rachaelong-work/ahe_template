@@ -776,6 +776,7 @@ export async function createDocxBlob(reportNodes) {
     }
   }
 
+ 
   const document = new Document({
     creator: "AHE Corporate Report Generator",
 
@@ -784,62 +785,16 @@ export async function createDocxBlob(reportNodes) {
     description:
       "Descriptive report generated from imported participant data",
 
-
-styles: {
-  default: {
-    document: {
-      run: {
-        font: "Aptos",
-        size: 24
-      },
-
-      paragraph: {
-        alignment: "both",
-        spacing: {
-          after: 100,
-          line: 300
-        }
-      }
-    },
-
-    heading1: {
-      run: {
-        font: "Aptos",
-        bold: true,
-        color: "073B68",
-        size: 32
-      },
-
-      paragraph: {
-        spacing: {
-          before: 260,
-          after: 120,
-          keepNext: true
-        }
-      }
-    },
-
-    heading2: {
-      run: {
-        font: "Aptos",
-        bold: true,
-        color: "176FA5",
-        size: 24
-      },
-
-      paragraph: {
-        spacing: {
-          before: 200,
-          after: 90,
-          keepNext: true
-        }
-      }
-    }
-  }
-},
-
+    styles: {
+      default: {
+        document: {
+          run: {
+            font: "Aptos",
+            size: 24 // 12 pt
+          },
 
           paragraph: {
+            alignment: "both",
             spacing: {
               after: 100,
               line: 300
@@ -852,7 +807,7 @@ styles: {
             font: "Aptos",
             bold: true,
             color: "073B68",
-            size: 30
+            size: 32 // 16 pt
           },
 
           paragraph: {
@@ -869,7 +824,7 @@ styles: {
             font: "Aptos",
             bold: true,
             color: "176FA5",
-            size: 26
+            size: 24 // 12 pt
           },
 
           paragraph: {
@@ -905,6 +860,7 @@ styles: {
       }
     ]
   });
+
 
   return Packer.toBlob(document);
 }
