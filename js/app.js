@@ -246,12 +246,17 @@ function metadata(name) {
  *
  * The renderer receives the cleaned participant records.
  */
+
 function build(name = $("agencySelect").value) {
   const records = selectedRecords(name);
 
   if (!records.length) {
-    $("overview").textContent =
-      "Import a Tableau CSV or enter participant rows first.";
+    const summary = $("datasetSummary");
+
+    if (summary) {
+      summary.textContent =
+        "No participant records available. Import a Tableau CSV or enter participant rows first.";
+    }
 
     return null;
   }
@@ -263,6 +268,7 @@ function build(name = $("agencySelect").value) {
 
   return $("report").cloneNode(true);
 }
+
 
 /**
  * Generate the currently selected report.
