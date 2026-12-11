@@ -72,6 +72,134 @@ function paragraph(text, options = {}) {
 
 
 /* =========================================================
+   2A. PRESERVE HTML FORMATTING IN WORD
+========================================================= */
+
+function wordParagraph(node) {
+  const {
+    Paragraph,
+    TextRun
+  } = D();
+
+  const computed = window.getComputedStyle(node);
+
+  const pxToTwips = value => {
+    const n = parseFloat(value);
+    return Number.isFinite(n) ? Math.round(n * 15) : 0;
+  };
+
+  const pxToHalfPoints = value => {
+    const n = parseFloat(value);
+    return Number.isFinite(n) ? Math.round(n * 1.5) : 20;
+  };
+
+  // Read formatting recursively, including nested spans.
+  function collectRuns(element, inherited = {}) {
+    const runs = [];
+
+    for (const child of element.childNodes) {
+
+      if (child.nodeType === Node.TEXT_NODE) {
+        const text = child.textContent || "";
+
+        if (text) {
+          runs.push(
+            new TextRun({
+              ...inherited,
+              text: text.replace(/\u00a0/g, " ")
+            })
+          );
+        }
+
+        continue;
+      }
+
+      if (child.nodeType !== Node.ELEMENT_NODE) {
+        continue;
+      }
+
+      if (child.tagName === "BR") {
+        runs.push(new TextRun({ break: 1 }));
+        continue;
+      }
+
+      const style = window.getComputedStyle(child);
+
+      const weight = parseInt(style.fontWeight, 10);
+
+      const nextStyle = {
+        ...inherited,
+
+        bold: Number.isFinite(weight)
+          ? weight >= 600
+          : style.fontWeight === "bold",
+
+        italics: style.fontStyle === "italic",
+
+        underline: style.textDecorationLine.includes("underline"),
+
+        strike: style.textDecorationLine.includes("line-through"),
+
+        color: toWordHexColor(
+          style.color,
+          inherited.color || "34495E"
+        ),
+
+        size: pxToHalfPoints(style.fontSize),
+
+        font: style.fontFamily
+          .split(",")[0]
+          .replace(/["']/g, "")
+      };
+
+      runs.push(
+        ...collectRuns(child, nextStyle)
+      );
+    }
+
+    return runs;
+  }
+
+  const alignmentMap = {
+    left: "left",
+    center: "center",
+    right: "right",
+    justify: "both"
+  };
+
+  const lineHeight = parseFloat(computed.lineHeight);
+
+  const spacing = {
+    before: pxToTwips(computed.marginTop),
+    after: pxToTwips(computed.marginBottom)
+  };
+
+  if (Number.isFinite(lineHeight)) {
+    spacing.line = pxToTwips(lineHeight);
+  }
+
+  const runs = collectRuns(node);
+
+  return new Paragraph({
+    alignment: alignmentMap[computed.textAlign] || "left",
+
+    spacing,
+
+    indent: computed.textIndent !== "0px"
+      ? { firstLine: pxToTwips(computed.textIndent) }
+      : undefined,
+
+    children: runs.length
+      ? runs
+      : [
+          new TextRun({
+            text: node.innerText || ""
+          })
+        ]
+  });
+}
+
+/* =========================================================
    3. SVG TO PNG
 ========================================================= */
 
@@ -642,24 +770,40 @@ async function walk(node, blocks) {
     return;
   }
 
-  // Paragraphs, captions and lists
+
+  // Paragraphs: preserve HTML formatting.
+  if (tag === "p") {
+    if (node.innerText?.trim()) {
+      blocks.push(wordParagraph(node));
+    }
+
+    return;
+  }
+
+  // Bullet points.
+  if (tag === "li") {
+    const text = node.innerText?.trim();
+
+    if (text) {
+      blocks.push(
+        paragraph(text, {
+          bullet: { level: 0 }
+        })
+      );
+    }
+
+    return;
+  }
+
+  // Captions and supporting text.
   if (
-    tag === "p" ||
-    tag === "li" ||
     tag === "small" ||
     tag === "figcaption"
   ) {
     const text = node.innerText?.trim();
 
     if (text) {
-      blocks.push(
-        paragraph(
-          text,
-          tag === "li"
-            ? { bullet: { level: 0 } }
-            : {}
-        )
-      );
+      blocks.push(paragraph(text));
     }
 
     return;
