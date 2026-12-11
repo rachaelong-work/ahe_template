@@ -466,7 +466,7 @@ export function perceptionHTML(model, meta = {}) {
     perActive: 7.3,
     perSocial: 7.1,
     perProductivity: 6.9,
-    perLeadership: 6.8
+    perLeadership: 6.7
   };
 
   const suppliedPSD = meta.psd || {};
