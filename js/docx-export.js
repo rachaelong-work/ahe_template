@@ -75,6 +75,7 @@ function paragraph(text, options = {}) {
    2A. PRESERVE HTML FORMATTING IN WORD
 ========================================================= */
 
+
 function wordParagraph(node) {
   const {
     Paragraph,
@@ -82,6 +83,15 @@ function wordParagraph(node) {
   } = D();
 
   const computed = window.getComputedStyle(node);
+
+  const section = node.closest("section.reportsection");
+
+  const sectionHeading = section
+    ?.querySelector(":scope > h3")
+    ?.innerText.trim() || "";
+
+  const isSportSGSection =
+    /Sport Singapore Offerings/i.test(sectionHeading);
 
   const pxToTwips = value => {
     const n = parseFloat(value);
@@ -93,20 +103,17 @@ function wordParagraph(node) {
     return Number.isFinite(n) ? Math.round(n * 1.5) : 20;
   };
 
-  // Read formatting recursively, including nested spans.
   function collectRuns(element, inherited = {}) {
     const runs = [];
 
     for (const child of element.childNodes) {
 
       if (child.nodeType === Node.TEXT_NODE) {
-        const text = child.textContent || "";
-
-        if (text) {
+        if (child.textContent) {
           runs.push(
             new TextRun({
               ...inherited,
-              text: text.replace(/\u00a0/g, " ")
+              text: child.textContent.replace(/\u00a0/g, " ")
             })
           );
         }
@@ -114,9 +121,7 @@ function wordParagraph(node) {
         continue;
       }
 
-      if (child.nodeType !== Node.ELEMENT_NODE) {
-        continue;
-      }
+      if (child.nodeType !== Node.ELEMENT_NODE) continue;
 
       if (child.tagName === "BR") {
         runs.push(new TextRun({ break: 1 }));
@@ -124,80 +129,58 @@ function wordParagraph(node) {
       }
 
       const style = window.getComputedStyle(child);
-
       const weight = parseInt(style.fontWeight, 10);
 
-      const nextStyle = {
-        ...inherited,
-
-        bold: Number.isFinite(weight)
-          ? weight >= 600
-          : style.fontWeight === "bold",
-
-        italics: style.fontStyle === "italic",
-
-        underline: style.textDecorationLine.includes("underline"),
-
-        strike: style.textDecorationLine.includes("line-through"),
-
-        color: toWordHexColor(
-          style.color,
-          inherited.color || "34495E"
-        ),
-
-        size: pxToHalfPoints(style.fontSize),
-
-        font: style.fontFamily
-          .split(",")[0]
-          .replace(/["']/g, "")
-      };
-
       runs.push(
-        ...collectRuns(child, nextStyle)
+        ...collectRuns(child, {
+          ...inherited,
+          bold: Number.isFinite(weight)
+            ? weight >= 600
+            : style.fontWeight === "bold",
+          italics: style.fontStyle === "italic",
+          underline: style.textDecorationLine.includes("underline"),
+          strike: style.textDecorationLine.includes("line-through"),
+          color: toWordHexColor(style.color, "34495E"),
+          size: pxToHalfPoints(style.fontSize),
+          font: style.fontFamily.split(",")[0].replace(/["']/g, "")
+        })
       );
     }
 
     return runs;
   }
 
-  const alignmentMap = {
-    left: "left",
-    center: "center",
-    right: "right",
-    justify: "both"
-  };
+  const marginLeft = pxToTwips(computed.marginLeft);
+  const paddingLeft = pxToTwips(computed.paddingLeft);
 
-  const lineHeight = parseFloat(computed.lineHeight);
-
-  const spacing = {
-    before: pxToTwips(computed.marginTop),
-    after: pxToTwips(computed.marginBottom)
-  };
-
-  if (Number.isFinite(lineHeight)) {
-    spacing.line = pxToTwips(lineHeight);
-  }
+  const textIndent = pxToTwips(computed.textIndent);
 
   const runs = collectRuns(node);
 
   return new Paragraph({
-    alignment: alignmentMap[computed.textAlign] || "left",
+    // Justify all report text except the Sport SG section.
+    alignment: isSportSGSection
+      ? "left"
+      : "both",
 
-    spacing,
+    spacing: {
+      before: pxToTwips(computed.marginTop),
+      after: pxToTwips(computed.marginBottom),
+      line: 300
+    },
 
-    indent: computed.textIndent !== "0px"
-      ? { firstLine: pxToTwips(computed.textIndent) }
-      : undefined,
+    // Retain indentation used in the Sport SG section.
+    indent: {
+      left: marginLeft + paddingLeft,
+      firstLine: textIndent
+    },
 
     children: runs.length
       ? runs
-      : [
-          new TextRun({
-            text: node.innerText || ""
-          })
-        ]
+      : [new TextRun({ text: node.innerText || "" })]
   });
 }
+
 
 /* =========================================================
    3. SVG TO PNG
