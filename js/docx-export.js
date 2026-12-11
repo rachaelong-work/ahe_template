@@ -51,19 +51,28 @@ function toWordHexColor(value, fallback = "66798A") {
    2. PARAGRAPHS
 ========================================================= */
 
+
 function paragraph(text, options = {}) {
   const { Paragraph, TextRun } = D();
 
   return new Paragraph({
+    alignment: "both",
+
     spacing: {
       after: 100,
       line: 300
     },
+
     ...options,
+
     children: [
       new TextRun({
         text: String(text ?? "")
           .replace(/\u00a0/g, " ")
+          .replace(/\s+/g, " ")
+          .trim(),
+        font: "Aptos",
+        size: 24
       })
     ]
   });
@@ -324,6 +333,7 @@ function wordTable(tableElement) {
    5. HEADINGS
 ========================================================= */
 
+
 function headingParagraph(node) {
   const {
     Paragraph,
@@ -342,11 +352,11 @@ function headingParagraph(node) {
   };
 
   const sizes = {
-    h1: 30,
-    h2: 26,
-    h3: 22,
-    h4: 20,
-    h5: 18
+    h1: 32, // 16 pt
+    h2: 24, // 12 pt
+    h3: 24, // 12 pt
+    h4: 24, // 12 pt
+    h5: 24  // 12 pt
   };
 
   return new Paragraph({
@@ -361,9 +371,10 @@ function headingParagraph(node) {
     children: [
       new TextRun({
         text: (node.innerText || "").trim(),
+        font: "Aptos",
         bold: true,
         color: "073B68",
-        size: sizes[tag] || 20
+        size: sizes[tag] || 24
       })
     ]
   });
@@ -586,7 +597,7 @@ async function walk(node, blocks) {
               text: heading.innerText.trim(),
               bold: true,
               color: "073B68",
-              size: 28
+              size: 32
             })
           ]
         })
@@ -773,13 +784,60 @@ export async function createDocxBlob(reportNodes) {
     description:
       "Descriptive report generated from imported participant data",
 
-    styles: {
-      default: {
-        document: {
-          run: {
-            font: "Aptos",
-            size: 20
-          },
+
+styles: {
+  default: {
+    document: {
+      run: {
+        font: "Aptos",
+        size: 24
+      },
+
+      paragraph: {
+        alignment: "both",
+        spacing: {
+          after: 100,
+          line: 300
+        }
+      }
+    },
+
+    heading1: {
+      run: {
+        font: "Aptos",
+        bold: true,
+        color: "073B68",
+        size: 32
+      },
+
+      paragraph: {
+        spacing: {
+          before: 260,
+          after: 120,
+          keepNext: true
+        }
+      }
+    },
+
+    heading2: {
+      run: {
+        font: "Aptos",
+        bold: true,
+        color: "176FA5",
+        size: 24
+      },
+
+      paragraph: {
+        spacing: {
+          before: 200,
+          after: 90,
+          keepNext: true
+        }
+      }
+    }
+  }
+},
+
 
           paragraph: {
             spacing: {
