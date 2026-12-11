@@ -1559,3 +1559,60 @@ footer {
 }
 
 
+.sportsg-offerings {
+max-width: 850px;
+margin: 0 auto;
+padding: 25px 30px;
+font-family: Arial, sans-serif;
+color: #333;
+line-height: 1.6;
+}
+
+.sportsg-offerings h2 {
+font-size: 24px;
+color: #244b50;
+margin-bottom: 8px;
+}
+
+.sportsg-offerings > p {
+font-size: 16px;
+margin-bottom: 20px;
+}
+
+.offering-section {
+margin-bottom: 22px;
+}
+
+.offering-section p {
+font-size: 15px;
+margin-top: 0;
+margin-bottom: 10px;
+}
+
+.offering-section p strong {
+font-weight: 600;
+}
+
+.offering-section .offering-description {
+padding-left: 28px;
+margin-top: -3px;
+margin-bottom: 16px;
+line-height: 1.6;
+}
+
+.offering-section .section-heading {
+margin-top: 18px;
+margin-bottom: 12px;
+font-size: 16px;
+}
+
+@media (max-width: 600px) {
+.sportsg-offerings {
+padding: 15px;
+}
+
+.sportsg-offerings h2 {
+font-size: 21px;
+}
+}
+
