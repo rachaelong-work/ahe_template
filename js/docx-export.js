@@ -1,4 +1,3 @@
-
 /**
  * AHE Corporate Health & Fitness Report Generator
  * DOCX Export
@@ -67,117 +66,6 @@ function paragraph(text, options = {}) {
           .replace(/\u00a0/g, " ")
       })
     ]
-  });
-}
-
-
-/* =========================================================
-   2A. PRESERVE HTML FORMATTING IN WORD
-========================================================= */
-
-
-function wordParagraph(node) {
-  const {
-    Paragraph,
-    TextRun
-  } = D();
-
-  const computed = window.getComputedStyle(node);
-
-  const section = node.closest("section.reportsection");
-
-  const sectionHeading = section
-    ?.querySelector(":scope > h3")
-    ?.innerText.trim() || "";
-
-  const isSportSGSection =
-    /Sport Singapore Offerings/i.test(sectionHeading);
-
-  const pxToTwips = value => {
-    const n = parseFloat(value);
-    return Number.isFinite(n) ? Math.round(n * 15) : 0;
-  };
-
-  const pxToHalfPoints = value => {
-    const n = parseFloat(value);
-    return Number.isFinite(n) ? Math.round(n * 1.5) : 20;
-  };
-
-  function collectRuns(element, inherited = {}) {
-    const runs = [];
-
-    for (const child of element.childNodes) {
-
-      if (child.nodeType === Node.TEXT_NODE) {
-        if (child.textContent) {
-          runs.push(
-            new TextRun({
-              ...inherited,
-              text: child.textContent.replace(/\u00a0/g, " ")
-            })
-          );
-        }
-
-        continue;
-      }
-
-      if (child.nodeType !== Node.ELEMENT_NODE) continue;
-
-      if (child.tagName === "BR") {
-        runs.push(new TextRun({ text: " " }));
-        continue;
-      }
-
-      const style = window.getComputedStyle(child);
-      const weight = parseInt(style.fontWeight, 10);
-
-      runs.push(
-        ...collectRuns(child, {
-          ...inherited,
-          bold: Number.isFinite(weight)
-            ? weight >= 600
-            : style.fontWeight === "bold",
-          italics: style.fontStyle === "italic",
-          underline: style.textDecorationLine.includes("underline"),
-          strike: style.textDecorationLine.includes("line-through"),
-          color: toWordHexColor(style.color, "34495E"),
-          size: pxToHalfPoints(style.fontSize),
-          font: style.fontFamily.split(",")[0].replace(/["']/g, "")
-        })
-      );
-    }
-
-    return runs;
-  }
-
-  const marginLeft = pxToTwips(computed.marginLeft);
-  const paddingLeft = pxToTwips(computed.paddingLeft);
-
-  const textIndent = pxToTwips(computed.textIndent);
-
-  const runs = collectRuns(node);
-
-  return new Paragraph({
-    // Justify all report text except the Sport SG section.
-    alignment: isSportSGSection
-      ? "left"
-      : "both",
-
-    spacing: {
-      before: pxToTwips(computed.marginTop),
-      after: pxToTwips(computed.marginBottom),
-      line: 300
-    },
-
-    // Retain indentation used in the Sport SG section.
-    indent: {
-      left: marginLeft + paddingLeft,
-      firstLine: textIndent
-    },
-
-    children: runs.length
-      ? runs
-      : [new TextRun({ text: node.innerText || "" })]
   });
 }
 
@@ -753,40 +641,24 @@ async function walk(node, blocks) {
     return;
   }
 
-
-  // Paragraphs: preserve HTML formatting.
-  if (tag === "p") {
-    if (node.innerText?.trim()) {
-      blocks.push(wordParagraph(node));
-    }
-
-    return;
-  }
-
-  // Bullet points.
-  if (tag === "li") {
-    const text = node.innerText?.trim();
-
-    if (text) {
-      blocks.push(
-        paragraph(text, {
-          bullet: { level: 0 }
-        })
-      );
-    }
-
-    return;
-  }
-
-  // Captions and supporting text.
+  // Paragraphs, captions and lists
   if (
+    tag === "p" ||
+    tag === "li" ||
     tag === "small" ||
     tag === "figcaption"
   ) {
     const text = node.innerText?.trim();
 
     if (text) {
-      blocks.push(paragraph(text));
+      blocks.push(
+        paragraph(
+          text,
+          tag === "li"
+            ? { bullet: { level: 0 } }
+            : {}
+        )
+      );
     }
 
     return;
