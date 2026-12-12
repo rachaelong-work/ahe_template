@@ -211,45 +211,51 @@ export function renderReport(records, meta = {}) {
   );
 
 
-  /* -------------------------------------------------------
-     LIFESTYLE SUMMARY TABLE
-  ------------------------------------------------------- */
 
-  put(
-    "lifestyleTable",
+/* -------------------------------------------------------
+   LIFESTYLE SUMMARY TABLE
+------------------------------------------------------- */
 
-    `
-  ${tableCaption(7, "Lifestyle indicator summary")}
+put(
+  "lifestyleTable",
 
-      ${table(
-        [
-          "Indicator",
-          "Target",
-          "Valid responses",
-          "Missing / unclassifiable",
-          "Meets count",
-          "Does not meet count",
-          "Meets (%)"
-        ],
+  `
+    ${tableCaption(7, "Lifestyle indicator summary")}
 
-        model.behavior.map(x => [
+    ${table(
+      [
+        "Indicator",
+        "Target",
+        "Valid responses",
+        "Missing / unclassifiable",
+        "Meets count",
+        "Meets (%)",
+        "Does not meet count",
+        "Does not meet (%)"
+      ],
 
-          esc(x.label),
-          esc(x.target),
-          x.n,
-          x.missing,
-          x.met,
-          x.notMet,
+      model.behavior.map(x => [
 
-          x.percent == null
-            ? "—"
-            : `${fmt(x.percent)}%`
+        esc(x.label),
+        esc(x.target),
+        x.n,
+        x.missing,
+        x.met,
 
-        ])
-      )}
-    `
-  );
+        x.n
+          ? `${fmt((x.met / x.n) * 100)}%`
+          : "—",
 
+        x.notMet,
+
+        x.n
+          ? `${fmt((x.notMet / x.n) * 100)}%`
+          : "—"
+
+      ])
+    )}
+  `
+);
 
 /* -------------------------------------------------------
    TABLE 9 — READINESS TO CHANGE
