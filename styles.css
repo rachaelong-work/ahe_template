@@ -1616,3 +1616,200 @@ font-size: 21px;
 }
 }
 
+
+/* =========================================================
+   APPENDIX E — NORMATIVE REFERENCE TABLES
+========================================================= */
+
+.norm-table-section {
+    width: 100%;
+    margin: 24px 0 30px;
+    page-break-inside: avoid;
+}
+
+.norm-table-section h5 {
+    margin: 18px 0 10px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #222222;
+}
+
+.norm-table-section h6 {
+    margin: 14px 0 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #333333;
+}
+
+.norm-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    margin: 8px 0;
+}
+
+.norm-reference-table {
+    width: 100%;
+    min-width: 680px;
+    border-collapse: collapse;
+    table-layout: fixed;
+    text-align: center;
+    background: #ffffff;
+    font-size: 11px;
+}
+
+.norm-reference-table th,
+.norm-reference-table td {
+    border: 1px solid #333333;
+    padding: 7px 4px;
+    text-align: center;
+    vertical-align: middle;
+    overflow-wrap: break-word;
+}
+
+/* Main red heading */
+.norm-reference-table .norm-main-header th {
+    background: #c00000;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 8px 4px;
+}
+
+/* Men and Women headings */
+.norm-reference-table .norm-sex-header th {
+    background: #c00000;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 7px 4px;
+}
+
+/* Age heading */
+.norm-reference-table .norm-age-heading {
+    width: 10%;
+    background: #c00000 !important;
+    color: #ffffff !important;
+}
+
+/* Classification headings */
+.norm-reference-table .norm-category-header th {
+    font-size: 10px;
+    line-height: 1.2;
+    font-weight: 600;
+    height: 45px;
+    padding: 6px 3px;
+}
+
+/* Classification colours */
+.norm-reference-table .norm-very-poor,
+.norm-reference-table .norm-poor,
+.norm-reference-table .norm-below-average {
+    background: #ed1c24;
+    color: #000000;
+}
+
+.norm-reference-table .norm-average {
+    background: #ffc000;
+    color: #000000;
+}
+
+.norm-reference-table .norm-above-average,
+.norm-reference-table .norm-good,
+.norm-reference-table .norm-excellent {
+    background: #00b050;
+    color: #000000;
+}
+
+/* Age cells */
+.norm-reference-table .norm-age-cell {
+    background: #f2f2f2;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* Body cells */
+.norm-reference-table tbody td {
+    background: #ffffff;
+    font-size: 11px;
+    height: 31px;
+}
+
+/* BMI / PBF tables */
+.body-composition-table {
+    min-width: 0;
+    max-width: 650px;
+}
+
+.body-composition-table th,
+.body-composition-table td {
+    padding: 8px;
+}
+
+.body-composition-table .norm-category-label {
+    font-weight: 700;
+}
+
+/* Notes */
+.norm-table-note {
+    margin: 7px 0 14px;
+    font-size: 9px;
+    line-height: 1.45;
+    color: #333333;
+}
+
+.norm-table-section > p {
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+/* =========================================================
+   PRINT / PDF
+========================================================= */
+
+@media print {
+
+    .norm-table-section {
+        page-break-inside: avoid;
+        break-inside: avoid;
+    }
+
+    .norm-table-wrapper {
+        overflow: visible;
+    }
+
+    .norm-reference-table {
+        width: 100%;
+        min-width: 0;
+        font-size: 8px;
+    }
+
+    .norm-reference-table th,
+    .norm-reference-table td {
+        padding: 5px 2px;
+    }
+
+    .norm-reference-table .norm-main-header th {
+        font-size: 10px;
+    }
+
+    .norm-reference-table .norm-sex-header th {
+        font-size: 9px;
+    }
+
+    .norm-reference-table .norm-category-header th {
+        font-size: 7px;
+        padding: 4px 1px;
+    }
+
+    .norm-reference-table tbody td {
+        font-size: 8px;
+        height: auto;
+    }
+
+    .norm-table-note {
+        font-size: 8px;
+    }
+
+}
+
+
