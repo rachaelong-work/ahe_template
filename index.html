@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -25,6 +26,7 @@
 
 <aside class="editor no-print">
 
+  <!-- REPORT SETTINGS -->
   <h2>Report settings</h2>
 
   <label>Organisation / agency title</label>
@@ -51,6 +53,7 @@
   <label>Organisation context / comparison notes</label>
   <textarea id="context"></textarea>
 
+  <!-- PERCEPTION BENCHMARKS -->
   <h3>PSO perception benchmark (from AHE template)</h3>
 
   <p class="hint">
@@ -86,6 +89,7 @@
     </div>
   </div>
 
+  <!-- AGENCY SELECTION -->
   <h3>Agency selection</h3>
 
   <label>Agency to generate</label>
@@ -95,6 +99,7 @@
 
   <p id="datasetSummary" class="hint">No CSV loaded.</p>
 
+  <!-- TABLEAU DATA IMPORT -->
   <h3>Tableau data import</h3>
 
   <p class="hint">
@@ -107,181 +112,208 @@
 
   <div id="columnMapping" class="mapping" hidden></div>
 
-<div class="import-actions">
-  <button class="good" id="applyMapping">
-    Apply field mapping / import rows
-  </button>
+  <div class="import-actions">
+    <button class="good" id="applyMapping">
+      Apply field mapping / import rows
+    </button>
 
-  <button class="light" id="showDuplicates" disabled>
-    Show Duplicates (0)
-  </button>
-</div>
-
-<section id="duplicatePanel" class="duplicate-management" hidden>
-
-  <div class="duplicate-heading">
-    <div>
-      <h3>Duplicate Participant Records</h3>
-      <p class="hint">
-        Review retained and removed records identified using Work Email.
-      </p>
-    </div>
-
-    <button class="light" id="closeDuplicates">
-      Close
+    <button class="light" id="showDuplicates" disabled>
+      Show Duplicates (0)
     </button>
   </div>
 
-  <div class="duplicate-summary">
-    <span>
-      Duplicate records removed:
-      <strong id="duplicateRemovedCount">0</strong>
-    </span>
+  <!-- DUPLICATE MANAGEMENT -->
+  <section id="duplicatePanel" class="duplicate-management" hidden>
 
-    <span>
-      Duplicate records reviewed:
-      <strong id="duplicateReviewCount">0</strong>
-    </span>
-  </div>
+    <div class="duplicate-heading">
+      <div>
+        <h3>Duplicate Participant Records</h3>
+        <p class="hint">
+          Review retained and removed records identified using Work Email.
+        </p>
+      </div>
 
-  <div class="duplicate-table-wrapper">
-    <table>
-      <thead>
-        <tr>
-          <th>Work Email</th>
-          <th>Participant ID</th>
-          <th>Agency</th>
-          <th>Assessment Timestamp</th>
-          <th>Status</th>
-        </tr>
-      </thead>
+      <button class="light" id="closeDuplicates">
+        Close
+      </button>
+    </div>
 
-      <tbody id="duplicateTableBody">
-        <tr>
-          <td colspan="5">
-            No duplicate records to display.
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
+    <div class="duplicate-summary">
+      <span>
+        Duplicate records removed:
+        <strong id="duplicateRemovedCount">0</strong>
+      </span>
 
-  <p class="figure-note">
-    Only records marked "Kept — latest result" are included
-    in report generation. Removed records are retained here
-    for review only.
-  </p>
+      <span>
+        Duplicate records reviewed:
+        <strong id="duplicateReviewCount">0</strong>
+      </span>
+    </div>
 
-</section>
-  
+    <div class="duplicate-table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Work Email</th>
+            <th>Participant ID</th>
+            <th>Agency</th>
+            <th>Assessment Timestamp</th>
+            <th>Status</th>
+          </tr>
+        </thead>
 
-<section class="outlier-management">
-  <h3>Outlier Detection &amp; Data Cleaning</h3>
+        <tbody id="duplicateTableBody">
+          <tr>
+            <td colspan="5">
+              No duplicate records to display.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
 
-  <p>
-    Review potentially invalid assessment results for the
-    currently selected agency before generating the report.
-  </p>
+    <p class="figure-note">
+      Only records marked "Kept — latest result" are included
+      in report generation. Removed records are retained here
+      for review only.
+    </p>
 
-  <div class="outlier-agency-summary">
-    <span>Currently analysing:</span>
-    <strong id="outlierAgencyLabel">All agencies (combined)</strong>
-  </div>
+  </section>
 
-  <label for="outlierMethod">
-    Detection method
-  </label>
+  <!-- OUTLIER DETECTION -->
+  <section class="outlier-management">
 
-  <select id="outlierMethod">
-    <option value="range">
-      Accepted measurement ranges
-    </option>
+    <h3>Outlier Detection &amp; Data Cleaning</h3>
 
-    <option value="statistical">
-      Statistical outliers (IQR)
-    </option>
+    <p>
+      Review potentially invalid assessment results for the
+      currently selected agency before generating the report.
+    </p>
 
-    <option value="both" selected>
-      Both methods
-    </option>
-  </select>
+    <div class="outlier-agency-summary">
+      <span>Currently analysing:</span>
+      <strong id="outlierAgencyLabel">All agencies (combined)</strong>
+    </div>
 
-  <label class="outlier-checkbox">
-    <input
-      type="checkbox"
-      id="excludeOutliers"
-    />
-    Exclude flagged measurements from analysis
-  </label>
+    <label for="outlierMethod">
+      Detection method
+    </label>
 
-  <div class="outlier-summary">
-    <span>
-      Flagged measurements:
-      <strong id="outlierCount">0</strong>
-    </span>
+    <select id="outlierMethod">
+      <option value="range">
+        Accepted measurement ranges
+      </option>
 
-    <span>
-      Excluded measurements:
-      <strong id="excludedOutlierCount">0</strong>
-    </span>
-  </div>
+      <option value="statistical">
+        Statistical outliers (IQR)
+      </option>
 
-  <div class="outlier-table-wrapper">
-    <table>
-      <thead>
-        <tr>
-          <th>Participant ID</th>
-          <th>Agency</th>
-          <th>Assessment</th>
-          <th>Value</th>
-          <th>Flag type</th>
-          <th>Reason</th>
-        </tr>
-      </thead>
+      <option value="both" selected>
+        Both methods
+      </option>
+    </select>
 
-      <tbody id="outlierTableBody">
-        <tr>
-          <td colspan="6">
-            Import participant data to detect outliers.
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-</section>
+    <label class="outlier-checkbox">
+      <input
+        type="checkbox"
+        id="excludeOutliers"
+      >
+      Exclude flagged measurements from analysis
+    </label>
 
+    <div class="outlier-summary">
+      <span>
+        Flagged measurements:
+        <strong id="outlierCount">0</strong>
+      </span>
 
+      <span>
+        Excluded measurements:
+        <strong id="excludedOutlierCount">0</strong>
+      </span>
+    </div>
+
+    <div class="outlier-table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Participant ID</th>
+            <th>Agency</th>
+            <th>Assessment</th>
+            <th>Value</th>
+            <th>Flag type</th>
+            <th>Reason</th>
+          </tr>
+        </thead>
+
+        <tbody id="outlierTableBody">
+          <tr>
+            <td colspan="6">
+              Import participant data to detect outliers.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </section>
+
+  <!-- REPORT GENERATION -->
+  <h3>Report generation</h3>
 
   <button class="good" id="generateAfterImport">
     Generate report for selected agency
   </button>
 
-  <button class="light" id="sample">Load sample data</button>
+  <button class="light" id="sample">
+    Load sample data
+  </button>
 
   <button class="light" id="template">
     Download field mapping CSV template
   </button>
 
-    <h3>Export</h3>
+  <!-- EXPORT SECTION: MOVED ABOVE FIELD MAPPING TABLE -->
+  <h3>Export</h3>
 
-  <button class="good" id="build">Generate / refresh report</button>
+  <button class="good" id="build">
+    Generate / refresh report
+  </button>
 
-  <button id="word">Download selected agency Word (.docx)</button>
+  <button id="word">
+    Download selected agency Word (.docx)
+  </button>
+
   <button class="good" id="pptx">
-  Download PowerPoint (.pptx)
-</button>
+    Download PowerPoint (.pptx)
+  </button>
 
   <button
-  type="button"
-  id="downloadOutlierCSV"
-  class="secondary"
->
-  Export Outlier Report (CSV)
-</button>
+    type="button"
+    id="downloadOutlierCSV"
+    class="secondary"
+  >
+    Export Outlier Report (CSV)
+  </button>
 
   <button class="light" id="wordAll">
     Download separate agency Word files (ZIP)
   </button>
+
+  <button class="light" id="pdf">
+    Print / Save PDF
+  </button>
+
+  <button class="light" id="html">
+    Export HTML
+  </button>
+
+  <button class="light" id="htmlAll">
+    Export all agencies HTML
+  </button>
+
+  <!-- FIELD MAPPING TABLE -->
+  <h3>Participant field mapping</h3>
 
   <div class="tablebox">
     <table id="inputTable">
@@ -292,69 +324,92 @@
     </table>
   </div>
 
-
-  <button class="light" id="pdf">Print / Save PDF</button>
-
-  <button class="light" id="html">Export HTML</button>
-
-  <button class="light" id="htmlAll">Export all agencies HTML</button>
-
+  <!-- LIMITATIONS -->
   <label>Limitations / notes</label>
-  <textarea id="limits" placeholder="Data quality, protocol, small subgroup limitations"></textarea>
+  <textarea
+    id="limits"
+    placeholder="Data quality, protocol, small subgroup limitations"
+  ></textarea>
 
 </aside>
 
+<!-- =====================================================
+     REPORT OUTPUT
+===================================================== -->
+
 <article class="report" id="report">
 
+  <!-- COVER -->
   <div class="cover">
     <div class="eyebrow">AHE 6.0 · Corporate health &amp; fitness</div>
     <h2 id="outCompany">Agency Report</h2>
     <div class="meta" id="outMeta"></div>
   </div>
 
+  <!-- EXECUTIVE SUMMARY -->
   <section class="reportsection">
+
     <h3>Executive Summary</h3>
+
     <h4>Overview</h4>
-    <p>This report presents findings from a comprehensive assessment of the fitness, 
-      health and well-being of (COMPANY)'s staff and examines the implications for workforce performance. 
-      Research consistently demonstrates that better employee health is associated with higher productivity, engagement, and job satisfaction, 
-      as well as reduced absenteeism and improved performance outcomes (Ford et al., 2011; Hewett et al., 2018). 
-      In support of these objectives, the Active Health Experience (AHE) programme was implemented to promote staff 
-      well-being through health and fitness assessments, organised physical activities, and health engagement initiatives.</p>
+
+    <p>
+      This report presents findings from a comprehensive assessment of the fitness,
+      health and well-being of (COMPANY)'s staff and examines the implications for workforce performance.
+      Research consistently demonstrates that better employee health is associated with higher productivity, engagement, and job satisfaction,
+      as well as reduced absenteeism and improved performance outcomes (Ford et al., 2011; Hewett et al., 2018).
+      In support of these objectives, the Active Health Experience (AHE) programme was implemented to promote staff
+      well-being through health and fitness assessments, organised physical activities, and health engagement initiatives.
+    </p>
 
     <h4>Key Findings</h4>
+
     <div id="keyFindings"></div>
     <div id="execRecs"></div>
+
   </section>
 
+  <!-- ABOUT THIS REPORT -->
   <section class="reportsection">
+
     <h3>About this Report</h3>
+
     <p id="aboutOut"></p>
-    <p> In our daily lives, the realms of work, health and well-being often intertwine. Extensive research indicates 
-      that staff health and well-being significantly impact workplace performance (Chang, 2024). Several studies have 
-      shown that employees with better physical and mental health tend to be more productive, engaged, and satisfied 
-      with their jobs (Hartanto, 2024). A supportive work environment that prioritises staff health and well-being can 
-      lead to reduced absenteeism, lower turnover rates, and improved overall workplace performance (Lee et al., 2010). 
+
+    <p>
+      In our daily lives, the realms of work, health and well-being often intertwine. Extensive research indicates
+      that staff health and well-being significantly impact workplace performance (Chang, 2024). Several studies have
+      shown that employees with better physical and mental health tend to be more productive, engaged, and satisfied
+      with their jobs (Hartanto, 2024). A supportive work environment that prioritises staff health and well-being can
+      lead to reduced absenteeism, lower turnover rates, and improved overall workplace performance (Lee et al., 2010).
       Utilising the workplace as a platform for change, Active Health Experience (AHE) seeks to promote proactive health
-      management and create a supportive environment for public officers to work, play, and perform better. 
-      AHE is a specially curated health and well-being programme dedicated to public service officers. 
-      The programme includes a range of activities such as fitness and health assessments, team building through 
-      sports, mass workouts, and podcasts tailored to support public officers in their journey towards improved health 
-      and well-being. This report will provide your agency with valuable insights into your workplace across four areas 
-      of health and well-being. These areas include staff’s (1) health indicators, (2) health behaviours, (3) perception 
-      on personal and workplace well-being, and (4) fitness performance. This report reflects attitudes and experiences 
-      of your staff. Our exploration of fitness, health and attitudinal measurements reveals insights about their 
-      health, well-being, and performance. The information is useful in informing future decisions on selection of 
-      interventions for your staff. </p>
+      management and create a supportive environment for public officers to work, play, and perform better.
+      AHE is a specially curated health and well-being programme dedicated to public service officers.
+      The programme includes a range of activities such as fitness and health assessments, team building through
+      sports, mass workouts, and podcasts tailored to support public officers in their journey towards improved health
+      and well-being. This report will provide your agency with valuable insights into your workplace across four areas
+      of health and well-being. These areas include staff’s (1) health indicators, (2) health behaviours, (3) perception
+      on personal and workplace well-being, and (4) fitness performance. This report reflects attitudes and experiences
+      of your staff. Our exploration of fitness, health and attitudinal measurements reveals insights about their
+      health, well-being, and performance. The information is useful in informing future decisions on selection of
+      interventions for your staff.
+    </p>
+
   </section>
 
+  <!-- STAFF DEMOGRAPHICS -->
   <section class="reportsection">
+
     <h3>Staff Demographics</h3>
+
     <p id="demoNarrative"></p>
     <div id="demoBars"></div>
+
   </section>
 
+  <!-- KEY FINDINGS -->
   <section class="reportsection">
+
     <h3>Key Findings</h3>
 
     <h4>1. Health Indicators</h4>
@@ -368,28 +423,43 @@
 
     <h4>2. Lifestyle Behaviours</h4>
 
-
     <div id="lifestyleCharts"></div>
     <div id="lifestyleTable"></div>
     <div id="lifestyleAppendix"></div>
 
     <h4>3. Fitness Indicators</h4>
+
     <p>
-This section will explore the key components of fitness and the assessments used to measure each of them. 
-      The components of health-related physical fitness include balance, flexibility, muscular strength, 
+      This section will explore the key components of fitness and the assessments used to measure each of them.
+      The components of health-related physical fitness include balance, flexibility, muscular strength,
       muscular endurance and cardiorespiratory fitness. It is important to incorporate cardiorespiratory exercise
       with muscular strength, flexibility and neuromotor exercises such as balance, coordination, agility and gait
-      to improve health and quality of life, as well as lower the risks of cardiovascular disease and mortality (Kjær et al., 2016). </p>
-   <p>The single leg balance test was used to assess balance and static postural control, poor performance may be due to 
-      body instability and is associated with higher risk of falling (Yuan et al., 2013).     </p>
-   <p>The shoulder mobility test was used to assess shoulder joint flexibility and mobility. It is important to 
-      have a good shoulder range of motion to safely perform shoulder movements without pain and reduce the risk of injuries (Kjær et al., 2016). </p>
-   <p>The handgrip strength test was used to assess muscular strength as it measures the maximum isometric strength 
-      of the hand and forearm muscles and is a good indicator of general body strength. Poorer results have been associated with frailty, disability, 
-     and greater mortality in later life (Massy-Westropp et al., 2011). </p>
-   <p>The sit-to-stand test was used to assess muscular endurance in the lower body. Being able to perform sit-to-stand 
-      is important for independent living as it helps to train our stability and reduce the risk of falls (Strassmann et al., 2013).     </p>
-   <p>The 3-minute step test which was used to assess cardiorespiratory fitness can be used to estimate maximal 
+      to improve health and quality of life, as well as lower the risks of cardiovascular disease and mortality (Kjær et al., 2016).
+    </p>
+
+    <p>
+      The single leg balance test was used to assess balance and static postural control, poor performance may be due to
+      body instability and is associated with higher risk of falling (Yuan et al., 2013).
+    </p>
+
+    <p>
+      The shoulder mobility test was used to assess shoulder joint flexibility and mobility. It is important to
+      have a good shoulder range of motion to safely perform shoulder movements without pain and reduce the risk of injuries (Kjær et al., 2016).
+    </p>
+
+    <p>
+      The handgrip strength test was used to assess muscular strength as it measures the maximum isometric strength
+      of the hand and forearm muscles and is a good indicator of general body strength. Poorer results have been associated with frailty, disability,
+      and greater mortality in later life (Massy-Westropp et al., 2011).
+    </p>
+
+    <p>
+      The sit-to-stand test was used to assess muscular endurance in the lower body. Being able to perform sit-to-stand
+      is important for independent living as it helps to train our stability and reduce the risk of falls (Strassmann et al., 2013).
+    </p>
+
+    <p>
+      The 3-minute step test which was used to assess cardiorespiratory fitness can be used to estimate maximal
       oxygen consumption (VO2 max), which is the highest amount of oxygen that the body can use during exercise (Kieu et al., 2020). A lower VO2 max indicates poorer physical fitness and increases the risk of cardiovascular diseases (Neshitov et al., 2023).
     </p>
 
@@ -397,191 +467,216 @@ This section will explore the key components of fitness and the assessments used
     <div id="fitnessTables"></div>
 
     <h4>4. Readiness to Change</h4>
-    <p>The Transtheoretical Model of behaviour change developed by Dr James Prochaska and collaborators (2015) 
-      outlines the 5 stages that people go through when making a change in behaviour. We have utilised it to 
-      understand how new behaviours can be adopted and sustained. In the precontemplation stage, staff may not be 
-      aware of the need to change or may not want to change. In the contemplation stage, they are aware of the 
-      need to change and are planning to change in the next 6 months. In the preparation stage, they are ready to 
-      make a change soon and may be planning for it. In the action stage, they have started on the new behaviour 
-      and will need support and motivation to overcome barriers. In the maintenance stage, they have successfully 
+
+    <p>
+      The Transtheoretical Model of behaviour change developed by Dr James Prochaska and collaborators (2015)
+      outlines the 5 stages that people go through when making a change in behaviour. We have utilised it to
+      understand how new behaviours can be adopted and sustained. In the precontemplation stage, staff may not be
+      aware of the need to change or may not want to change. In the contemplation stage, they are aware of the
+      need to change and are planning to change in the next 6 months. In the preparation stage, they are ready to
+      make a change soon and may be planning for it. In the action stage, they have started on the new behaviour
+      and will need support and motivation to overcome barriers. In the maintenance stage, they have successfully
       implemented the behaviour for at least 6 months, and new challenges can be set to keep things interesting for them.
     </p>
+
     <div id="readinessCharts"></div>
     <div id="readinessTable"></div>
 
     <h4>5. Perception of Personal and Workplace Health and Well-being</h4>
+
     <div id="perceptionCharts"></div>
     <div id="perceptionTable"></div>
+
   </section>
 
+  <!-- RECOMMENDATIONS -->
   <section class="reportsection">
+
     <h3>Recommendations</h3>
+
     <div id="recommendations"></div>
-    <p>  Given that more than half of staff fall within high-risk BMI categories and 
-      over two-thirds exhibit elevated percent body fat, there is a clear need 
-      for structured, non-pharmacological interventions to manage cardiovascular and 
-      metabolic risk. Evidence-based approaches such as health education, health coaching, 
-      dietary modification, physical activity promotion, and stress management have 
-      been shown to improve blood pressure and body composition outcomes (Artinian et al., 2010). 
-      Regular health and fitness assessments conducted on a yearly or bi-yearly basis would 
-      support early risk identification, raise awareness, and enable monitoring of progress over 
-      time.      </p>
-<p margin-left: 40px> <strong> Recommended Active Health Programmes: STRENGTH 2.0 Assessment and 
-  Check In, PERFORM 2.0  Assessment and Check In, Body Composition Assessment, 
-  Nutrition Workshops </strong> </p>
-
- 
-
-<p> While some staff demonstrate healthier lifestyle behaviours, 
-  the majority do not meet physical activity guidelines or make 
-  healthier dietary choices. Creating a more supportive environment is 
-  therefore critical to enabling sustained behaviour change. Environmental 
-  and organisational enablers, such as improved access to healthier food 
-  and beverage options and the provision of protected time and opportunities
-  for physical activity within the workplace, can positively influence staff 
-  choices. Expanding the availability and frequency of structured exercise 
-  and sports programmes would further enhance participation and engagement. 
-  Leadership involvement is a key enabler in this process, with leaders 
-  and managers playing an important role in reinforcing health-promoting behaviours 
-  and fostering a supportive workplace culture. </p>
-
-<p margin-left: 40px> <strong> Recommended Active Health Programmes: PERFORM series, 
-  STRENGTH series, Nutrition Workshops </strong></p>
-
-<p> Findings indicate that a substantial proportion of staff 
-  are either preparing to change or have already taken action to 
-  improve their health and well-being. This presents a strong opportunity 
-  to support progression and sustain momentum across the workforce.
-  Strategies should focus on reinforcing motivation, strengthening self-efficacy, 
-  and reducing barriers to action, particularly for those transitioning from 
-  preparation to sustained behaviour change. Staff who are already engaged
-  in health-promoting behaviours may also serve as informal champions,
-  reinforcing positive norms and peer support. Providing additional
-  opportunities for them to exercise together can enhance self-efficacy and
-  foster stronger social connections among staff. </p>
-
-<p margin-left: 40px> <strong> Recommended Active Health Programmes: PERFORM Series and STRENGTH SERIES,
-  Nutrition Workshops </strong></p>
-
- 
-<p>The high prevalence of below average cardiorespiratory fitness and
-  suboptimal muscular strength highlights the need for targeted fitness interventions.
-  Programmes should prioritise building foundational aerobic capacity and muscular 
-  strength, particularly among individuals who are new to structured exercise
-  or may face barriers to participation. Inclusive, progressive programming
-  that lowers entry thresholds and encourages sustained participation is
-  likely to yield the greatest benefit. These efforts should focus on improving
-  overall functional fitness, reducing injury risk, and supporting long-term
-  health and performance. </p>
-
-<p margin-left: 40px> <strong> Recommended Active Health Programme: STRENGTH 2.0 – Functional Fitness Workout,
-  STRENGTH 2.0 – Foundation Strength Workout </strong>  </p>
- 
-  </section>
-
-  <section class="reportsection">
-    <h3>Sport Singapore Offerings to (COMPANY)</h3>
-    <div id="programmeIdeas">
-      <p><strong>1. Body Composition Assessment</strong></p>
-
-<p class="offering-description">
-- Measure and track your body composition in under 5 minutes.
-</p>
-
-
-<p><strong>Strength 2.0 - Assessment & Check-in</strong></p>
-
-<p class="offering-description">
-- Assess and understand your baseline health and fitness metrics,
-with health coaching support to set personalised goals for strength,
-mobility, and functional improvement.
-</p>
-
-
-<p><strong>Perform 2.0 - Assessment & Check-in</strong></p>
-
-<p class="offering-description">
-- Assess your baseline health and fitness across areas such as body
-composition, agility, muscular strength, and power to understand
-your starting point and set personalised performance goals.
-</p>
-
-      <p class="section-heading">
-<strong>Workshops to Improve Strength and Mobility</strong>
-</p>
-
-
-<p><strong>Strength 1.0</strong></p>
-
-<p class="offering-description">
-- An 8-week programme introducing seven core strength movements
-to address age-related declines in muscle mass and fitness.
-Sessions include health coaching, hands-on practical components
-to learn proper movement techniques, and theoretical explanations.
-</p>
-
-
-<p><strong>Strength 2.0 - Functional Fitness Workout</strong></p>
-
-<p class="offering-description">
-- A 1-hour workout that introduces multi-directional exercises
-to improve muscular fitness, balance, and coordination,
-highlighting how these elements support daily performance
-and reduce injury risk.
-</p>
-
-
-<p><strong>Strength 2.0 - Foundation Strength Workout</strong></p>
-
-<p class="offering-description">
-- A 1-hour workout that introduces fundamental exercises
-to build muscle mass and strength.
-</p>
-
-      <p class="section-heading">
-<strong>
-Workshops to Improve Cardiorespiratory Fitness,
-Agility and Performance
-</strong>
-</p>
-
-
-<p><strong>Perform 2.0 - AMRAP Workout</strong></p>
-
-<p class="offering-description">
-- This 1-hour workout is designed to build anaerobic endurance
-and muscular strength. You will perform a series of functional
-movements at high-intensity efforts within a set time frame,
-designed to push your body into anaerobic zones.
-</p>
-
-
-<p><strong>Perform 2.0 - Multi-Modal Workout</strong></p>
-
-<p class="offering-description">
-- This 1-hour workout is designed to improve overall fitness.
-You will be engaging in a mix of strength, cardio, power,
-balance, and agility-based movements designed to challenge
-different components of health.
-</p>
-
-
-    <!-- MAIN TITLE -->
-    <h2>Sport SG Offerings to (COMPANY)</h2>
 
     <p>
-        Continuing their Health and Fitness Journey with Assessments and Health Coaching
+      Given that more than half of staff fall within high-risk BMI categories and
+      over two-thirds exhibit elevated percent body fat, there is a clear need
+      for structured, non-pharmacological interventions to manage cardiovascular and
+      metabolic risk. Evidence-based approaches such as health education, health coaching,
+      dietary modification, physical activity promotion, and stress management have
+      been shown to improve blood pressure and body composition outcomes (Artinian et al., 2010).
+      Regular health and fitness assessments conducted on a yearly or bi-yearly basis would
+      support early risk identification, raise awareness, and enable monitoring of progress over
+      time.
     </p>
 
+    <p style="margin-left: 40px;">
+      <strong>
+        Recommended Active Health Programmes: STRENGTH 2.0 Assessment and
+        Check In, PERFORM 2.0 Assessment and Check In, Body Composition Assessment,
+        Nutrition Workshops
+      </strong>
+    </p>
 
-    <!-- 1. ASSESSMENTS -->
+    <p>
+      While some staff demonstrate healthier lifestyle behaviours,
+      the majority do not meet physical activity guidelines or make
+      healthier dietary choices. Creating a more supportive environment is
+      therefore critical to enabling sustained behaviour change. Environmental
+      and organisational enablers, such as improved access to healthier food
+      and beverage options and the provision of protected time and opportunities
+      for physical activity within the workplace, can positively influence staff
+      choices. Expanding the availability and frequency of structured exercise
+      and sports programmes would further enhance participation and engagement.
+      Leadership involvement is a key enabler in this process, with leaders
+      and managers playing an important role in reinforcing health-promoting behaviours
+      and fostering a supportive workplace culture.
+    </p>
+
+    <p style="margin-left: 40px;">
+      <strong>
+        Recommended Active Health Programmes: PERFORM series,
+        STRENGTH series, Nutrition Workshops
+      </strong>
+    </p>
+
+    <p>
+      Findings indicate that a substantial proportion of staff
+      are either preparing to change or have already taken action to
+      improve their health and well-being. This presents a strong opportunity
+      to support progression and sustain momentum across the workforce.
+      Strategies should focus on reinforcing motivation, strengthening self-efficacy,
+      and reducing barriers to action, particularly for those transitioning from
+      preparation to sustained behaviour change. Staff who are already engaged
+      in health-promoting behaviours may also serve as informal champions,
+      reinforcing positive norms and peer support. Providing additional
+      opportunities for them to exercise together can enhance self-efficacy and
+      foster stronger social connections among staff.
+    </p>
+
+    <p style="margin-left: 40px;">
+      <strong>
+        Recommended Active Health Programmes: PERFORM Series and STRENGTH SERIES,
+        Nutrition Workshops
+      </strong>
+    </p>
+
+    <p>
+      The high prevalence of below average cardiorespiratory fitness and
+      suboptimal muscular strength highlights the need for targeted fitness interventions.
+      Programmes should prioritise building foundational aerobic capacity and muscular
+      strength, particularly among individuals who are new to structured exercise
+      or may face barriers to participation. Inclusive, progressive programming
+      that lowers entry thresholds and encourages sustained participation is
+      likely to yield the greatest benefit. These efforts should focus on improving
+      overall functional fitness, reducing injury risk, and supporting long-term
+      health and performance.
+    </p>
+
+    <p style="margin-left: 40px;">
+      <strong>
+        Recommended Active Health Programme: STRENGTH 2.0 – Functional Fitness Workout,
+        STRENGTH 2.0 – Foundation Strength Workout
+      </strong>
+    </p>
 
   </section>
 
-<section class="reportsection">
-  <div id="appendixTables"></div>
-</section>
+  <!-- SPORT SINGAPORE OFFERINGS -->
+  <section class="reportsection">
 
+    <h3>Sport Singapore Offerings to (COMPANY)</h3>
+
+    <div id="programmeIdeas">
+
+      <p><strong>1. Body Composition Assessment</strong></p>
+
+      <p class="offering-description">
+        - Measure and track your body composition in under 5 minutes.
+      </p>
+
+      <p><strong>Strength 2.0 - Assessment &amp; Check-in</strong></p>
+
+      <p class="offering-description">
+        - Assess and understand your baseline health and fitness metrics,
+        with health coaching support to set personalised goals for strength,
+        mobility, and functional improvement.
+      </p>
+
+      <p><strong>Perform 2.0 - Assessment &amp; Check-in</strong></p>
+
+      <p class="offering-description">
+        - Assess your baseline health and fitness across areas such as body
+        composition, agility, muscular strength, and power to understand
+        your starting point and set personalised performance goals.
+      </p>
+
+      <p class="section-heading">
+        <strong>Workshops to Improve Strength and Mobility</strong>
+      </p>
+
+      <p><strong>Strength 1.0</strong></p>
+
+      <p class="offering-description">
+        - An 8-week programme introducing seven core strength movements
+        to address age-related declines in muscle mass and fitness.
+        Sessions include health coaching, hands-on practical components
+        to learn proper movement techniques, and theoretical explanations.
+      </p>
+
+      <p><strong>Strength 2.0 - Functional Fitness Workout</strong></p>
+
+      <p class="offering-description">
+        - A 1-hour workout that introduces multi-directional exercises
+        to improve muscular fitness, balance, and coordination,
+        highlighting how these elements support daily performance
+        and reduce injury risk.
+      </p>
+
+      <p><strong>Strength 2.0 - Foundation Strength Workout</strong></p>
+
+      <p class="offering-description">
+        - A 1-hour workout that introduces fundamental exercises
+        to build muscle mass and strength.
+      </p>
+
+      <p class="section-heading">
+        <strong>
+          Workshops to Improve Cardiorespiratory Fitness,
+          Agility and Performance
+        </strong>
+      </p>
+
+      <p><strong>Perform 2.0 - AMRAP Workout</strong></p>
+
+      <p class="offering-description">
+        - This 1-hour workout is designed to build anaerobic endurance
+        and muscular strength. You will perform a series of functional
+        movements at high-intensity efforts within a set time frame,
+        designed to push your body into anaerobic zones.
+      </p>
+
+      <p><strong>Perform 2.0 - Multi-Modal Workout</strong></p>
+
+      <p class="offering-description">
+        - This 1-hour workout is designed to improve overall fitness.
+        You will be engaging in a mix of strength, cardio, power,
+        balance, and agility-based movements designed to challenge
+        different components of health.
+      </p>
+
+      <h2>Sport SG Offerings to (COMPANY)</h2>
+
+      <p>
+        Continuing their Health and Fitness Journey with Assessments and Health Coaching
+      </p>
+
+    </div>
+
+  </section>
+
+  <!-- APPENDICES -->
+  <section class="reportsection">
+    <div id="appendixTables"></div>
+  </section>
 
 </article>
 
