@@ -464,14 +464,74 @@ put(
   `
 );
 
-  /* -------------------------------------------------------
-     RECOMMENDATIONS
-  ------------------------------------------------------- */
 
-  put(
-    "execRecs",
-    ""
+/* -------------------------------------------------------
+   KEY RECOMMENDATIONS — EXECUTIVE SUMMARY
+   Recommendations are adjusted according to the results.
+------------------------------------------------------- */
+
+// Identify the lifestyle indicator with the lowest
+// percentage meeting its recommended guideline.
+const availableBehaviours = model.behavior.filter(item =>
+  item.n > 0 &&
+  Number.isFinite(item.percent)
+);
+
+const lowestBehaviour = availableBehaviours.length
+  ? [...availableBehaviours].sort(
+      (a, b) => a.percent - b.percent
+    )[0]
+  : null;
+
+// Build recommendations based on available results.
+const keyRecommendations = [];
+
+// 1. Health assessments and follow-up.
+keyRecommendations.push(
+  "Continue implementing regular health and fitness assessments, supported by appropriate follow-up and evidence-based lifestyle interventions, to identify and address participants' health needs."
+);
+
+// 2. Target the area with the greatest observed lifestyle need.
+if (lowestBehaviour) {
+  keyRecommendations.push(
+    `Prioritise targeted interventions for ${lowestBehaviour.label.toLowerCase()}, as this was the lifestyle indicator with the lowest proportion of participants meeting the recommended guideline (${fmt(lowestBehaviour.percent)}% of valid responses).`
   );
+} else {
+  keyRecommendations.push(
+    "Strengthen lifestyle data collection and follow-up assessments to identify priority areas for targeted physical activity and healthier dietary interventions."
+  );
+}
+
+// 3. Organisational and environmental support.
+keyRecommendations.push(
+  "Strengthen organisational and environmental supports to enable sustained physical activity and healthier dietary behaviours, including accessible opportunities and supportive workplace initiatives."
+);
+
+// 4. Fitness programming.
+keyRecommendations.push(
+  "Prioritise targeted fitness programmes to improve cardiorespiratory fitness and muscular strength, guided by the fitness assessment findings and the needs of different participant groups."
+);
+
+// 5. Leadership engagement.
+keyRecommendations.push(
+  "Maintain strong leadership engagement to reinforce health-promoting behaviours, encourage participation and maximise the long-term impact of workplace health initiatives."
+);
+
+// Render the recommendations below Key Findings.
+put(
+  "execRecs",
+  `
+    <div class="executive-recommendations">
+      <h4>Key Recommendations</h4>
+
+      <ul>
+        ${keyRecommendations.map(item => `
+          <li>${esc(item)}</li>
+        `).join("")}
+      </ul>
+    </div>
+  `
+);
 
 
   put(
