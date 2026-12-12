@@ -334,66 +334,135 @@ put(
 );
 
 
-  /* -------------------------------------------------------
-     KEY FINDINGS
-  ------------------------------------------------------- */
 
-  const aerobic =
-    model.behavior[0] || {};
+/* -------------------------------------------------------
+   KEY FINDINGS
+------------------------------------------------------- */
 
-  const healthy =
-    model.behavior[1] || {};
+const aerobic =
+  model.behavior[0] || {};
 
-  const strength =
-    model.behavior[2] || {};
+const healthy =
+  model.behavior[1] || {};
 
+const strength =
+  model.behavior[2] || {};
 
-  put(
-    "keyFindings",
+/**
+ * Retrieve a category's percentage from the
+ * bodyComposition summaries.
+ *
+ * The denominator is the number of valid,
+ * classifiable results for that measure.
+ */
+function getBodyCompositionFinding(summary, categoryName) {
+  if (!summary || !summary.n || !summary.categories) {
+    return null;
+  }
 
-    `
-      <ul class="findings">
-
-        <li>
-          Dataset includes
-          ${model.n.toLocaleString("en-SG")}
-          participant records.
-        </li>
-
-        <li>
-          ${
-            aerobic.n
-
-              ? `${fmt(aerobic.percent)}% (${aerobic.met}/${aerobic.n}) of valid aerobic responses meet the 150-minute weekly guideline.`
-
-              : "No classifiable aerobic activity responses were available."
-          }
-        </li>
-
-        <li>
-          ${
-            healthy.n
-
-              ? `${fmt(healthy.percent)}% (${healthy.met}/${healthy.n}) of valid responses report healthier meal and beverage choices at least five times per week.`
-
-              : "No classifiable healthier-choice responses were available."
-          }
-        </li>
-
-        <li>
-          ${
-            strength.n
-
-              ? `${fmt(strength.percent)}% (${strength.met}/${strength.n}) of valid responses meet the muscle-strengthening guideline.`
-
-              : "No classifiable muscle-strengthening responses were available."
-          }
-        </li>
-
-      </ul>
-    `
+  const category = summary.categories.find(item =>
+    String(item.label).trim().toLowerCase() ===
+    categoryName.toLowerCase()
   );
 
+  if (!category) {
+    return null;
+  }
+
+  return {
+    count: category.count,
+    total: summary.n,
+    percent: category.percent ??
+      (category.count / summary.n * 100)
+  };
+}
+
+/**
+ * Retrieve the three body composition findings.
+ *
+ * BMI: Over
+ * PBF: Over
+ * SMM: Under
+ */
+const bmiOver = getBodyCompositionFinding(
+  model.bodyComposition?.bmi,
+  "Over"
+);
+
+const pbfOver = getBodyCompositionFinding(
+  model.bodyComposition?.pbf,
+  "Over"
+);
+
+const smmLow = getBodyCompositionFinding(
+  model.bodyComposition?.smm,
+  "Under"
+);
+
+
+put(
+  "keyFindings",
+
+  `
+    <ul class="findings">
+
+      <li>
+        Dataset includes
+        ${model.n.toLocaleString("en-SG")}
+        participant records.
+      </li>
+
+      <li>
+        ${
+          aerobic.n
+            ? `${fmt(aerobic.percent)}% (${aerobic.met}/${aerobic.n}) of valid aerobic responses meet the 150-minute weekly guideline.`
+            : "No classifiable aerobic activity responses were available."
+        }
+      </li>
+
+      <li>
+        ${
+          healthy.n
+            ? `${fmt(healthy.percent)}% (${healthy.met}/${healthy.n}) of valid responses report healthier meal and beverage choices at least five times per week.`
+            : "No classifiable healthier-choice responses were available."
+        }
+      </li>
+
+      <li>
+        ${
+          strength.n
+            ? `${fmt(strength.percent)}% (${strength.met}/${strength.n}) of valid responses meet the muscle-strengthening guideline.`
+            : "No classifiable muscle-strengthening responses were available."
+        }
+      </li>
+
+      <li>
+        ${
+          bmiOver
+            ? `${fmt(bmiOver.percent)}% (${bmiOver.count}/${bmiOver.total}) of participants with valid BMI results are classified as having an Over BMI (>22.9 kg/m²).`
+            : "No classifiable BMI results were available."
+        }
+      </li>
+
+      <li>
+        ${
+          pbfOver
+            ? `${fmt(pbfOver.percent)}% (${pbfOver.count}/${pbfOver.total}) of participants with valid PBF results are classified as having an Over percent body fat, based on the sex-specific thresholds.`
+            : "No classifiable PBF results were available."
+        }
+      </li>
+
+      <li>
+        ${
+          smmLow
+            ? `${fmt(smmLow.percent)}% (${smmLow.count}/${smmLow.total}) of participants with valid SMM results are classified as having Under skeletal muscle mass, based on the supplied SMM Indicator.`
+            : "No classifiable SMM results were available."
+        }
+      </li>
+
+    </ul>
+  `
+);
 
   /* -------------------------------------------------------
      RECOMMENDATIONS
