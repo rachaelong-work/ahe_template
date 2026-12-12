@@ -334,6 +334,7 @@ function wordTable(tableElement) {
 ========================================================= */
 
 
+
 function headingParagraph(node) {
   const {
     Paragraph,
@@ -342,6 +343,11 @@ function headingParagraph(node) {
   } = D();
 
   const tag = node.tagName.toLowerCase();
+  const headingText = (node.innerText || "").trim();
+
+  // Treat Appendices as a main report heading in Word.
+  const isAppendices =
+    headingText.toLowerCase() === "appendices";
 
   const levels = {
     h1: HeadingLevel.HEADING_1,
@@ -352,29 +358,32 @@ function headingParagraph(node) {
   };
 
   const sizes = {
-    h1: 32, // 16 pt
-    h2: 24, // 12 pt
-    h3: 24, // 12 pt
-    h4: 24, // 12 pt
-    h5: 24  // 12 pt
+    h1: 32,
+    h2: 24,
+    h3: 24,
+    h4: 24,
+    h5: 24
   };
 
   return new Paragraph({
-    heading: levels[tag],
+    heading: isAppendices
+      ? HeadingLevel.HEADING_1
+      : levels[tag],
+
     keepNext: true,
 
     spacing: {
-      before: 180,
-      after: 90
+      before: isAppendices ? 260 : 180,
+      after: isAppendices ? 110 : 90
     },
 
     children: [
       new TextRun({
-        text: (node.innerText || "").trim(),
+        text: headingText,
         font: "Aptos",
         bold: true,
         color: "073B68",
-        size: sizes[tag] || 24
+        size: isAppendices ? 32 : (sizes[tag] || 24)
       })
     ]
   });
