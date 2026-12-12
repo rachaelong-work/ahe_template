@@ -476,18 +476,43 @@ function setup() {
    */
   syncOutlierRecords();
 
+
 /* -------------------------------------------------------
-   7A-1. OUTLIER CSV EXPORT
+   OUTLIER CSV EXPORT
 ------------------------------------------------------- */
 
 $("downloadOutlierCSV")
   ?.addEventListener("click", () => {
 
     try {
-      const records = selectedRecords();
+      // Always retrieve the original imported records.
+      // Do not use selectedRecords(), because it may
+      // return records with flagged measurements removed.
+      const allRecords = readParticipants();
 
-      if (!records || records.length === 0) {
+      if (!allRecords || allRecords.length === 0) {
         alert("Please import participant data first.");
+        return;
+      }
+
+      // Apply the agency filter without applying
+      // the outlier exclusion setting.
+      const selectedAgency = $("agencySelect")?.value || ALL;
+
+      const normalise = value =>
+        String(value || "Unassigned")
+          .trim()
+          .toLowerCase();
+
+      const records = selectedAgency === ALL
+        ? allRecords
+        : allRecords.filter(record =>
+            normalise(record.agency) ===
+            normalise(selectedAgency)
+          );
+
+      if (records.length === 0) {
+        alert("No participant records found for this agency.");
         return;
       }
 
@@ -497,6 +522,13 @@ $("downloadOutlierCSV")
       );
 
       if (!result.downloaded) {
+        console.log("Outlier export diagnostic:", {
+          totalRecords: records.length,
+          selectedAgency,
+          flaggedMeasurements: result.flaggedMeasurements,
+          recordsChecked: records.slice(0, 3)
+        });
+
         alert(
           "No measurements were found outside the accepted management ranges."
         );
@@ -517,7 +549,7 @@ $("downloadOutlierCSV")
       );
     }
   });
-   
+
   /* -------------------------------------------------------
      7B. INITIALISE PARTICIPANT TABLE
   ------------------------------------------------------- */
