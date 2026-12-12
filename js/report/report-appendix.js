@@ -62,166 +62,550 @@ function referenceTable(title, headers, rows) {
 }
 
 
+
 /* =========================================================
    APPENDIX E — NORMATIVE REFERENCE TABLES
 ========================================================= */
 
-function shoulderReferenceTable(norms) {
+function formatNorm(value) {
+  if (value === null || value === undefined) {
+    return "—";
+  }
 
-  const rows = Object.entries(norms).map(
-    ([ageBand, values]) => [
-
-      ageBand,
-
-      formatThreshold(values.men.below),
-      formatThreshold(values.men.averageUpper),
-
-      formatThreshold(values.women.below),
-      formatThreshold(values.women.averageUpper)
-
-    ]
-  );
-
-  return referenceTable(
-    "E3. Shoulder mobility (cm)",
-    [
-      "Age band",
-      "Men: Below Average below",
-      "Men: Average up to",
-      "Women: Below Average below",
-      "Women: Average up to"
-    ],
-    rows
-  );
+  return String(value);
 }
 
+
+/*
+ * Shared table builder.
+ *
+ * Layout:
+ * - Age column on the left
+ * - Men and Women grouped headings
+ * - Classification columns under each sex
+ * - Red / yellow / green classification headers
+ */
+
+function groupedNormTable({
+  title,
+  unit,
+  ageBands,
+  menRows,
+  womenRows,
+  categories,
+  note = ""
+}) {
+
+  const categoryClasses = {
+    "Very Poor": "norm-very-poor",
+    "Poor": "norm-poor",
+    "Below Average": "norm-below-average",
+    "Average": "norm-average",
+    "Above Average": "norm-above-average",
+    "Good": "norm-good",
+    "Excellent": "norm-excellent"
+  };
+
+  const categoryHeaders = categories.map(category => `
+    <th class="${categoryClasses[category] || ""}">
+      ${category}
+    </th>
+  `).join("");
+
+  const rowsHTML = ageBands.map(ageBand => {
+
+    const men = menRows[ageBand] || {};
+    const women = womenRows[ageBand] || {};
+
+    const menCells = categories.map(category => `
+      <td>${formatNorm(men[category])}</td>
+    `).join("");
+
+    const womenCells = categories.map(category => `
+      <td>${formatNorm(women[category])}</td>
+    `).join("");
+
+    return `
+      <tr>
+        <th class="norm-age-cell">${ageBand}</th>
+        ${menCells}
+        ${womenCells}
+      </tr>
+    `;
+
+  }).join("");
+
+  return `
+
+    <div class="norm-table-section">
+
+      <h5>${title}</h5>
+
+      <div class="norm-table-wrapper">
+
+        <table class="norm-reference-table">
+
+          <thead>
+
+            <tr class="norm-main-header">
+
+              <th rowspan="3" class="norm-age-heading">
+                Age
+              </th>
+
+              <th colspan="${categories.length * 2}">
+                ${title.replace(/^E\d+\.\s*/, "")}
+                ${unit ? ` (${unit})` : ""}
+              </th>
+
+            </tr>
+
+            <tr class="norm-sex-header">
+
+              <th colspan="${categories.length}">
+                Men
+              </th>
+
+              <th colspan="${categories.length}">
+                Women
+              </th>
+
+            </tr>
+
+            <tr class="norm-category-header">
+
+              ${categoryHeaders}
+              ${categoryHeaders}
+
+            </tr>
+
+          </thead>
+
+          <tbody>
+            ${rowsHTML}
+          </tbody>
+
+        </table>
+
+      </div>
+
+      ${note ? `
+        <p class="norm-table-note">${note}</p>
+      ` : ""}
+
+    </div>
+
+  `;
+}
+
+
+/* =========================================================
+   E1 — BLOOD PRESSURE CLASSIFICATION
+========================================================= */
+
+function bloodPressureReferenceTable() {
+
+  return `
+
+    <div class="norm-table-section">
+
+      <h5>E1. Blood pressure classification</h5>
+
+      <p>
+        Blood pressure results are classified using the
+        adapted systolic and diastolic thresholds configured
+        for this report.
+      </p>
+
+      <p class="appendix-note">
+        The numerical cut-offs should be inserted here from
+        the exact blood pressure classification logic in
+        assessment-analysis.js. They are not reproduced
+        until those thresholds have been verified.
+      </p>
+
+    </div>
+
+  `;
+}
+
+
+/* =========================================================
+   E2 — BODY COMPOSITION CLASSIFICATION
+========================================================= */
+
+function bodyCompositionReferenceTables() {
+
+  return `
+
+    <div class="norm-table-section">
+
+      <h5>E2. Body composition classification</h5>
+
+      <h6>Body Mass Index (BMI)</h6>
+
+      <div class="norm-table-wrapper">
+
+        <table class="norm-reference-table body-composition-table">
+
+          <thead>
+            <tr class="norm-main-header">
+              <th>Category</th>
+              <th>BMI (kg/m²)</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            <tr>
+              <th class="norm-category-label norm-below-average">
+                Under
+              </th>
+              <td>Below 18.5</td>
+            </tr>
+
+            <tr>
+              <th class="norm-category-label norm-average">
+                Normal
+              </th>
+              <td>18.5–22.9</td>
+            </tr>
+
+            <tr>
+              <th class="norm-category-label norm-above-average">
+                Over
+              </th>
+              <td>Above 22.9</td>
+            </tr>
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+
+      <h6>Percent Body Fat (PBF)</h6>
+
+      <div class="norm-table-wrapper">
+
+        <table class="norm-reference-table body-composition-table">
+
+          <thead>
+
+            <tr class="norm-main-header">
+              <th>Sex</th>
+              <th>Under</th>
+              <th>Normal</th>
+              <th>Over</th>
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            <tr>
+              <th>Male</th>
+              <td class="norm-below-average">Below 10%</td>
+              <td class="norm-average">10–20%</td>
+              <td class="norm-above-average">Above 20%</td>
+            </tr>
+
+            <tr>
+              <th>Female</th>
+              <td class="norm-below-average">Below 18%</td>
+              <td class="norm-average">18–28%</td>
+              <td class="norm-above-average">Above 28%</td>
+            </tr>
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+      <p class="norm-table-note">
+        Note: BMI and PBF classifications follow the
+        thresholds specified for this report. SMM
+        classification uses the supplied SMM Indicator.
+      </p>
+
+    </div>
+
+  `;
+}
+
+
+/* =========================================================
+   E3 — SHOULDER MOBILITY
+========================================================= */
+
+function shoulderReferenceTable(norms) {
+
+  const ageBands = Object.keys(norms);
+
+  const menRows = {};
+  const womenRows = {};
+
+  for (const ageBand of ageBands) {
+
+    const men = norms[ageBand].men;
+    const women = norms[ageBand].women;
+
+    menRows[ageBand] = {
+      "Below Average": `<${formatNorm(men.below)}`,
+      "Average": `${formatNorm(men.below)}–${formatNorm(men.averageUpper)}`,
+      "Above Average": `>${formatNorm(men.averageUpper)}`
+    };
+
+    womenRows[ageBand] = {
+      "Below Average": `<${formatNorm(women.below)}`,
+      "Average": `${formatNorm(women.below)}–${formatNorm(women.averageUpper)}`,
+      "Above Average": `>${formatNorm(women.averageUpper)}`
+    };
+
+  }
+
+  return groupedNormTable({
+
+    title: "E3. Shoulder Mobility",
+    unit: "cm",
+
+    ageBands,
+    menRows,
+    womenRows,
+
+    categories: [
+      "Below Average",
+      "Average",
+      "Above Average"
+    ],
+
+    note: `
+      Note: Adapted norms categorise values below the
+      25th percentile as below average, values between
+      the 25th and 75th percentile as average, and values
+      above the 75th percentile as above average.
+      Upper-end values are rounded to the nearest whole
+      number in the source. For individuals outside the
+      listed age groups, normative data from the closest
+      age group are used.
+    `
+
+  });
+
+}
+
+
+/* =========================================================
+   E4 — HANDGRIP STRENGTH
+========================================================= */
 
 function handgripReferenceTable(norms) {
 
-  const rows = [];
+  const ageBands = norms.men.map(row =>
+    `${row[0]}–${row[1]}`
+  );
 
-  for (const sex of ["men", "women"]) {
+  const menRows = {};
+  const womenRows = {};
 
-    for (const entry of norms[sex]) {
+  for (const row of norms.men) {
 
-      const [
-        minAge,
-        maxAge,
-        belowLimit,
-        averageLimit
-      ] = entry;
+    const [min, max, below, average] = row;
+    const ageBand = `${min}–${max}`;
 
-      rows.push([
-
-        sexLabel(sex),
-        `${minAge}–${maxAge}`,
-        formatThreshold(belowLimit),
-        formatThreshold(averageLimit)
-
-      ]);
-
-    }
+    menRows[ageBand] = {
+      "Below Average": `<${formatNorm(below)}`,
+      "Average": `${formatNorm(below)}–${formatNorm(average)}`,
+      "Above Average": `>${formatNorm(average)}`
+    };
 
   }
 
-  return referenceTable(
-    "E4. Handgrip strength (kg)",
-    [
-      "Sex",
-      "Age band",
-      "Below Average below",
-      "Average up to"
+  for (const row of norms.women) {
+
+    const [min, max, below, average] = row;
+    const ageBand = `${min}–${max}`;
+
+    womenRows[ageBand] = {
+      "Below Average": `<${formatNorm(below)}`,
+      "Average": `${formatNorm(below)}–${formatNorm(average)}`,
+      "Above Average": `>${formatNorm(average)}`
+    };
+
+  }
+
+  return groupedNormTable({
+
+    title: "E4. Handgrip Strength",
+    unit: "kg",
+
+    ageBands,
+    menRows,
+    womenRows,
+
+    categories: [
+      "Below Average",
+      "Average",
+      "Above Average"
     ],
-    rows
-  );
+
+    note: `
+      Note: Adapted norms do not include age groups below
+      20 years. Handgrip strength uses the highest recorded
+      value from six attempts: three left-hand attempts and
+      three right-hand attempts. For individuals outside
+      the listed age groups, normative data from the closest
+      age group are used.
+    `
+
+  });
+
 }
 
+
+/* =========================================================
+   E5 — SINGLE-LEG BALANCE, EYES CLOSED
+========================================================= */
 
 function balanceReferenceTable(norms) {
 
-  const rows = [];
+  const ageBands = norms.men.map(row =>
+    `${row[0]}–${row[1]}`
+  );
 
-  for (const sex of ["men", "women"]) {
+  const menRows = {};
+  const womenRows = {};
 
-    for (const entry of norms[sex]) {
+  for (const row of norms.men) {
 
-      const [
-        minAge,
-        maxAge,
-        belowLimit,
-        averageLimit
-      ] = entry;
+    const [min, max, below, average] = row;
+    const ageBand = `${min}–${max}`;
 
-      rows.push([
-
-        sexLabel(sex),
-        `${minAge}–${maxAge}`,
-        formatThreshold(belowLimit),
-        formatThreshold(averageLimit)
-
-      ]);
-
-    }
+    menRows[ageBand] = {
+      "Below Average": `<${formatNorm(below)}`,
+      "Average": `${formatNorm(below)}–${formatNorm(average)}`,
+      "Above Average": `>${formatNorm(average)}`
+    };
 
   }
 
-  return referenceTable(
-    "E5. Single-leg balance, eyes closed (seconds)",
-    [
-      "Sex",
-      "Age band",
-      "Below Average below",
-      "Average up to"
+  for (const row of norms.women) {
+
+    const [min, max, below, average] = row;
+    const ageBand = `${min}–${max}`;
+
+    womenRows[ageBand] = {
+      "Below Average": `<${formatNorm(below)}`,
+      "Average": `${formatNorm(below)}–${formatNorm(average)}`,
+      "Above Average": `>${formatNorm(average)}`
+    };
+
+  }
+
+  return groupedNormTable({
+
+    title: "E5. Single Leg Balance",
+    unit: "seconds",
+
+    ageBands,
+    menRows,
+    womenRows,
+
+    categories: [
+      "Below Average",
+      "Average",
+      "Above Average"
     ],
-    rows
-  );
+
+    note: `
+      Note: Adapted norms categorise values in the
+      three-point range as average, with values below
+      that range categorised as below average and values
+      above as above average. For individuals outside
+      the listed age groups, normative data from the
+      closest age group are used.
+    `
+
+  });
+
 }
 
+
+/* =========================================================
+   E6 — 1-MINUTE SIT-TO-STAND
+========================================================= */
 
 function sitStandReferenceTable(norms) {
 
-  const rows = [];
+  const ageBands = norms.men.map(row =>
+    `${row[0]}–${row[1]}`
+  );
 
-  for (const sex of ["men", "women"]) {
+  const menRows = {};
+  const womenRows = {};
 
-    for (const entry of norms[sex]) {
+  for (const row of norms.men) {
 
-      const [
-        minAge,
-        maxAge,
-        belowLimit,
-        averageLimit
-      ] = entry;
+    const [min, max, below, average] = row;
+    const ageBand = `${min}–${max}`;
 
-      rows.push([
-
-        sexLabel(sex),
-        `${minAge}–${maxAge}`,
-        formatThreshold(belowLimit),
-        formatThreshold(averageLimit)
-
-      ]);
-
-    }
+    menRows[ageBand] = {
+      "Below Average": `<${formatNorm(below)}`,
+      "Average": `${formatNorm(below)}–${formatNorm(average)}`,
+      "Above Average": `>${formatNorm(average)}`
+    };
 
   }
 
-  return referenceTable(
-    "E6. 1-minute sit-to-stand (repetitions)",
-    [
-      "Sex",
-      "Age band",
-      "Below Average below",
-      "Average up to"
+  for (const row of norms.women) {
+
+    const [min, max, below, average] = row;
+    const ageBand = `${min}–${max}`;
+
+    womenRows[ageBand] = {
+      "Below Average": `<${formatNorm(below)}`,
+      "Average": `${formatNorm(below)}–${formatNorm(average)}`,
+      "Above Average": `>${formatNorm(average)}`
+    };
+
+  }
+
+  return groupedNormTable({
+
+    title: "E6. Sit to Stand",
+    unit: "repetitions",
+
+    ageBands,
+    menRows,
+    womenRows,
+
+    categories: [
+      "Below Average",
+      "Average",
+      "Above Average"
     ],
-    rows
-  );
+
+    note: `
+      Note: Adapted norms categorise values below the
+      25th percentile as below average, values between
+      the 25th and 75th percentile as average, and values
+      above the 75th percentile as above average.
+      For individuals outside the listed age groups,
+      normative data from the closest age group are used.
+    `
+
+  });
+
 }
 
 
-function stepTestReferenceTable(norms) {
+/* =========================================================
+   E7 — 3-MINUTE STEP TEST
+========================================================= */
 
-  const rows = [];
+function stepTestReferenceTable(norms) {
 
   const categories = [
     "Very Poor",
@@ -233,182 +617,70 @@ function stepTestReferenceTable(norms) {
     "Excellent"
   ];
 
-  for (const sex of ["men", "women"]) {
+  const ageBands = Object.keys(norms.men);
 
-    for (const [ageBand, values] of Object.entries(norms[sex])) {
+  const menRows = {};
+  const womenRows = {};
 
-      for (const category of categories) {
+  function getCategoryRanges(values) {
 
-        const match = values.find(
-          item => item[2] === category
-        );
+    const result = {};
 
-        rows.push([
+    for (const category of categories) {
 
-          sexLabel(sex),
-          ageBand,
-          category,
+      const match = values.find(
+        item => item[2] === category
+      );
 
-          match
-            ? `${match[0]}–${match[1]}`
-            : "—"
-
-        ]);
-
-      }
+      result[category] = match
+        ? `${match[0]}–${match[1]}`
+        : "—";
 
     }
 
+    return result;
   }
 
-  return referenceTable(
-    "E7. 3-minute step test recovery heart rate (bpm)",
-    [
-      "Sex",
-      "Age band",
-      "Classification",
-      "Heart rate range"
-    ],
-    rows
-  );
+  for (const ageBand of ageBands) {
+
+    menRows[ageBand] = getCategoryRanges(
+      norms.men[ageBand] || []
+    );
+
+    womenRows[ageBand] = getCategoryRanges(
+      norms.women[ageBand] || []
+    );
+
+  }
+
+  return groupedNormTable({
+
+    title: "E7. 3 Minute Step Test",
+    unit: "bpm",
+
+    ageBands,
+    menRows,
+    womenRows,
+
+    categories,
+
+    note: `
+      Note: For analysis, values that do not belong to
+      any category are assigned to the closest category.
+      If a value is exactly between two categories, the
+      lower category is used. For individuals outside
+      the listed age groups, normative data from the
+      closest age group are used.
+    `
+
+  });
+
 }
 
 
 /* =========================================================
-   APPENDIX E — BLOOD PRESSURE AND BODY COMPOSITION
+   APPENDIX E — MAIN BUILDER
 ========================================================= */
-
-function bloodPressureReferenceTable() {
-
-  return `
-    <h5>E1. Blood pressure classification</h5>
-
-    <p>
-      Blood pressure results are classified using the adapted
-      thresholds configured for this report. The categories
-      below correspond to those used in the report's blood
-      pressure distribution.
-    </p>
-
-    ${table(
-
-      [
-        "Category",
-        "Classification"
-      ],
-
-      [
-
-        [
-          "Normal",
-          "Refer to the adapted systolic and diastolic thresholds used by the report."
-        ],
-
-        [
-          "High-normal",
-          "Refer to the adapted systolic and diastolic thresholds used by the report."
-        ],
-
-        [
-          "Grade 1 hypertension",
-          "Refer to the adapted systolic and diastolic thresholds used by the report."
-        ],
-
-        [
-          "Grade 2 hypertension",
-          "Refer to the adapted systolic and diastolic thresholds used by the report."
-        ]
-
-      ]
-
-    )}
-
-    <p class="appendix-note">
-      Note: The numerical blood pressure cut-offs should be
-      inserted from the exact adapted thresholds used in
-      assessment-analysis.js. They are not reproduced here
-      because they are not defined in this appendix source.
-    </p>
-  `;
-}
-
-
-function bodyCompositionReferenceTables() {
-
-  return `
-
-    <h5>E2. Body composition classification</h5>
-
-    <p><strong>Body Mass Index (BMI)</strong></p>
-
-    ${table(
-
-      [
-        "Category",
-        "BMI (kg/m²)"
-      ],
-
-      [
-
-        [
-          "Under",
-          "Below 18.5"
-        ],
-
-        [
-          "Normal",
-          "18.5–22.9"
-        ],
-
-        [
-          "Over",
-          "Above 22.9"
-        ]
-
-      ]
-
-    )}
-
-    <p><strong>Percent Body Fat (PBF)</strong></p>
-
-    ${table(
-
-      [
-        "Sex",
-        "Under",
-        "Normal",
-        "Over"
-      ],
-
-      [
-
-        [
-          "Male",
-          "Below 10%",
-          "10–20%",
-          "Above 20%"
-        ],
-
-        [
-          "Female",
-          "Below 18%",
-          "18–28%",
-          "Above 28%"
-        ]
-
-      ]
-
-    )}
-
-    <p class="appendix-note">
-      Note: BMI and PBF classifications follow the thresholds
-      specified for this report. SMM classification uses the
-      supplied SMM Indicator.
-    </p>
-
-  `;
-}
-
 
 function appendixE() {
 
@@ -438,51 +710,9 @@ function appendixE() {
 
     ${stepTestReferenceTable(norms.step)}
 
-    <h5>Fitness classification notes</h5>
-
-    <ul>
-
-      <li>
-        Shoulder mobility classifications are based on
-        sex-specific thresholds and the closest available
-        age band in the source table.
-      </li>
-
-      <li>
-        Handgrip strength uses the highest recorded value
-        from six attempts: three left-hand attempts and
-        three right-hand attempts.
-      </li>
-
-      <li>
-        Single-leg balance is assessed with eyes closed.
-        Classification uses the participant's sex and
-        age-specific thresholds.
-      </li>
-
-      <li>
-        The 1-minute sit-to-stand classification uses
-        sex-specific and age-specific thresholds.
-      </li>
-
-      <li>
-        The 3-minute step test uses the recovery heart rate
-        ranges listed in the source table. Where a score
-        does not fall within a listed range, it is assigned
-        to the closest category using the source-table
-        guidance.
-      </li>
-
-      <li>
-        Values outside the accepted assessment ranges
-        are not classified.
-      </li>
-
-    </ul>
-
   `;
-}
 
+}
 
 /* =========================================================
    REFERENCES
