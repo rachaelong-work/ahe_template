@@ -412,6 +412,30 @@ put(
         participant records.
       </li>
 
+        <li>
+        ${
+          bmiOver
+            ? `${fmt(bmiOver.percent)}% (${bmiOver.count}/${bmiOver.total}) of participants with valid BMI results are classified as having an Over BMI (>22.9 kg/m²).`
+            : "No classifiable BMI results were available."
+        }
+      </li>
+
+      <li>
+        ${
+          pbfOver
+            ? `${fmt(pbfOver.percent)}% (${pbfOver.count}/${pbfOver.total}) of participants with valid PBF results are classified as having an Over percent body fat, based on the sex-specific thresholds.`
+            : "No classifiable PBF results were available."
+        }
+      </li>
+
+      <li>
+        ${
+          smmLow
+            ? `${fmt(smmLow.percent)}% (${smmLow.count}/${smmLow.total}) of participants with valid SMM results are classified as having Under skeletal muscle mass, based on the supplied SMM Indicator.`
+            : "No classifiable SMM results were available."
+        }
+      </li>
+
       <li>
         ${
           aerobic.n
@@ -433,30 +457,6 @@ put(
           strength.n
             ? `${fmt(strength.percent)}% (${strength.met}/${strength.n}) of valid responses meet the muscle-strengthening guideline.`
             : "No classifiable muscle-strengthening responses were available."
-        }
-      </li>
-
-      <li>
-        ${
-          bmiOver
-            ? `${fmt(bmiOver.percent)}% (${bmiOver.count}/${bmiOver.total}) of participants with valid BMI results are classified as having an Over BMI (>22.9 kg/m²).`
-            : "No classifiable BMI results were available."
-        }
-      </li>
-
-      <li>
-        ${
-          pbfOver
-            ? `${fmt(pbfOver.percent)}% (${pbfOver.count}/${pbfOver.total}) of participants with valid PBF results are classified as having an Over percent body fat, based on the sex-specific thresholds.`
-            : "No classifiable PBF results were available."
-        }
-      </li>
-
-      <li>
-        ${
-          smmLow
-            ? `${fmt(smmLow.percent)}% (${smmLow.count}/${smmLow.total}) of participants with valid SMM results are classified as having Under skeletal muscle mass, based on the supplied SMM Indicator.`
-            : "No classifiable SMM results were available."
         }
       </li>
 
