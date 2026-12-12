@@ -26,7 +26,10 @@
 
 <aside class="editor no-print">
 
-  <!-- REPORT SETTINGS -->
+  <!-- =====================================================
+       REPORT SETTINGS
+  ====================================================== -->
+
   <h2>Report settings</h2>
 
   <label>Organisation / agency title</label>
@@ -53,7 +56,11 @@
   <label>Organisation context / comparison notes</label>
   <textarea id="context"></textarea>
 
-  <!-- PERCEPTION BENCHMARKS -->
+
+  <!-- =====================================================
+       PERCEPTION BENCHMARKS
+  ====================================================== -->
+
   <h3>PSO perception benchmark (from AHE template)</h3>
 
   <p class="hint">
@@ -89,7 +96,11 @@
     </div>
   </div>
 
-  <!-- AGENCY SELECTION -->
+
+  <!-- =====================================================
+       AGENCY SELECTION
+  ====================================================== -->
+
   <h3>Agency selection</h3>
 
   <label>Agency to generate</label>
@@ -99,7 +110,11 @@
 
   <p id="datasetSummary" class="hint">No CSV loaded.</p>
 
-  <!-- TABLEAU DATA IMPORT -->
+
+  <!-- =====================================================
+       TABLEAU DATA IMPORT
+  ====================================================== -->
+
   <h3>Tableau data import</h3>
 
   <p class="hint">
@@ -110,9 +125,8 @@
   <label>Tableau CSV file</label>
   <input id="file" type="file" accept=".csv,text/csv">
 
-  <div id="columnMapping" class="mapping" hidden></div>
-
   <div class="import-actions">
+
     <button class="good" id="applyMapping">
       Apply field mapping / import rows
     </button>
@@ -120,14 +134,20 @@
     <button class="light" id="showDuplicates" disabled>
       Show Duplicates (0)
     </button>
+
   </div>
 
-  <!-- DUPLICATE MANAGEMENT -->
+
+  <!-- =====================================================
+       DUPLICATE PARTICIPANT RECORDS
+  ====================================================== -->
+
   <section id="duplicatePanel" class="duplicate-management" hidden>
 
     <div class="duplicate-heading">
       <div>
         <h3>Duplicate Participant Records</h3>
+
         <p class="hint">
           Review retained and removed records identified using Work Email.
         </p>
@@ -139,6 +159,7 @@
     </div>
 
     <div class="duplicate-summary">
+
       <span>
         Duplicate records removed:
         <strong id="duplicateRemovedCount">0</strong>
@@ -148,6 +169,7 @@
         Duplicate records reviewed:
         <strong id="duplicateReviewCount">0</strong>
       </span>
+
     </div>
 
     <div class="duplicate-table-wrapper">
@@ -180,7 +202,11 @@
 
   </section>
 
-  <!-- OUTLIER DETECTION -->
+
+  <!-- =====================================================
+       OUTLIER DETECTION AND DATA CLEANING
+  ====================================================== -->
+
   <section class="outlier-management">
 
     <h3>Outlier Detection &amp; Data Cleaning</h3>
@@ -222,6 +248,7 @@
     </label>
 
     <div class="outlier-summary">
+
       <span>
         Flagged measurements:
         <strong id="outlierCount">0</strong>
@@ -231,6 +258,7 @@
         Excluded measurements:
         <strong id="excludedOutlierCount">0</strong>
       </span>
+
     </div>
 
     <div class="outlier-table-wrapper">
@@ -258,7 +286,11 @@
 
   </section>
 
-  <!-- REPORT GENERATION -->
+
+  <!-- =====================================================
+       REPORT GENERATION
+  ====================================================== -->
+
   <h3>Report generation</h3>
 
   <button class="good" id="generateAfterImport">
@@ -273,7 +305,12 @@
     Download field mapping CSV template
   </button>
 
-  <!-- EXPORT SECTION: MOVED ABOVE FIELD MAPPING TABLE -->
+
+  <!-- =====================================================
+       EXPORT
+       ALL EXPORT BUTTONS ARE GROUPED HERE
+  ====================================================== -->
+
   <h3>Export</h3>
 
   <button class="good" id="build">
@@ -312,20 +349,40 @@
     Export all agencies HTML
   </button>
 
-  <!-- FIELD MAPPING TABLE -->
-  <h3>Participant field mapping</h3>
+
+  <!-- =====================================================
+       CSV FIELD MAPPING
+       MOVED BELOW THE EXPORT SECTION
+  ====================================================== -->
+
+  <h3>CSV field mapping</h3>
+
+  <div id="columnMapping" class="mapping" hidden></div>
+
+
+  <!-- =====================================================
+       PARTICIPANT DATA TABLE
+  ====================================================== -->
+
+  <h3>Participant data</h3>
 
   <div class="tablebox">
     <table id="inputTable">
       <thead>
         <tr id="inputHeaders"></tr>
       </thead>
+
       <tbody></tbody>
     </table>
   </div>
 
-  <!-- LIMITATIONS -->
+
+  <!-- =====================================================
+       LIMITATIONS AND NOTES
+  ====================================================== -->
+
   <label>Limitations / notes</label>
+
   <textarea
     id="limits"
     placeholder="Data quality, protocol, small subgroup limitations"
@@ -333,20 +390,35 @@
 
 </aside>
 
+
 <!-- =====================================================
      REPORT OUTPUT
-===================================================== -->
+====================================================== -->
 
 <article class="report" id="report">
 
-  <!-- COVER -->
+
+  <!-- =====================================================
+       COVER
+  ====================================================== -->
+
   <div class="cover">
-    <div class="eyebrow">AHE 6.0 · Corporate health &amp; fitness</div>
+
+    <div class="eyebrow">
+      AHE 6.0 · Corporate health &amp; fitness
+    </div>
+
     <h2 id="outCompany">Agency Report</h2>
+
     <div class="meta" id="outMeta"></div>
+
   </div>
 
-  <!-- EXECUTIVE SUMMARY -->
+
+  <!-- =====================================================
+       EXECUTIVE SUMMARY
+  ====================================================== -->
+
   <section class="reportsection">
 
     <h3>Executive Summary</h3>
@@ -365,11 +437,16 @@
     <h4>Key Findings</h4>
 
     <div id="keyFindings"></div>
+
     <div id="execRecs"></div>
 
   </section>
 
-  <!-- ABOUT THIS REPORT -->
+
+  <!-- =====================================================
+       ABOUT THIS REPORT
+  ====================================================== -->
+
   <section class="reportsection">
 
     <h3>About this Report</h3>
@@ -397,35 +474,58 @@
 
   </section>
 
-  <!-- STAFF DEMOGRAPHICS -->
+
+  <!-- =====================================================
+       STAFF DEMOGRAPHICS
+  ====================================================== -->
+
   <section class="reportsection">
 
     <h3>Staff Demographics</h3>
 
     <p id="demoNarrative"></p>
+
     <div id="demoBars"></div>
 
   </section>
 
-  <!-- KEY FINDINGS -->
+
+  <!-- =====================================================
+       KEY FINDINGS
+  ====================================================== -->
+
   <section class="reportsection">
 
     <h3>Key Findings</h3>
 
+
+    <!-- HEALTH INDICATORS -->
+
     <h4>1. Health Indicators</h4>
 
     <h5>Blood Pressure</h5>
+
     <div id="bpCharts"></div>
 
     <h5>Body Composition</h5>
+
     <div id="bodyCharts"></div>
+
     <div id="healthTables"></div>
+
+
+    <!-- LIFESTYLE BEHAVIOURS -->
 
     <h4>2. Lifestyle Behaviours</h4>
 
     <div id="lifestyleCharts"></div>
+
     <div id="lifestyleTable"></div>
+
     <div id="lifestyleAppendix"></div>
+
+
+    <!-- FITNESS INDICATORS -->
 
     <h4>3. Fitness Indicators</h4>
 
@@ -464,7 +564,11 @@
     </p>
 
     <div id="fitnessCharts"></div>
+
     <div id="fitnessTables"></div>
+
+
+    <!-- READINESS TO CHANGE -->
 
     <h4>4. Readiness to Change</h4>
 
@@ -480,16 +584,25 @@
     </p>
 
     <div id="readinessCharts"></div>
+
     <div id="readinessTable"></div>
+
+
+    <!-- PERCEPTION -->
 
     <h4>5. Perception of Personal and Workplace Health and Well-being</h4>
 
     <div id="perceptionCharts"></div>
+
     <div id="perceptionTable"></div>
 
   </section>
 
-  <!-- RECOMMENDATIONS -->
+
+  <!-- =====================================================
+       RECOMMENDATIONS
+  ====================================================== -->
+
   <section class="reportsection">
 
     <h3>Recommendations</h3>
@@ -516,6 +629,7 @@
       </strong>
     </p>
 
+
     <p>
       While some staff demonstrate healthier lifestyle behaviours,
       the majority do not meet physical activity guidelines or make
@@ -538,6 +652,7 @@
       </strong>
     </p>
 
+
     <p>
       Findings indicate that a substantial proportion of staff
       are either preparing to change or have already taken action to
@@ -558,6 +673,7 @@
         Nutrition Workshops
       </strong>
     </p>
+
 
     <p>
       The high prevalence of below average cardiorespiratory fitness and
@@ -580,20 +696,29 @@
 
   </section>
 
-  <!-- SPORT SINGAPORE OFFERINGS -->
+
+  <!-- =====================================================
+       SPORT SINGAPORE OFFERINGS
+  ====================================================== -->
+
   <section class="reportsection">
 
     <h3>Sport Singapore Offerings to (COMPANY)</h3>
 
     <div id="programmeIdeas">
 
-      <p><strong>1. Body Composition Assessment</strong></p>
+      <p>
+        <strong>1. Body Composition Assessment</strong>
+      </p>
 
       <p class="offering-description">
         - Measure and track your body composition in under 5 minutes.
       </p>
 
-      <p><strong>Strength 2.0 - Assessment &amp; Check-in</strong></p>
+
+      <p>
+        <strong>Strength 2.0 - Assessment &amp; Check-in</strong>
+      </p>
 
       <p class="offering-description">
         - Assess and understand your baseline health and fitness metrics,
@@ -601,7 +726,10 @@
         mobility, and functional improvement.
       </p>
 
-      <p><strong>Perform 2.0 - Assessment &amp; Check-in</strong></p>
+
+      <p>
+        <strong>Perform 2.0 - Assessment &amp; Check-in</strong>
+      </p>
 
       <p class="offering-description">
         - Assess your baseline health and fitness across areas such as body
@@ -609,11 +737,15 @@
         your starting point and set personalised performance goals.
       </p>
 
+
       <p class="section-heading">
         <strong>Workshops to Improve Strength and Mobility</strong>
       </p>
 
-      <p><strong>Strength 1.0</strong></p>
+
+      <p>
+        <strong>Strength 1.0</strong>
+      </p>
 
       <p class="offering-description">
         - An 8-week programme introducing seven core strength movements
@@ -622,7 +754,10 @@
         to learn proper movement techniques, and theoretical explanations.
       </p>
 
-      <p><strong>Strength 2.0 - Functional Fitness Workout</strong></p>
+
+      <p>
+        <strong>Strength 2.0 - Functional Fitness Workout</strong>
+      </p>
 
       <p class="offering-description">
         - A 1-hour workout that introduces multi-directional exercises
@@ -631,12 +766,16 @@
         and reduce injury risk.
       </p>
 
-      <p><strong>Strength 2.0 - Foundation Strength Workout</strong></p>
+
+      <p>
+        <strong>Strength 2.0 - Foundation Strength Workout</strong>
+      </p>
 
       <p class="offering-description">
         - A 1-hour workout that introduces fundamental exercises
         to build muscle mass and strength.
       </p>
+
 
       <p class="section-heading">
         <strong>
@@ -645,7 +784,10 @@
         </strong>
       </p>
 
-      <p><strong>Perform 2.0 - AMRAP Workout</strong></p>
+
+      <p>
+        <strong>Perform 2.0 - AMRAP Workout</strong>
+      </p>
 
       <p class="offering-description">
         - This 1-hour workout is designed to build anaerobic endurance
@@ -654,7 +796,10 @@
         designed to push your body into anaerobic zones.
       </p>
 
-      <p><strong>Perform 2.0 - Multi-Modal Workout</strong></p>
+
+      <p>
+        <strong>Perform 2.0 - Multi-Modal Workout</strong>
+      </p>
 
       <p class="offering-description">
         - This 1-hour workout is designed to improve overall fitness.
@@ -662,6 +807,7 @@
         balance, and agility-based movements designed to challenge
         different components of health.
       </p>
+
 
       <h2>Sport SG Offerings to (COMPANY)</h2>
 
@@ -673,14 +819,25 @@
 
   </section>
 
-  <!-- APPENDICES -->
+
+  <!-- =====================================================
+       APPENDICES
+  ====================================================== -->
+
   <section class="reportsection">
+
     <div id="appendixTables"></div>
+
   </section>
 
 </article>
 
 </main>
+
+
+<!-- =====================================================
+     APPLICATION SCRIPT
+====================================================== -->
 
 <script type="module" src="./js/app.js"></script>
 
