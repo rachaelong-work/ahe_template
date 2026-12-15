@@ -51,7 +51,6 @@ function toWordHexColor(value, fallback = "66798A") {
    2. PARAGRAPHS
 ========================================================= */
 
-
 function paragraph(text, options = {}) {
   const { Paragraph, TextRun } = D();
 
@@ -228,8 +227,6 @@ async function svgToPng(svg) {
     URL.revokeObjectURL(url);
   }
 }
-
-
 
 
 /* =========================================================
@@ -612,12 +609,9 @@ function wordTable(tableElement) {
   });
 }
 
-
 /* =========================================================
    5. HEADINGS
 ========================================================= */
-
-
 
 function headingParagraph(node) {
   const {
@@ -814,21 +808,6 @@ async function wordChart(svg) {
   });
 }
 
-// Insert a page break before marked Appendix E sections.
-// This runs before the section heading is processed.
-if (
-  node.nodeType === 1 &&
-  node.classList?.contains("docx-page-break-before")
-) {
-  blocks.push(
-    new Paragraph({
-      pageBreakBefore: true,
-      children: [
-        new TextRun({ text: " " })
-      ]
-    })
-  );
-}
 
 /* =========================================================
    8. HTML TO WORD CONVERSION
@@ -842,6 +821,19 @@ async function walk(node, blocks) {
   } = D();
 
   if (node.nodeType !== 1) return;
+
+  // Start marked Appendix E sections on a new page.
+  // This runs before the section heading and table are processed.
+  if (node.classList?.contains("docx-page-break-before")) {
+    blocks.push(
+      new Paragraph({
+        pageBreakBefore: true,
+        children: [
+          new TextRun({ text: "" })
+        ]
+      })
+    );
+  }
 
   const tag = node.tagName.toLowerCase();
 
@@ -871,41 +863,16 @@ async function walk(node, blocks) {
     return;
   }
 
-
   // HTML tables
   if (tag === "table") {
-
     const converted = wordTable(node);
 
     if (converted) {
-
-      /*
-       * Start selected Appendix E tables on a new page.
-       * Add the class "docx-page-break-before" to
-       * the table or its wrapper in the HTML.
-       */
-
-      const needsPageBreak =
-        node.classList.contains("docx-page-break-before") ||
-        node.closest(".docx-page-break-before");
-
-      if (needsPageBreak) {
-        blocks.push(
-          new Paragraph({
-            pageBreakBefore: true,
-            children: [
-              new TextRun({ text: " " })
-            ]
-          })
-        );
-      }
-
       blocks.push(converted);
     }
 
     return;
   }
-
 
   // Report sections
   if (
@@ -1008,7 +975,6 @@ async function walk(node, blocks) {
     return;
   }
 
-
   // Spacing between Appendix E reference tables
   if (node.classList?.contains("appendix-table-spacer")) {
     blocks.push(
@@ -1031,11 +997,6 @@ async function walk(node, blocks) {
     await walk(child, blocks);
   }
 }
-
-
-
-
-
 
 
 /* =========================================================
@@ -1132,7 +1093,6 @@ export async function createDocxBlob(reportNodes) {
     }
   }
 
- 
   const document = new Document({
     creator: "AHE Corporate Report Generator",
 
@@ -1216,7 +1176,6 @@ export async function createDocxBlob(reportNodes) {
       }
     ]
   });
-
 
   return Packer.toBlob(document);
 }
