@@ -1677,7 +1677,7 @@ font-size: 21px;
 
 /* Men and Women headings */
 .norm-reference-table .norm-sex-header th {
-    background: #c00000;
+    background: #A83232;
     color: #ffffff;
     font-size: 12px;
     font-weight: 700;
@@ -1687,7 +1687,7 @@ font-size: 21px;
 /* Age heading */
 .norm-reference-table .norm-age-heading {
     width: 10%;
-    background: #c00000 !important;
+    background: #A83232 !important;
     color: #ffffff !important;
 }
 
@@ -1761,6 +1761,63 @@ font-size: 21px;
     font-size: 11px;
     line-height: 1.5;
 }
+
+
+/* =========================================================
+   APPENDIX E1 — BLOOD PRESSURE TABLE
+========================================================= */
+
+.bp-reference-table {
+    max-width: 850px;
+    min-width: 0;
+}
+
+.bp-reference-table th,
+.bp-reference-table td {
+    padding: 10px 8px;
+}
+
+/* Category colours */
+
+.bp-reference-table .bp-normal {
+    background: #00b050;
+    color: #000000;
+}
+
+.bp-reference-table .bp-high-normal {
+    background: #92d050;
+    color: #000000;
+}
+
+.bp-reference-table .bp-grade-1 {
+    background: #ffc000;
+    color: #000000;
+}
+
+.bp-reference-table .bp-grade-2 {
+    background: #A83232;
+    color: #000000;
+}
+
+.bp-reference-table tbody th {
+    font-weight: 700;
+}
+
+@media print {
+
+    .bp-reference-table {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .bp-reference-table th,
+    .bp-reference-table td {
+        padding: 7px 5px;
+        font-size: 9px;
+    }
+
+}
+
 
 /* =========================================================
    PRINT / PDF
