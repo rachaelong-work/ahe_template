@@ -1618,342 +1618,406 @@ font-size: 21px;
 
 
 
+
 /* =========================================================
    APPENDIX E — NORMATIVE REFERENCE TABLES
-   Unified styling for all reference tables
-
-   Colour palette:
-   Main heading:       Deep burgundy
-   Group headings:     Dusty rose
-   Below average:      Muted rose
-   Average:            Soft amber
-   Above average:      Sage green
-   Table body:         White / light grey
+   Unified styling for all normative reference tables
 ========================================================= */
 
-:root {
-    --norm-burgundy: #843D43;
-    --norm-rose: #A65D62;
 
-    --norm-below: #D99A9A;
-    --norm-average: #E9D092;
-    --norm-above: #91BBA0;
+/* =========================================================
+   1. APPENDIX E COLOUR PALETTE
+========================================================= */
 
-    --norm-text: #303943;
-    --norm-muted: #66717B;
-    --norm-border: #D5DADF;
-    --norm-row-alt: #F5F6F7;
-    --norm-white: #FFFFFF;
+#appendixTables {
+    --appendix-burgundy: #78343B;
+    --appendix-rose: #984D55;
+
+    --appendix-below: #D47C7F;
+    --appendix-average: #E6BE62;
+    --appendix-above: #70A985;
+
+    --appendix-text: #303943;
+    --appendix-muted: #606A74;
+    --appendix-border: #C8CDD2;
+
+    --appendix-row: #F1F3F4;
+    --appendix-white: #FFFFFF;
 }
 
 
 /* =========================================================
-   1. SECTION HEADINGS AND SPACING
+   2. SECTION LAYOUT
 ========================================================= */
 
-.norm-table-section {
+#appendixTables .norm-table-section {
     width: 100%;
-    margin: 24px 0 30px;
-    page-break-inside: avoid;
-    break-inside: avoid;
+    margin: 25px 0 32px;
+
+    page-break-inside: auto;
+    break-inside: auto;
 }
 
-.norm-table-section h5 {
-    margin: 20px 0 12px;
-    color: var(--norm-text);
+#appendixTables .norm-table-section h5 {
+    margin: 20px 0 11px;
+
+    color: var(--appendix-text);
+
     font-size: 14px;
     font-weight: 700;
-    line-height: 1.4;
+    line-height: 1.45;
 }
 
-.norm-table-section h6 {
+#appendixTables .norm-table-section h6 {
     margin: 16px 0 9px;
-    color: var(--norm-text);
+
+    color: var(--appendix-text);
+
     font-size: 12px;
     font-weight: 700;
-    line-height: 1.4;
 }
 
-.norm-table-section > p {
-    color: var(--norm-muted);
+#appendixTables .norm-table-section > p {
+    color: var(--appendix-muted);
+
     font-size: 11px;
     line-height: 1.55;
 }
 
 
 /* =========================================================
-   2. TABLE WRAPPERS
+   3. TABLE WRAPPERS
 ========================================================= */
 
-.norm-table-wrapper,
-.step-test-table-wrapper {
+#appendixTables .norm-table-wrapper,
+#appendixTables .step-test-table-wrapper {
     width: 100%;
+    max-width: 100%;
+
     overflow-x: auto;
+    overflow-y: hidden;
+
     margin: 10px 0;
+
     -webkit-overflow-scrolling: touch;
 }
 
 
 /* =========================================================
-   3. SHARED TABLE BASE STYLING
+   4. COMMON TABLE STYLING
 
    Applies to:
+   - Blood pressure
+   - BMI and PBF
    - Shoulder mobility
    - Handgrip strength
    - Single-leg balance
    - Sit-to-stand
    - 3-minute step test
-   - Blood pressure
 ========================================================= */
 
-.norm-reference-table,
-.step-test-norm-table {
+#appendixTables .norm-reference-table,
+#appendixTables .step-test-norm-table {
     width: 100%;
     min-width: 680px;
+
     border-collapse: collapse;
+    border-spacing: 0;
+
     table-layout: fixed;
-    background: var(--norm-white);
-    color: var(--norm-text);
+
+    background: var(--appendix-white);
+    color: var(--appendix-text);
+
     font-family: inherit;
     font-size: 10px;
-    line-height: 1.3;
+
     text-align: center;
+    line-height: 1.35;
 }
 
-.norm-reference-table th,
-.norm-reference-table td,
-.step-test-norm-table th,
-.step-test-norm-table td {
-    border: 1px solid var(--norm-border);
+#appendixTables .norm-reference-table th,
+#appendixTables .norm-reference-table td,
+#appendixTables .step-test-norm-table th,
+#appendixTables .step-test-norm-table td {
+    border: 1px solid var(--appendix-border);
+
     padding: 8px 5px;
+
     text-align: center;
     vertical-align: middle;
+
     overflow-wrap: break-word;
 }
 
 
 /* =========================================================
-   4. MAIN TABLE HEADINGS
+   5. MAIN TABLE TITLE
 ========================================================= */
 
-/* Main title row */
+#appendixTables .norm-reference-table .norm-main-header th,
+#appendixTables .step-test-norm-table .main-header th {
+    background: var(--appendix-burgundy) !important;
+    color: #FFFFFF !important;
 
-.norm-reference-table .norm-main-header th,
-.step-test-norm-table .main-header th {
-    background: var(--norm-burgundy);
-    color: var(--norm-white);
-    border-color: var(--norm-burgundy);
+    border-color: var(--appendix-burgundy);
+
     font-size: 13px;
     font-weight: 700;
+
     padding: 11px 6px;
 }
 
-/* Men / Women group headings */
 
-.norm-reference-table .norm-sex-header th,
-.step-test-norm-table .sex-header th {
-    background: var(--norm-rose);
-    color: var(--norm-white);
+/* =========================================================
+   6. MEN AND WOMEN HEADINGS
+========================================================= */
+
+#appendixTables .norm-reference-table .norm-sex-header th,
+#appendixTables .step-test-norm-table .sex-header th {
+    background: var(--appendix-rose) !important;
+    color: #FFFFFF !important;
+
     border-color: rgba(255, 255, 255, 0.35);
+
     font-size: 12px;
-    font-weight: 600;
+    font-weight: 700;
+
     padding: 9px 5px;
 }
 
-/* Age heading */
 
-.norm-reference-table .norm-age-heading,
-.step-test-norm-table .age-heading {
+/* =========================================================
+   7. AGE HEADING
+========================================================= */
+
+#appendixTables .norm-reference-table .norm-age-heading,
+#appendixTables .step-test-norm-table .age-heading {
     width: 10%;
-    background: var(--norm-burgundy) !important;
-    color: var(--norm-white) !important;
-    border-color: var(--norm-burgundy) !important;
+
+    background: var(--appendix-burgundy) !important;
+    color: #FFFFFF !important;
+
+    border-color: var(--appendix-burgundy) !important;
+
     font-size: 12px;
     font-weight: 700;
 }
 
 
 /* =========================================================
-   5. CLASSIFICATION HEADER COLOURS
+   8. CLASSIFICATION HEADINGS
 ========================================================= */
 
-/* Header text */
+#appendixTables .norm-reference-table .norm-category-header th,
+#appendixTables .step-test-norm-table .category-header th {
+    height: 43px;
 
-.norm-reference-table .norm-category-header th,
-.step-test-norm-table .category-header th {
+    padding: 7px 3px;
+
     font-size: 9px;
-    font-weight: 600;
-    line-height: 1.25;
-    padding: 8px 3px;
-    height: 42px;
+    font-weight: 700;
+    line-height: 1.3;
 }
 
-/* Below average / Very poor / Poor */
 
-.norm-reference-table .norm-very-poor,
-.norm-reference-table .norm-poor,
-.norm-reference-table .norm-below-average,
-.step-test-norm-table .very-poor,
-.step-test-norm-table .poor,
-.step-test-norm-table .below-average {
-    background: var(--norm-below);
-    color: #382D30;
+/* =========================================================
+   9. CLASSIFICATION COLOURS
+
+   Below average: Muted red
+   Average:        Amber
+   Above average:  Sage green
+========================================================= */
+
+/* Very Poor / Poor / Below Average */
+
+#appendixTables .norm-reference-table .norm-very-poor,
+#appendixTables .norm-reference-table .norm-poor,
+#appendixTables .norm-reference-table .norm-below-average,
+#appendixTables .step-test-norm-table .very-poor,
+#appendixTables .step-test-norm-table .poor,
+#appendixTables .step-test-norm-table .below-average {
+    background: var(--appendix-below) !important;
+    color: #302629 !important;
 }
 
 /* Average */
 
-.norm-reference-table .norm-average,
-.step-test-norm-table .average {
-    background: var(--norm-average);
-    color: #403722;
+#appendixTables .norm-reference-table .norm-average,
+#appendixTables .step-test-norm-table .average {
+    background: var(--appendix-average) !important;
+    color: #302B20 !important;
 }
 
-/* Above average / Good / Excellent */
+/* Above Average / Good / Excellent */
 
-.norm-reference-table .norm-above-average,
-.norm-reference-table .norm-good,
-.norm-reference-table .norm-excellent,
-.step-test-norm-table .above-average,
-.step-test-norm-table .good,
-.step-test-norm-table .excellent {
-    background: var(--norm-above);
-    color: #263B30;
+#appendixTables .norm-reference-table .norm-above-average,
+#appendixTables .norm-reference-table .norm-good,
+#appendixTables .norm-reference-table .norm-excellent,
+#appendixTables .step-test-norm-table .above-average,
+#appendixTables .step-test-norm-table .good,
+#appendixTables .step-test-norm-table .excellent {
+    background: var(--appendix-above) !important;
+    color: #24352A !important;
 }
 
 
 /* =========================================================
-   6. AGE COLUMN
+   10. AGE COLUMN BODY CELLS
 ========================================================= */
 
-.norm-reference-table .norm-age-cell,
-.step-test-norm-table .age-cell {
-    background: #EEF0F2;
-    color: var(--norm-text);
-    font-weight: 600;
+#appendixTables .norm-reference-table .norm-age-cell,
+#appendixTables .step-test-norm-table .age-cell {
+    background: #E8EBEE !important;
+    color: var(--appendix-text) !important;
+
+    font-weight: 700;
     white-space: nowrap;
 }
 
 
 /* =========================================================
-   7. TABLE BODY
+   11. TABLE BODY
 ========================================================= */
 
-.norm-reference-table tbody td,
-.step-test-norm-table tbody td {
-    background: var(--norm-white);
-    color: var(--norm-text);
+#appendixTables .norm-reference-table tbody td,
+#appendixTables .step-test-norm-table tbody td {
+    height: 34px;
+
+    background: #FFFFFF;
+    color: var(--appendix-text);
+
     font-size: 10px;
     font-weight: 400;
-    height: 34px;
 }
 
-/* Alternating row backgrounds */
+/* Alternating row background */
 
-.norm-reference-table tbody tr:nth-child(even) td,
-.step-test-norm-table tbody tr:nth-child(even) td {
-    background: var(--norm-row-alt);
+#appendixTables .norm-reference-table tbody tr:nth-child(even) td,
+#appendixTables .step-test-norm-table tbody tr:nth-child(even) td {
+    background: var(--appendix-row);
 }
 
-/* Keep age cells slightly darker */
+/* Keep classification colours on header cells */
 
-.norm-reference-table tbody tr:nth-child(even) .norm-age-cell,
-.step-test-norm-table tbody tr:nth-child(even) .age-cell {
-    background: #E9ECEF;
+#appendixTables .norm-reference-table thead th.norm-very-poor,
+#appendixTables .norm-reference-table thead th.norm-poor,
+#appendixTables .norm-reference-table thead th.norm-below-average,
+#appendixTables .step-test-norm-table thead th.very-poor,
+#appendixTables .step-test-norm-table thead th.poor,
+#appendixTables .step-test-norm-table thead th.below-average {
+    background: var(--appendix-below) !important;
+}
+
+#appendixTables .norm-reference-table thead th.norm-average,
+#appendixTables .step-test-norm-table thead th.average {
+    background: var(--appendix-average) !important;
+}
+
+#appendixTables .norm-reference-table thead th.norm-above-average,
+#appendixTables .norm-reference-table thead th.norm-good,
+#appendixTables .norm-reference-table thead th.norm-excellent,
+#appendixTables .step-test-norm-table thead th.above-average,
+#appendixTables .step-test-norm-table thead th.good,
+#appendixTables .step-test-norm-table thead th.excellent {
+    background: var(--appendix-above) !important;
 }
 
 
 /* =========================================================
-   8. BODY COMPOSITION TABLES
+   12. BODY COMPOSITION TABLES
 ========================================================= */
 
-.body-composition-table {
+#appendixTables .body-composition-table {
     width: 100%;
-    min-width: 0;
     max-width: 650px;
+    min-width: 0;
+
     table-layout: auto;
 }
 
-.body-composition-table th,
-.body-composition-table td {
+#appendixTables .body-composition-table th,
+#appendixTables .body-composition-table td {
     padding: 9px 10px;
 }
 
-.body-composition-table .norm-category-label {
+#appendixTables .body-composition-table .norm-category-label {
     font-weight: 700;
 }
 
-/* Ensure category cells retain their classification colours */
-
-.body-composition-table .norm-below-average {
-    background: var(--norm-below);
+#appendixTables .body-composition-table .norm-below-average {
+    background: var(--appendix-below) !important;
 }
 
-.body-composition-table .norm-average {
-    background: var(--norm-average);
+#appendixTables .body-composition-table .norm-average {
+    background: var(--appendix-average) !important;
 }
 
-.body-composition-table .norm-above-average {
-    background: var(--norm-above);
+#appendixTables .body-composition-table .norm-above-average {
+    background: var(--appendix-above) !important;
 }
 
 
 /* =========================================================
-   9. BLOOD PRESSURE TABLE
+   13. BLOOD PRESSURE TABLE
 ========================================================= */
 
-.bp-reference-table {
+#appendixTables .bp-reference-table {
     width: 100%;
-    min-width: 0;
     max-width: 850px;
+    min-width: 0;
+
     table-layout: auto;
 }
 
-.bp-reference-table th,
-.bp-reference-table td {
+#appendixTables .bp-reference-table th,
+#appendixTables .bp-reference-table td {
     padding: 10px 8px;
 }
 
 /* Normal */
 
-.bp-reference-table .bp-normal {
-    background: #91BBA0;
-    color: #263B30;
+#appendixTables .bp-reference-table .bp-normal {
+    background: var(--appendix-above) !important;
+    color: #24352A !important;
     font-weight: 700;
 }
 
 /* High-normal */
 
-.bp-reference-table .bp-high-normal {
-    background: #E9D092;
-    color: #403722;
+#appendixTables .bp-reference-table .bp-high-normal {
+    background: var(--appendix-average) !important;
+    color: #302B20 !important;
     font-weight: 700;
 }
 
 /* Grade 1 hypertension */
 
-.bp-reference-table .bp-grade-1 {
-    background: #D99A9A;
-    color: #382D30;
+#appendixTables .bp-reference-table .bp-grade-1 {
+    background: var(--appendix-below) !important;
+    color: #302629 !important;
     font-weight: 700;
 }
 
 /* Grade 2 hypertension */
 
-.bp-reference-table .bp-grade-2 {
-    background: #B87579;
-    color: #FFFFFF;
+#appendixTables .bp-reference-table .bp-grade-2 {
+    background: #A64F55 !important;
+    color: #FFFFFF !important;
     font-weight: 700;
 }
 
 
 /* =========================================================
-   10. NOTES BELOW TABLES
+   14. NOTES BELOW TABLES
 ========================================================= */
 
-.norm-table-note,
-.step-test-note {
+#appendixTables .norm-table-note,
+#appendixTables .step-test-note {
     margin: 9px 0 15px;
-    color: var(--norm-muted);
+
+    color: var(--appendix-muted);
+
     font-size: 9px;
     line-height: 1.55;
     text-align: left;
@@ -1961,73 +2025,117 @@ font-size: 21px;
 
 
 /* =========================================================
-   11. PRINT AND PDF FORMATTING
+   15. APPENDIX E CLASSIFICATION NOTES
 ========================================================= */
 
-@media print {
+#appendixTables .norm-table-section ul {
+    margin: 9px 0 18px;
+    padding-left: 22px;
+}
 
-    .norm-table-section {
-        page-break-inside: avoid;
-        break-inside: avoid;
-        margin: 18px 0 24px;
+#appendixTables .norm-table-section li {
+    margin: 6px 0;
+
+    color: var(--appendix-text);
+
+    font-size: 10px;
+    line-height: 1.55;
+}
+
+
+/* =========================================================
+   16. RESPONSIVE DISPLAY
+========================================================= */
+
+@media screen and (max-width: 768px) {
+
+    #appendixTables .norm-table-wrapper,
+    #appendixTables .step-test-table-wrapper {
+        overflow-x: auto;
     }
 
-    .norm-table-wrapper,
-    .step-test-table-wrapper {
-        overflow: visible;
+    #appendixTables .norm-reference-table,
+    #appendixTables .step-test-norm-table {
+        min-width: 680px;
     }
 
-    .norm-reference-table,
-    .step-test-norm-table {
-        width: 100%;
-        min-width: 0;
-        font-size: 8px;
-    }
-
-    .norm-reference-table th,
-    .norm-reference-table td,
-    .step-test-norm-table th,
-    .step-test-norm-table td {
-        padding: 5px 2px;
-    }
-
-    .norm-reference-table .norm-main-header th,
-    .step-test-norm-table .main-header th {
-        font-size: 10px;
-    }
-
-    .norm-reference-table .norm-sex-header th,
-    .step-test-norm-table .sex-header th {
-        font-size: 9px;
-    }
-
-    .norm-reference-table .norm-category-header th,
-    .step-test-norm-table .category-header th {
-        font-size: 7px;
-        padding: 4px 1px;
-    }
-
-    .norm-reference-table tbody td,
-    .step-test-norm-table tbody td {
-        font-size: 8px;
-        height: auto;
-    }
-
-    .body-composition-table {
-        max-width: 100%;
-    }
-
-    .bp-reference-table {
-        max-width: 100%;
-    }
-
-    .norm-table-note,
-    .step-test-note {
-        font-size: 8px;
+    #appendixTables .norm-table-section {
+        margin: 20px 0 26px;
     }
 
 }
 
+
+/* =========================================================
+   17. PRINT AND PDF FORMATTING
+========================================================= */
+
+@media print {
+
+    #appendixTables .norm-table-section {
+        margin: 18px 0 24px;
+
+        break-inside: auto;
+        page-break-inside: auto;
+    }
+
+    #appendixTables .norm-table-wrapper,
+    #appendixTables .step-test-table-wrapper {
+        overflow: visible;
+    }
+
+    #appendixTables .norm-reference-table,
+    #appendixTables .step-test-norm-table {
+        width: 100%;
+        min-width: 0;
+
+        font-size: 8px;
+
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+
+    #appendixTables .norm-reference-table th,
+    #appendixTables .norm-reference-table td,
+    #appendixTables .step-test-norm-table th,
+    #appendixTables .step-test-norm-table td {
+        padding: 5px 2px;
+    }
+
+    #appendixTables .norm-reference-table .norm-main-header th,
+    #appendixTables .step-test-norm-table .main-header th {
+        font-size: 10px;
+    }
+
+    #appendixTables .norm-reference-table .norm-sex-header th,
+    #appendixTables .step-test-norm-table .sex-header th {
+        font-size: 9px;
+    }
+
+    #appendixTables .norm-reference-table .norm-category-header th,
+    #appendixTables .step-test-norm-table .category-header th {
+        font-size: 7px;
+        padding: 4px 1px;
+    }
+
+    #appendixTables .norm-reference-table tbody td,
+    #appendixTables .step-test-norm-table tbody td {
+        font-size: 8px;
+        height: auto;
+    }
+
+    #appendixTables .body-composition-table,
+    #appendixTables .bp-reference-table {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    #appendixTables .norm-table-note,
+    #appendixTables .step-test-note {
+        font-size: 8px;
+    }
+
+}
 
 /* =========================================================
    PRINT / PDF
