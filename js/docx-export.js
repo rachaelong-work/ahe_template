@@ -231,32 +231,33 @@ async function svgToPng(svg) {
 
 
 
+
 /* =========================================================
    4. WORD TABLES
+   Supports colspan AND rowspan.
 ========================================================= */
 
 function getCellColumnSpan(cell) {
-  const span = Number(
-    cell.getAttribute("colspan") ||
-    cell.colSpan ||
-    1
+  return Math.max(
+    1,
+    Number(cell.getAttribute("colspan") || cell.colSpan || 1)
   );
-
-  return Number.isFinite(span) && span > 1
-    ? Math.floor(span)
-    : 1;
 }
 
+function getCellRowSpan(cell) {
+  return Math.max(
+    1,
+    Number(cell.getAttribute("rowspan") || cell.rowSpan || 1)
+  );
+}
 
 function getCellBackground(cell, rowIndex) {
   const computed = window.getComputedStyle(cell);
-
   const background =
     computed.backgroundColor ||
     cell.style.backgroundColor ||
     "";
 
-  // Ignore transparent backgrounds.
   if (
     background &&
     background !== "transparent" &&
@@ -265,42 +266,32 @@ function getCellBackground(cell, rowIndex) {
     return toWordHexColor(background, null);
   }
 
-  // Use a subtle fallback for header cells only.
-  if (
-    cell.tagName === "TH" ||
-    rowIndex === 0
-  ) {
+  if (cell.tagName === "TH" || rowIndex === 0) {
     return "EAF4FB";
   }
 
   return null;
 }
 
-
 function getCellTextColour(cell) {
-  const computed = window.getComputedStyle(cell);
-
   return toWordHexColor(
-    computed.color || cell.style.color,
+    window.getComputedStyle(cell).color ||
+    cell.style.color,
     "263746"
   );
 }
 
-
 function getCellTextAlignment(cell) {
-  const computed = window.getComputedStyle(cell);
-  const alignment = computed.textAlign;
+  const alignment = window.getComputedStyle(cell).textAlign;
 
-  if (
-    alignment === "center" ||
-    alignment === "right" ||
-    alignment === "left" ||
-    alignment === "both"
-  ) {
-    return alignment;
-  }
-
-  return "left";
+  return [
+    "left",
+    "center",
+    "right",
+    "both"
+  ].includes(alignment)
+    ? alignment
+    : "left";
 }
 
 
@@ -313,275 +304,314 @@ function wordTable(tableElement) {
     TextRun,
     WidthType,
     ShadingType,
-    BorderStyle
+    BorderStyle,
+    VerticalMergeType
   } = D();
 
-  const sourceRows = [
-    ...tableElement.rows
-  ];
+  const sourceRows = [...tableElement.rows];
 
-  if (!sourceRows.length) {
-    return null;
-  }
+  if (!sourceRows.length) return null;
 
   /*
-   * STEP 1
-   * Calculate the actual number of columns.
-   *
-   * Do not use sourceRows[0].cells.length.
-   * A cell with colspan="3" occupies three columns,
-   * even though it is only one HTML cell.
+   * STEP 1: Determine the complete table grid.
    */
 
   const columnCount = Math.max(
     1,
     ...sourceRows.map(row =>
       [...row.cells].reduce(
-        (total, cell) =>
-          total + getCellColumnSpan(cell),
+        (total, cell) => total + getCellColumnSpan(cell),
         0
       )
     )
   );
 
-  /*
-   * Use equal underlying grid widths.
-   * Merged cells receive the combined width of
-   * the columns that they span.
-   */
-
   const totalTableWidth = 9000;
 
-  const baseColumnWidth = Math.floor(
+  const baseWidth = Math.floor(
     totalTableWidth / columnCount
   );
 
   const columnWidths = Array.from(
     { length: columnCount },
-    (_, index) => {
-      if (index === columnCount - 1) {
-        return (
-          totalTableWidth -
-          baseColumnWidth * (columnCount - 1)
-        );
-      }
-
-      return baseColumnWidth;
-    }
+    (_, index) =>
+      index === columnCount - 1
+        ? totalTableWidth - baseWidth * (columnCount - 1)
+        : baseWidth
   );
 
-
   /*
-   * STEP 2
-   * Convert each HTML row into a Word row.
+   * STEP 2: Track vertical merges.
    *
-   * columnSpan preserves merged headings such as:
-   *
-   * Age | Sit to Stand (repetitions)
-   *
-   * Men | Women
-   *
-   * Each sex heading can span three columns.
+   * A rowspan cell occupies its column in subsequent
+   * rows. Word requires a continuation cell in that
+   * same position, otherwise later cells shift left.
    */
 
-  const rows = sourceRows.map(
-    (row, rowIndex) => {
+  const activeMerges = new Map();
 
-      let currentColumn = 0;
+  const rows = sourceRows.map((row, rowIndex) => {
+    const wordCells = [];
+    let column = 0;
 
-      const cells = [
-        ...row.cells
-      ].map(cell => {
+    const sourceCells = [...row.cells];
 
-        const span = getCellColumnSpan(cell);
+    function cellWidth(start, span) {
+      return columnWidths
+        .slice(start, start + span)
+        .reduce((sum, width) => sum + width, 0);
+    }
 
-        const startColumn = currentColumn;
-
-        const endColumn = Math.min(
-          columnCount,
-          startColumn + span
-        );
-
-        currentColumn = endColumn;
-
-        const actualSpan = Math.max(
-          1,
-          endColumn - startColumn
-        );
-
-        /*
-         * Combine the widths of all columns
-         * occupied by this cell.
-         */
-
-        const cellWidth = columnWidths
-          .slice(startColumn, endColumn)
-          .reduce(
-            (total, width) => total + width,
-            0
-          );
-
-        /*
-         * Preserve line breaks as readable separators.
-         */
-
-        const content = (
-          cell.innerText ||
-          cell.textContent ||
-          ""
-        )
-          .replace(/\u00a0/g, " ")
-          .replace(/\s*\n\s*/g, " · ")
-          .replace(/\s+/g, " ")
-          .trim();
-
-        const isHeader =
-          cell.tagName === "TH" ||
-          rowIndex === 0;
-
-        const background = getCellBackground(
-          cell,
-          rowIndex
-        );
-
-        const textColour = getCellTextColour(cell);
-
-        const alignment = getCellTextAlignment(cell);
-
-        const shading = background
-          ? {
-              fill: background,
-              type: ShadingType.CLEAR
-            }
-          : undefined;
-
-
-        /*
-         * Preserve cell borders.
-         */
-
-        const borders = {
-          top: {
-            style: BorderStyle.SINGLE,
-            size: 4,
-            color: "B8C2CC"
-          },
-          bottom: {
-            style: BorderStyle.SINGLE,
-            size: 4,
-            color: "B8C2CC"
-          },
-          left: {
-            style: BorderStyle.SINGLE,
-            size: 4,
-            color: "B8C2CC"
-          },
-          right: {
-            style: BorderStyle.SINGLE,
-            size: 4,
-            color: "B8C2CC"
-          }
-        };
-
-
-        return new TableCell({
-
-          verticalAlign: "center",
-
-          /*
-           * This is the important part:
-           * Word now knows that this cell spans
-           * multiple underlying grid columns.
-           */
-
-          columnSpan: actualSpan,
-
-          margins: {
-            top: 75,
-            bottom: 75,
-            left: 90,
-            right: 90
-          },
-
-          shading,
-
-          borders,
-
-          width: {
-            size: cellWidth,
-            type: WidthType.DXA
-          },
-
-          children: [
-            new Paragraph({
-
-              alignment,
-
-              spacing: {
-                before: 0,
-                after: 30,
-                line: 260
-              },
-
-              children: [
-                new TextRun({
-
-                  text: content,
-
-                  font: "Aptos",
-
-                  bold: isHeader,
-
-                  color: textColour,
-
-                  size: 18
-
-                })
-              ]
-            })
-          ]
-        });
-      });
-
-
-      return new TableRow({
-
-        /*
-         * Repeat the first row when a table
-         * continues onto another Word page.
-         */
-
-        tableHeader: rowIndex === 0,
-
-        cantSplit: true,
-
-        children: cells
-
+    function makeContinuationCell(start, span) {
+      return new TableCell({
+        columnSpan: span,
+        verticalMerge: VerticalMergeType.CONTINUE,
+        verticalAlign: "center",
+        width: {
+          size: cellWidth(start, span),
+          type: WidthType.DXA
+        },
+        margins: {
+          top: 75,
+          bottom: 75,
+          left: 90,
+          right: 90
+        },
+        children: [
+          new Paragraph({
+            children: []
+          })
+        ]
       });
     }
-  );
 
+    function makeCell(cell, start, span, rowSpan) {
+      const content = (
+        cell.innerText ||
+        cell.textContent ||
+        ""
+      )
+        .replace(/\u00a0/g, " ")
+        .replace(/\s*\n\s*/g, " · ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      const isHeader =
+        cell.tagName === "TH" ||
+        rowIndex === 0;
+
+      const background = getCellBackground(
+        cell,
+        rowIndex
+      );
+
+      const shading = background
+        ? {
+            fill: background,
+            type: ShadingType.CLEAR
+          }
+        : undefined;
+
+      const borders = {
+        top: {
+          style: BorderStyle.SINGLE,
+          size: 4,
+          color: "B8C2CC"
+        },
+        bottom: {
+          style: BorderStyle.SINGLE,
+          size: 4,
+          color: "B8C2CC"
+        },
+        left: {
+          style: BorderStyle.SINGLE,
+          size: 4,
+          color: "B8C2CC"
+        },
+        right: {
+          style: BorderStyle.SINGLE,
+          size: 4,
+          color: "B8C2CC"
+        }
+      };
+
+      return new TableCell({
+        columnSpan: span,
+
+        verticalMerge:
+          rowSpan > 1
+            ? VerticalMergeType.RESTART
+            : undefined,
+
+        verticalAlign: "center",
+
+        margins: {
+          top: 75,
+          bottom: 75,
+          left: 90,
+          right: 90
+        },
+
+        shading,
+        borders,
+
+        width: {
+          size: cellWidth(start, span),
+          type: WidthType.DXA
+        },
+
+        children: [
+          new Paragraph({
+            alignment: getCellTextAlignment(cell),
+
+            spacing: {
+              before: 0,
+              after: 30,
+              line: 260
+            },
+
+            children: [
+              new TextRun({
+                text: content,
+                font: "Aptos",
+                bold: isHeader,
+                color: getCellTextColour(cell),
+                size: 18
+              })
+            ]
+          })
+        ]
+      });
+    }
+
+    /*
+     * Process each column from left to right.
+     * Insert vertical continuation cells wherever
+     * an earlier row has an active rowspan.
+     */
+
+    let sourceIndex = 0;
+
+    while (
+      column < columnCount &&
+      sourceIndex < sourceCells.length
+    ) {
+      const merge = activeMerges.get(column);
+
+      if (merge) {
+        wordCells.push(
+          makeContinuationCell(
+            column,
+            merge.span
+          )
+        );
+
+        for (
+          let offset = 0;
+          offset < merge.span;
+          offset++
+        ) {
+          const remaining =
+            activeMerges.get(column + offset);
+
+          if (remaining) {
+            remaining.remaining--;
+
+            if (remaining.remaining <= 0) {
+              activeMerges.delete(column + offset);
+            }
+          }
+        }
+
+        column += merge.span;
+        continue;
+      }
+
+      const cell = sourceCells[sourceIndex++];
+
+      const span = Math.min(
+        getCellColumnSpan(cell),
+        columnCount - column
+      );
+
+      const rowSpan = getCellRowSpan(cell);
+
+      wordCells.push(
+        makeCell(cell, column, span, rowSpan)
+      );
+
+      if (rowSpan > 1) {
+        for (let offset = 0; offset < span; offset++) {
+          activeMerges.set(column + offset, {
+            span,
+            remaining: rowSpan - 1
+          });
+        }
+      }
+
+      column += span;
+    }
+
+    /*
+     * Handle any remaining vertically merged cells
+     * at the end of the source row.
+     */
+
+    while (column < columnCount) {
+      const merge = activeMerges.get(column);
+
+      if (!merge) {
+        break;
+      }
+
+      wordCells.push(
+        makeContinuationCell(
+          column,
+          merge.span
+        )
+      );
+
+      for (
+        let offset = 0;
+        offset < merge.span;
+        offset++
+      ) {
+        const remaining =
+          activeMerges.get(column + offset);
+
+        if (remaining) {
+          remaining.remaining--;
+
+          if (remaining.remaining <= 0) {
+            activeMerges.delete(column + offset);
+          }
+        }
+      }
+
+      column += merge.span;
+    }
+
+    return new TableRow({
+      tableHeader: rowIndex === 0,
+      cantSplit: true,
+      children: wordCells
+    });
+  });
 
   /*
-   * STEP 3
-   * Create the Word table using the complete
-   * column grid rather than the first row's
-   * physical cell count.
+   * STEP 3: Build the Word table.
    */
 
   return new Table({
-
     rows,
-
     width: {
       size: totalTableWidth,
       type: WidthType.DXA
     },
-
     columnWidths
-
   });
 }
+
 
 /* =========================================================
    5. HEADINGS
