@@ -1102,28 +1102,87 @@ export function appendix(records, model, meta = {}) {
 
 
   /* ================================================
-     APPENDIX D — DATA LIMITATIONS
+     APPENDIX D — METHODOLOGY AND DATA LIMITATIONS
   ================================================ */
-
-  const defaultLimitations =
-
-    "Blood pressure categories are calculated only for participants who indicated that they completed the blood pressure test and have valid systolic and diastolic readings. BP categories use the adapted thresholds supplied for this report. BMI categories use <18.5, 18.5–22.9 and >22.9 kg/m². PBF categories use male 10–20% and female 18–28%. SMM uses the supplied SMM Indicator. Sedentary categories are low <6 hours, moderate 6–8 hours inclusive and high >8 hours per day. Percentages exclude missing and unclassifiable responses.";
-
-
-  const limitations =
-    meta.limits || defaultLimitations;
-
 
   html += `
 
-    <h4>Appendix D. Data limitations</h4>
+    <h4>Appendix D. Methodology and Data limitations</h4>
+
+    <h5>Body Composition</h5>
 
     <p>
-      ${esc(limitations)}
+      BMI categories use &lt;18.5, 18.5–22.9 and
+      &gt;22.9 kg/m². PBF categories use male 10–20%
+      and female 18–28%. SMM uses the supplied SMM
+      Indicator. Sedentary categories are low &lt;6 hours,
+      moderate 6–8 hours inclusive and high &gt;8 hours
+      per day. Percentages exclude missing and
+      unclassifiable responses.
+    </p>
+
+    <h5>Blood Pressure</h5>
+
+    <p>
+      Blood pressure categories are calculated only for
+      participants who indicated that they completed the
+      blood pressure test and have valid systolic and
+      diastolic readings. Blood pressure data were reviewed
+      to remove clearly implausible systolic and diastolic
+      values suggestive of measurement or data-entry errors;
+      specifically, systolic blood pressure values below
+      80 mmHg or above 240 mmHg and diastolic blood pressure
+      values below 50 mmHg or above 140 mmHg were excluded.
+      No clinical thresholds were applied.
+    </p>
+
+    <h5>Single Leg Balance</h5>
+
+    <p>
+      Single-leg balance (eyes closed) results were included
+      if values were non-missing and physiologically
+      plausible (≥0 seconds). No upper limit was imposed
+      due to the absence of a protocol-defined maximum
+      duration.
+    </p>
+
+    <h5>Shoulder Mobility</h5>
+
+    <p>
+      Shoulder mobility (back scratch test) results were
+      included if values fell within a physiologically
+      plausible range (–50 to +30 cm). Records with missing
+      or implausible values were excluded from analysis.
+    </p>
+
+    <h5>Handgrip Strength</h5>
+
+    <p>
+      Handgrip strength results were included if values
+      fell within a physiologically plausible range
+      (5–90 kg). Records with missing or implausible
+      values were excluded from analysis.
+    </p>
+
+    <h5>Sit to Stand</h5>
+
+    <p>
+      1-Minute Sit-to-Stand results were included if
+      repetition counts fell within a physiologically
+      plausible range (5–90 repetitions).
+    </p>
+
+    <h5>3MST</h5>
+
+    <p>
+      3-Minute Step Test results were included only if
+      post-test heart rate values fell within a
+      physiologically plausible range (60–220 bpm).
+      Records with missing or implausible values were
+      excluded from analysis.
     </p>
 
   `;
-
 
   /* ================================================
      APPENDIX E — NORMATIVE REFERENCE TABLES
