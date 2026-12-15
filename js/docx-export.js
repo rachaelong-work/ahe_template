@@ -814,6 +814,21 @@ async function wordChart(svg) {
   });
 }
 
+// Insert a page break before marked Appendix E sections.
+// This runs before the section heading is processed.
+if (
+  node.nodeType === 1 &&
+  node.classList?.contains("docx-page-break-before")
+) {
+  blocks.push(
+    new Paragraph({
+      pageBreakBefore: true,
+      children: [
+        new TextRun({ text: " " })
+      ]
+    })
+  );
+}
 
 /* =========================================================
    8. HTML TO WORD CONVERSION
