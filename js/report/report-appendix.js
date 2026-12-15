@@ -292,6 +292,7 @@ function bloodPressureReferenceTable() {
    E2 — BODY COMPOSITION CLASSIFICATION
 ========================================================= */
 
+
 function bodyCompositionReferenceTables() {
 
   return `
@@ -299,6 +300,8 @@ function bodyCompositionReferenceTables() {
     <div class="norm-table-section">
 
       <h5>E2. Body composition classification</h5>
+
+      <!-- BMI TABLE -->
 
       <h6>Body Mass Index (BMI)</h6>
 
@@ -343,6 +346,13 @@ function bodyCompositionReferenceTables() {
       </div>
 
 
+      <!-- SPACE BETWEEN TABLES -->
+
+      <div class="appendix-table-spacer"></div>
+
+
+      <!-- PBF TABLE -->
+
       <h6>Percent Body Fat (PBF)</h6>
 
       <div class="norm-table-wrapper">
@@ -381,17 +391,11 @@ function bodyCompositionReferenceTables() {
         </table>
 
       </div>
-
-      <p class="norm-table-note">
-        Note: BMI and PBF classifications follow the
-        thresholds specified for this report. SMM
-        classification uses the supplied SMM Indicator.
-      </p>
-
     </div>
 
   `;
 }
+
 
 
 /* =========================================================
