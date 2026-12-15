@@ -975,6 +975,24 @@ async function walk(node, blocks) {
 }
 
 
+  // Spacing between Appendix E reference tables
+  if (node.classList.contains("appendix-table-spacer")) {
+    blocks.push(
+      new Paragraph({
+        spacing: {
+          before: 0,
+          after: 220
+        },
+        children: [
+          new TextRun({ text: "" })
+        ]
+      })
+    );
+    return;
+  }
+
+
+
 /* =========================================================
    9. CREATE DOCX
 ========================================================= */
