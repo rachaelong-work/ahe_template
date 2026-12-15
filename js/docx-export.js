@@ -952,7 +952,7 @@ async function walk(node, blocks) {
     return;
   }
 
-  // Paragraphs, captions and lists
+   // Paragraphs, captions and lists
   if (
     tag === "p" ||
     tag === "li" ||
@@ -962,13 +962,42 @@ async function walk(node, blocks) {
     const text = node.innerText?.trim();
 
     if (text) {
+      let paragraphText = text;
+      let paragraphOptions = {};
+
+      if (tag === "li") {
+        const parentTag = node.parentElement?.tagName?.toLowerCase();
+
+        if (parentTag === "ol") {
+          // Numbered list (e.g. References)
+          const listItems = [
+            ...node.parentElement.children
+          ].filter(
+            child => child.tagName.toLowerCase() === "li"
+          );
+
+          const startNumber =
+            Number(node.parentElement.getAttribute("start")) || 1;
+
+          const customValue = Number(node.getAttribute("value"));
+
+          const itemIndex = listItems.indexOf(node);
+
+          const number = node.hasAttribute("value")
+            ? customValue
+            : startNumber + itemIndex;
+
+          paragraphText = `${number}. ${text}`;
+        } else {
+          // Bulleted list
+          paragraphOptions = {
+            bullet: { level: 0 }
+          };
+        }
+      }
+
       blocks.push(
-        paragraph(
-          text,
-          tag === "li"
-            ? { bullet: { level: 0 } }
-            : {}
-        )
+        paragraph(paragraphText, paragraphOptions)
       );
     }
 
