@@ -856,16 +856,41 @@ async function walk(node, blocks) {
     return;
   }
 
+
   // HTML tables
   if (tag === "table") {
+
     const converted = wordTable(node);
 
     if (converted) {
+
+      /*
+       * Start selected Appendix E tables on a new page.
+       * Add the class "docx-page-break-before" to
+       * the table or its wrapper in the HTML.
+       */
+
+      const needsPageBreak =
+        node.classList.contains("docx-page-break-before") ||
+        node.closest(".docx-page-break-before");
+
+      if (needsPageBreak) {
+        blocks.push(
+          new Paragraph({
+            pageBreakBefore: true,
+            children: [
+              new TextRun({ text: " " })
+            ]
+          })
+        );
+      }
+
       blocks.push(converted);
     }
 
     return;
   }
+
 
   // Report sections
   if (
