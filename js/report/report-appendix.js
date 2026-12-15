@@ -1107,7 +1107,7 @@ export function appendix(records, model, meta = {}) {
 
   html += `
 
-    <h4>Appendix D. Methodology and Data limitations</h4>
+    <h4>Appendix D. Methodology and Data Limitations</h4>
 
     <h5>Body Composition</h5>
 
