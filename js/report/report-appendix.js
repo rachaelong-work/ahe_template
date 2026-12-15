@@ -199,6 +199,7 @@ function groupedNormTable({
 }
 
 
+
 /* =========================================================
    E1 — BLOOD PRESSURE CLASSIFICATION
 ========================================================= */
@@ -211,23 +212,80 @@ function bloodPressureReferenceTable() {
 
       <h5>E1. Blood pressure classification</h5>
 
-      <p>
-        Blood pressure results are classified using the
-        adapted systolic and diastolic thresholds configured
-        for this report.
-      </p>
+      <div class="norm-table-wrapper">
 
-      <p class="appendix-note">
-        The numerical cut-offs should be inserted here from
-        the exact blood pressure classification logic in
-        assessment-analysis.js. They are not reproduced
-        until those thresholds have been verified.
+        <table class="norm-reference-table bp-reference-table">
+
+          <thead>
+
+            <tr class="norm-main-header">
+              <th colspan="3">
+                Blood Pressure Classification (mmHg)
+              </th>
+            </tr>
+
+            <tr class="norm-sex-header">
+              <th>Category</th>
+              <th>Systolic Blood Pressure</th>
+              <th>Diastolic Blood Pressure</th>
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            <tr>
+              <th class="bp-normal">
+                Normal
+              </th>
+              <td>&lt;130</td>
+              <td>&lt;85</td>
+            </tr>
+
+            <tr>
+              <th class="bp-high-normal">
+                High-normal
+              </th>
+              <td>130–139</td>
+              <td>85–89</td>
+            </tr>
+
+            <tr>
+              <th class="bp-grade-1">
+                Grade 1 hypertension
+              </th>
+              <td>140–159</td>
+              <td>90–99</td>
+            </tr>
+
+            <tr>
+              <th class="bp-grade-2">
+                Grade 2 hypertension
+              </th>
+              <td>≥160</td>
+              <td>≥100</td>
+            </tr>
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+      <p class="norm-table-note">
+        Note: Systolic and diastolic blood pressure are
+        classified independently. Where the two readings
+        fall into different categories, the more severe
+        category determines the participant's final
+        classification.
       </p>
 
     </div>
 
   `;
+
 }
+
 
 
 /* =========================================================
