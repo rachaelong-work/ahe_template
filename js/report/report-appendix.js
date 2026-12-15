@@ -834,7 +834,7 @@ function referencesSection() {
 
   return `
 
-    <h4>References</h4>
+    <h4 class="docx-page-break-before">References</h4>
 
     <ol class="appendix-references">
 
