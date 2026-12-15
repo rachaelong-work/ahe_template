@@ -1816,3 +1816,9 @@ font-size: 21px;
 }
 
 
+#appendixTables .appendix-table-spacer {
+  height: 20px;
+  display: block;
+}
+
+
