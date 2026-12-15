@@ -137,7 +137,7 @@ function groupedNormTable({
 
   return `
 
-    <div class="norm-table-section">
+    <div class="norm-table-section docx-page-break-before">
 
       <h5>${title}</h5>
 
