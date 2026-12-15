@@ -968,12 +968,9 @@ async function walk(node, blocks) {
     return;
   }
 
-  // Continue through other containers
-  for (const child of [...node.children]) {
-    await walk(child, blocks);
-  }
-     // Spacing between Appendix E reference tables
-  if (node.classList.contains("appendix-table-spacer")) {
+
+  // Spacing between Appendix E reference tables
+  if (node.classList?.contains("appendix-table-spacer")) {
     blocks.push(
       new Paragraph({
         spacing: {
@@ -981,12 +978,20 @@ async function walk(node, blocks) {
           after: 220
         },
         children: [
-          new TextRun({ text: "" })
+          new TextRun({ text: " " })
         ]
       })
     );
+
     return;
+  }
+
+  // Continue through other containers
+  for (const child of [...node.children]) {
+    await walk(child, blocks);
+  }
 }
+
 
 
 
