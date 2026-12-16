@@ -904,15 +904,12 @@ async function walk(node, blocks) {
 
   if (node.nodeType !== 1) return;
 
-  // Start marked Appendix E sections on a new page.
-  // This runs before the section heading and table are processed.
+  // Start marked sections on a new page.
   if (node.classList?.contains("docx-page-break-before")) {
     blocks.push(
       new Paragraph({
         pageBreakBefore: true,
-        children: [
-          new TextRun({ text: "" })
-        ]
+        children: [new TextRun({ text: "" })]
       })
     );
   }
@@ -930,10 +927,7 @@ async function walk(node, blocks) {
     try {
       blocks.push(await wordChart(node));
     } catch (error) {
-      console.error(
-        "Unable to export SVG chart:",
-        error
-      );
+      console.error("Unable to export SVG chart:", error);
 
       blocks.push(
         paragraph(
@@ -968,12 +962,10 @@ async function walk(node, blocks) {
         new Paragraph({
           heading: HeadingLevel.HEADING_1,
           keepNext: true,
-
           spacing: {
             before: 260,
             after: 110
           },
-
           children: [
             new TextRun({
               text: heading.innerText.trim(),
@@ -995,13 +987,14 @@ async function walk(node, blocks) {
     return;
   }
 
-  // Body-composition legend groups.
+  // Body-composition legend groups
   if (node.classList.contains("body-legend")) {
     const heading = node.querySelector(":scope > strong");
 
     if (heading?.innerText.trim()) {
       blocks.push(
         paragraph(heading.innerText.trim(), {
+          bold: true,
           spacing: {
             before: 100,
             after: 35
@@ -1019,7 +1012,7 @@ async function walk(node, blocks) {
     return;
   }
 
-  // Wrapper containing the individual body-composition legends.
+  // Body-composition legend wrapper
   if (node.classList.contains("body-legends")) {
     for (const child of [...node.children]) {
       await walk(child, blocks);
@@ -1028,7 +1021,7 @@ async function walk(node, blocks) {
     return;
   }
 
-  // Standard chart legends.
+  // Standard chart legends
   if (node.classList.contains("legend")) {
     blocks.push(...wordLegend(node));
     return;
@@ -1045,9 +1038,9 @@ async function walk(node, blocks) {
       node.closest("#recommendations")
     );
 
-    const runs = [];
+    let listNumberPrefix = "";
 
-    // Preserve numbering for ordered lists.
+    // Ordered-list numbering
     if (tag === "li") {
       const parentTag =
         node.parentElement?.tagName?.toLowerCase();
@@ -1056,148 +1049,144 @@ async function walk(node, blocks) {
         const listItems = [
           ...node.parentElement.children
         ].filter(
-          child =>
-            child.tagName.toLowerCase() === "li"
+          child => child.tagName.toLowerCase() === "li"
         );
 
         const startNumber =
-          Number(
-            node.parentElement.getAttribute("start")
-          ) || 1;
-
-        const customValue =
-          Number(node.getAttribute("value"));
+          Number(node.parentElement.getAttribute("start")) || 1;
 
         const itemIndex = listItems.indexOf(node);
 
         const number = node.hasAttribute("value")
-          ? customValue
+          ? Number(node.getAttribute("value"))
           : startNumber + itemIndex;
 
-        runs.push(
-          new TextRun({
-            text: `${number}. `,
-            font: "Aptos",
-            size: 24,
-            bold: isRecommendation
-          })
-        );
-
-      } else if (parentTag === "ul") {
-        // Keep unordered lists as bullets.
+        listNumberPrefix = `${number}. `;
       }
     }
 
-// Extract and preserve inline formatting.
-const inlineRuns = [];
+    // Extract inline HTML formatting.
+    const inlineRuns = [];
 
-for (const child of [...node.childNodes]) {
-  inlineRuns.push(
-    ...getInlineWordRuns(child, {
-      bold: isRecommendation
-    })
-  );
-}
-
-// Clean whitespace across formatting boundaries.
-let combinedText = "";
-
-for (const run of inlineRuns) {
-  combinedText += run.text;
-}
-
-combinedText = combinedText
-  .replace(/\u00a0/g, " ")
-  .replace(/[ \t\r\n]+/g, " ")
-  .trim();
-
-// Rebuild the runs while retaining their formatting.
-const cleanRuns = [];
-let remainingText = combinedText;
-
-for (const run of inlineRuns) {
-  if (!remainingText) break;
-
-  const originalText = run.text
-    .replace(/\u00a0/g, " ")
-    .replace(/[ \t\r\n]+/g, " ");
-
-  const text = originalText.trim();
-
-  if (!text) continue;
-
-  const index = remainingText.indexOf(text);
-
-  if (index === -1) continue;
-
-  if (index > 0) {
-    const previousRun = cleanRuns[cleanRuns.length - 1];
-
-    if (previousRun) {
-      previousRun.text += " ";
+    for (const child of [...node.childNodes]) {
+      inlineRuns.push(
+        ...getInlineWordRuns(child, {
+          bold: isRecommendation
+        })
+      );
     }
+
+    // Clean whitespace while retaining formatting.
+    const totalText = inlineRuns
+      .map(run => run.text)
+      .join("")
+      .replace(/\u00a0/g, " ")
+      .replace(/[ \t\r\n]+/g, " ")
+      .trim();
+
+    const cleanRuns = [];
+    let textPosition = 0;
+
+    for (const run of inlineRuns) {
+      const runText = run.text
+        .replace(/\u00a0/g, " ")
+        .replace(/[ \t\r\n]+/g, " ");
+
+      if (!runText) continue;
+
+      const trimmed = runText.trim();
+
+      if (!trimmed) continue;
+
+      const position = totalText.indexOf(
+        trimmed,
+        textPosition
+      );
+
+      if (position === -1) continue;
+
+      // Preserve a single space between inline elements.
+      if (
+        position > textPosition &&
+        cleanRuns.length > 0
+      ) {
+        cleanRuns.push({
+          text: " ",
+          formatting: run.formatting
+        });
+      }
+
+      cleanRuns.push({
+        text: trimmed,
+        formatting: run.formatting
+      });
+
+      textPosition = position + trimmed.length;
+    }
+
+    const wordRuns = [];
+
+    // Add ordered-list number exactly once.
+    if (listNumberPrefix) {
+      wordRuns.push(
+        new TextRun({
+          text: listNumberPrefix,
+          font: "Aptos",
+          size: 24,
+          bold: isRecommendation
+        })
+      );
+    }
+
+    // Convert cleaned runs into Word runs.
+    for (const run of cleanRuns) {
+      wordRuns.push(
+        new TextRun({
+          text: run.text,
+          font: "Aptos",
+          size: 24,
+          bold: run.formatting.bold || false,
+          italics: run.formatting.italics || false,
+          underline: run.formatting.underline
+            ? {}
+            : undefined
+        })
+      );
+    }
+
+    if (wordRuns.length) {
+      const paragraphOptions = {
+        alignment: "left",
+        spacing: {
+          after: 100,
+          line: 300
+        },
+        children: wordRuns
+      };
+
+      // Preserve unordered-list bullets.
+      if (
+        tag === "li" &&
+        node.parentElement?.tagName?.toLowerCase() === "ul"
+      ) {
+        paragraphOptions.bullet = {
+          level: 0
+        };
+      }
+
+      blocks.push(
+        new Paragraph(paragraphOptions)
+      );
+    }
+
+    return;
   }
 
-  cleanRuns.push({
-    text,
-    formatting: run.formatting
-  });
-
-  remainingText = remainingText.slice(
-    index + text.length
-  ).trimStart();
-}
-
-const wordRuns = cleanRuns.map(run =>
-  new TextRun({
-    text: run.text,
-    font: "Aptos",
-    size: 24,
-    bold: run.formatting.bold,
-    italics: run.formatting.italics,
-    underline: run.formatting.underline ? {} : undefined
-  })
-);
-
-if (tag === "li" && node.parentElement?.tagName?.toLowerCase() === "ol") {
-  wordRuns.unshift(
-    new TextRun({
-      text: `${number}. `,
-      font: "Aptos",
-      size: 24,
-      bold: isRecommendation
-    })
-  );
-}
-
-if (wordRuns.length) {
-  const paragraphOptions = {
-    alignment: "left",
-    spacing: {
-      after: 100,
-      line: 300
-    },
-    children: wordRuns
-  };
-
-  if (
-    tag === "li" &&
-    node.parentElement?.tagName?.toLowerCase() === "ul"
-  ) {
-    paragraphOptions.bullet = { level: 0 };
-  }
-
-  blocks.push(new Paragraph(paragraphOptions));
-}
-
-return;
-     
-  // Continue through other containers
+  // Continue through other containers.
   for (const child of [...node.children]) {
     await walk(child, blocks);
   }
 }
-
 
 /* =========================================================
    9. CREATE DOCX
