@@ -60,7 +60,7 @@ function paragraph(text, options = {}) {
   } = options;
 
   return new Paragraph({
-    alignment: "both",
+    alignment: "left",
 
     spacing: {
       after: 100,
@@ -93,22 +93,16 @@ function getInlineWordRuns(node, inherited = {}) {
 
   const runs = [];
 
-  // Handle plain text.
   if (node.nodeType === Node.TEXT_NODE) {
     const text = node.textContent
-      .replace(/\u00a0/g, " ");
+      .replace(/\u00a0/g, " ")
+      .replace(/[ \t\r\n]+/g, " ");
 
     if (text) {
-      runs.push(
-        new TextRun({
-          text,
-          font: "Aptos",
-          size: 24,
-          bold: inherited.bold || false,
-          italics: inherited.italics || false,
-          underline: inherited.underline ? {} : undefined
-        })
-      );
+      runs.push({
+        text,
+        formatting: { ...inherited }
+      });
     }
 
     return runs;
@@ -120,20 +114,15 @@ function getInlineWordRuns(node, inherited = {}) {
 
   const tag = node.tagName.toLowerCase();
 
-  // Preserve line breaks.
   if (tag === "br") {
-    runs.push(
-      new TextRun({
-        text: "\n",
-        font: "Aptos",
-        size: 24
-      })
-    );
+    runs.push({
+      text: "\n",
+      formatting: { ...inherited }
+    });
 
     return runs;
   }
 
-  // Detect HTML tags and inline CSS formatting.
   const computedStyle = window.getComputedStyle(node);
 
   const fontWeight =
@@ -162,7 +151,6 @@ function getInlineWordRuns(node, inherited = {}) {
     underline: inherited.underline || isUnderline
   };
 
-  // Recursively process nested inline elements.
   for (const child of [...node.childNodes]) {
     runs.push(
       ...getInlineWordRuns(child, formatting)
