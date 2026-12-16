@@ -84,6 +84,95 @@ function paragraph(text, options = {}) {
 }
 
 /* =========================================================
+   INLINE HTML FORMATTING FOR WORD
+   Preserves bold, italic and underline formatting.
+========================================================= */
+
+function getInlineWordRuns(node, inherited = {}) {
+  const { TextRun } = D();
+
+  const runs = [];
+
+  // Handle plain text.
+  if (node.nodeType === Node.TEXT_NODE) {
+    const text = node.textContent
+      .replace(/\u00a0/g, " ");
+
+    if (text) {
+      runs.push(
+        new TextRun({
+          text,
+          font: "Aptos",
+          size: 24,
+          bold: inherited.bold || false,
+          italics: inherited.italics || false,
+          underline: inherited.underline ? {} : undefined
+        })
+      );
+    }
+
+    return runs;
+  }
+
+  if (node.nodeType !== Node.ELEMENT_NODE) {
+    return runs;
+  }
+
+  const tag = node.tagName.toLowerCase();
+
+  // Preserve line breaks.
+  if (tag === "br") {
+    runs.push(
+      new TextRun({
+        text: "\n",
+        font: "Aptos",
+        size: 24
+      })
+    );
+
+    return runs;
+  }
+
+  // Detect HTML tags and inline CSS formatting.
+  const computedStyle = window.getComputedStyle(node);
+
+  const fontWeight =
+    computedStyle.fontWeight ||
+    node.style.fontWeight ||
+    "";
+
+  const isBold =
+    tag === "strong" ||
+    tag === "b" ||
+    fontWeight === "bold" ||
+    Number(fontWeight) >= 600;
+
+  const isItalic =
+    tag === "em" ||
+    tag === "i" ||
+    computedStyle.fontStyle === "italic";
+
+  const isUnderline =
+    tag === "u" ||
+    computedStyle.textDecorationLine?.includes("underline");
+
+  const formatting = {
+    bold: inherited.bold || isBold,
+    italics: inherited.italics || isItalic,
+    underline: inherited.underline || isUnderline
+  };
+
+  // Recursively process nested inline elements.
+  for (const child of [...node.childNodes]) {
+    runs.push(
+      ...getInlineWordRuns(child, formatting)
+    );
+  }
+
+  return runs;
+}
+
+/* =========================================================
    3. SVG TO PNG
 ========================================================= */
 
@@ -957,52 +1046,99 @@ async function walk(node, blocks) {
     return;
   }
 
-// Paragraphs, captions and lists
-if (
-  tag === "p" ||
-  tag === "li" ||
-  tag === "small" ||
-  tag === "figcaption"
-) {
-  const text = node.innerText?.trim();
+  // Paragraphs, captions and lists
+  if (
+    tag === "p" ||
+    tag === "li" ||
+    tag === "small" ||
+    tag === "figcaption"
+  ) {
+    const isRecommendation = Boolean(
+      node.closest("#recommendations")
+    );
 
-  if (text) {
-    const isRecommendation =
-      !!node.closest("#recommendations");
+    const runs = [];
 
-    const options = {
-      bold: isRecommendation
-    };
-
+    // Preserve numbering for ordered lists.
     if (tag === "li") {
-      options.bullet = { level: 0 };
+      const parentTag =
+        node.parentElement?.tagName?.toLowerCase();
+
+      if (parentTag === "ol") {
+        const listItems = [
+          ...node.parentElement.children
+        ].filter(
+          child =>
+            child.tagName.toLowerCase() === "li"
+        );
+
+        const startNumber =
+          Number(
+            node.parentElement.getAttribute("start")
+          ) || 1;
+
+        const customValue =
+          Number(node.getAttribute("value"));
+
+        const itemIndex = listItems.indexOf(node);
+
+        const number = node.hasAttribute("value")
+          ? customValue
+          : startNumber + itemIndex;
+
+        runs.push(
+          new TextRun({
+            text: `${number}. `,
+            font: "Aptos",
+            size: 24,
+            bold: isRecommendation
+          })
+        );
+
+      } else if (parentTag === "ul") {
+        // Keep unordered lists as bullets.
+      }
     }
 
-    blocks.push(
-      paragraph(text, options)
-    );
-  }
+    // Extract all inline formatting from the HTML.
+    for (const child of [...node.childNodes]) {
+      runs.push(
+        ...getInlineWordRuns(child, {
+          bold: isRecommendation
+        })
+      );
+    }
 
-  return;
-}
+    // Skip empty paragraphs.
+    if (runs.length) {
+      const paragraphOptions = {
+        alignment: "both",
 
-  // Spacing between Appendix E reference tables
-  if (node.classList?.contains("appendix-table-spacer")) {
-    blocks.push(
-      new Paragraph({
         spacing: {
-          before: 0,
-          after: 220
+          after: 100,
+          line: 300
         },
-        children: [
-          new TextRun({ text: " " })
-        ]
-      })
-    );
+
+        children: runs
+      };
+
+      // Retain bullet formatting for unordered lists.
+      if (
+        tag === "li" &&
+        node.parentElement?.tagName?.toLowerCase() === "ul"
+      ) {
+        paragraphOptions.bullet = {
+          level: 0
+        };
+      }
+
+      blocks.push(
+        new Paragraph(paragraphOptions)
+      );
+    }
 
     return;
   }
-
   // Continue through other containers
   for (const child of [...node.children]) {
     await walk(child, blocks);
