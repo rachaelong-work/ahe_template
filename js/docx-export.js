@@ -1111,14 +1111,14 @@ async function walk(node, blocks) {
 
     // Skip empty paragraphs.
     if (runs.length) {
-      const paragraphOptions = {
-        alignment: "both",
-
+         const paragraphOptions = {
+        alignment: "left",
+      
         spacing: {
           after: 100,
           line: 300
         },
-
+      
         children: runs
       };
 
@@ -1257,7 +1257,7 @@ export async function createDocxBlob(reportNodes) {
           },
 
           paragraph: {
-            alignment: "both",
+            alignment: "left",
             spacing: {
               after: 100,
               line: 300
