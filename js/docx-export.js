@@ -1088,45 +1088,110 @@ async function walk(node, blocks) {
       }
     }
 
-    // Extract all inline formatting from the HTML.
-    for (const child of [...node.childNodes]) {
-      runs.push(
-        ...getInlineWordRuns(child, {
-          bold: isRecommendation
-        })
-      );
+// Extract and preserve inline formatting.
+const inlineRuns = [];
+
+for (const child of [...node.childNodes]) {
+  inlineRuns.push(
+    ...getInlineWordRuns(child, {
+      bold: isRecommendation
+    })
+  );
+}
+
+// Clean whitespace across formatting boundaries.
+let combinedText = "";
+
+for (const run of inlineRuns) {
+  combinedText += run.text;
+}
+
+combinedText = combinedText
+  .replace(/\u00a0/g, " ")
+  .replace(/[ \t\r\n]+/g, " ")
+  .trim();
+
+// Rebuild the runs while retaining their formatting.
+const cleanRuns = [];
+let remainingText = combinedText;
+
+for (const run of inlineRuns) {
+  if (!remainingText) break;
+
+  const originalText = run.text
+    .replace(/\u00a0/g, " ")
+    .replace(/[ \t\r\n]+/g, " ");
+
+  const text = originalText.trim();
+
+  if (!text) continue;
+
+  const index = remainingText.indexOf(text);
+
+  if (index === -1) continue;
+
+  if (index > 0) {
+    const previousRun = cleanRuns[cleanRuns.length - 1];
+
+    if (previousRun) {
+      previousRun.text += " ";
     }
-
-    // Skip empty paragraphs.
-    if (runs.length) {
-         const paragraphOptions = {
-        alignment: "left",
-      
-        spacing: {
-          after: 100,
-          line: 300
-        },
-      
-        children: runs
-      };
-
-      // Retain bullet formatting for unordered lists.
-      if (
-        tag === "li" &&
-        node.parentElement?.tagName?.toLowerCase() === "ul"
-      ) {
-        paragraphOptions.bullet = {
-          level: 0
-        };
-      }
-
-      blocks.push(
-        new Paragraph(paragraphOptions)
-      );
-    }
-
-    return;
   }
+
+  cleanRuns.push({
+    text,
+    formatting: run.formatting
+  });
+
+  remainingText = remainingText.slice(
+    index + text.length
+  ).trimStart();
+}
+
+const wordRuns = cleanRuns.map(run =>
+  new TextRun({
+    text: run.text,
+    font: "Aptos",
+    size: 24,
+    bold: run.formatting.bold,
+    italics: run.formatting.italics,
+    underline: run.formatting.underline ? {} : undefined
+  })
+);
+
+if (tag === "li" && node.parentElement?.tagName?.toLowerCase() === "ol") {
+  wordRuns.unshift(
+    new TextRun({
+      text: `${number}. `,
+      font: "Aptos",
+      size: 24,
+      bold: isRecommendation
+    })
+  );
+}
+
+if (wordRuns.length) {
+  const paragraphOptions = {
+    alignment: "left",
+    spacing: {
+      after: 100,
+      line: 300
+    },
+    children: wordRuns
+  };
+
+  if (
+    tag === "li" &&
+    node.parentElement?.tagName?.toLowerCase() === "ul"
+  ) {
+    paragraphOptions.bullet = { level: 0 };
+  }
+
+  blocks.push(new Paragraph(paragraphOptions));
+}
+
+return;
+     
   // Continue through other containers
   for (const child of [...node.children]) {
     await walk(child, blocks);
