@@ -54,6 +54,11 @@ function toWordHexColor(value, fallback = "66798A") {
 function paragraph(text, options = {}) {
   const { Paragraph, TextRun } = D();
 
+  const {
+    bold = false,
+    ...paragraphOptions
+  } = options;
+
   return new Paragraph({
     alignment: "both",
 
@@ -62,7 +67,7 @@ function paragraph(text, options = {}) {
       line: 300
     },
 
-    ...options,
+    ...paragraphOptions,
 
     children: [
       new TextRun({
@@ -71,12 +76,12 @@ function paragraph(text, options = {}) {
           .replace(/\s+/g, " ")
           .trim(),
         font: "Aptos",
-        size: 24
+        size: 24,
+        bold
       })
     ]
   });
 }
-
 
 /* =========================================================
    3. SVG TO PNG
@@ -952,57 +957,34 @@ async function walk(node, blocks) {
     return;
   }
 
-   // Paragraphs, captions and lists
-  if (
-    tag === "p" ||
-    tag === "li" ||
-    tag === "small" ||
-    tag === "figcaption"
-  ) {
-    const text = node.innerText?.trim();
+// Paragraphs, captions and lists
+if (
+  tag === "p" ||
+  tag === "li" ||
+  tag === "small" ||
+  tag === "figcaption"
+) {
+  const text = node.innerText?.trim();
 
-    if (text) {
-      let paragraphText = text;
-      let paragraphOptions = {};
+  if (text) {
+    const isRecommendation =
+      !!node.closest("#recommendations");
 
-      if (tag === "li") {
-        const parentTag = node.parentElement?.tagName?.toLowerCase();
+    const options = {
+      bold: isRecommendation
+    };
 
-        if (parentTag === "ol") {
-          // Numbered list (e.g. References)
-          const listItems = [
-            ...node.parentElement.children
-          ].filter(
-            child => child.tagName.toLowerCase() === "li"
-          );
-
-          const startNumber =
-            Number(node.parentElement.getAttribute("start")) || 1;
-
-          const customValue = Number(node.getAttribute("value"));
-
-          const itemIndex = listItems.indexOf(node);
-
-          const number = node.hasAttribute("value")
-            ? customValue
-            : startNumber + itemIndex;
-
-          paragraphText = `${number}. ${text}`;
-        } else {
-          // Bulleted list
-          paragraphOptions = {
-            bullet: { level: 0 }
-          };
-        }
-      }
-
-      blocks.push(
-        paragraph(paragraphText, paragraphOptions)
-      );
+    if (tag === "li") {
+      options.bullet = { level: 0 };
     }
 
-    return;
+    blocks.push(
+      paragraph(text, options)
+    );
   }
+
+  return;
+}
 
   // Spacing between Appendix E reference tables
   if (node.classList?.contains("appendix-table-spacer")) {
