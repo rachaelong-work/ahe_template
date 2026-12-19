@@ -1,15 +1,21 @@
+
 /**
  * AHE Corporate Health & Fitness Report Generator
  * DOCX Export
  *
+ * Features:
  * - A4 page layout
  * - Aptos font
  * - Word-compatible tables
  * - Repeating table headers
+ * - Colspan and rowspan support
  * - SVG charts converted to PNG
  * - Preserved chart colours
  * - White chart backgrounds
  * - Word-compatible legends
+ * - Preserved inline formatting
+ * - Ordered and unordered lists
+ * - Automatic page numbers in bottom-right footer
  */
 
 const D = () => window.docx;
@@ -83,8 +89,9 @@ function paragraph(text, options = {}) {
   });
 }
 
+
 /* =========================================================
-   INLINE HTML FORMATTING FOR WORD
+   3. INLINE HTML FORMATTING FOR WORD
    Preserves bold, italic and underline formatting.
 ========================================================= */
 
@@ -160,8 +167,9 @@ function getInlineWordRuns(node, inherited = {}) {
   return runs;
 }
 
+
 /* =========================================================
-   3. SVG TO PNG
+   4. SVG TO PNG
 ========================================================= */
 
 async function svgToPng(svg) {
@@ -189,10 +197,7 @@ async function svgToPng(svg) {
   clone.setAttribute("width", width);
   clone.setAttribute("height", height);
 
-  /*
-   * Copy styles before adding any new SVG elements.
-   * This preserves the original element correspondence.
-   */
+  // Copy styles before adding new SVG elements.
 
   const originals = [
     svg,
@@ -231,9 +236,7 @@ async function svgToPng(svg) {
     });
   });
 
-  /*
-   * Add a white background AFTER style copying.
-   */
+  // Add white background after style copying.
 
   const background = document.createElementNS(
     "http://www.w3.org/2000/svg",
@@ -280,6 +283,10 @@ async function svgToPng(svg) {
 
     const context = canvas.getContext("2d");
 
+    if (!context) {
+      throw new Error("Unable to create chart canvas.");
+    }
+
     context.fillStyle = "#ffffff";
 
     context.fillRect(
@@ -312,7 +319,7 @@ async function svgToPng(svg) {
 
 
 /* =========================================================
-   4. WORD TABLES
+   5. WORD TABLES
    Supports colspan AND rowspan.
 ========================================================= */
 
@@ -332,6 +339,7 @@ function getCellRowSpan(cell) {
 
 function getCellBackground(cell, rowIndex) {
   const computed = window.getComputedStyle(cell);
+
   const background =
     computed.backgroundColor ||
     cell.style.backgroundColor ||
@@ -391,9 +399,7 @@ function wordTable(tableElement) {
 
   if (!sourceRows.length) return null;
 
-  /*
-   * STEP 1: Determine the complete table grid.
-   */
+  // Determine complete table grid.
 
   const columnCount = Math.max(
     1,
@@ -419,13 +425,7 @@ function wordTable(tableElement) {
         : baseWidth
   );
 
-  /*
-   * STEP 2: Track vertical merges.
-   *
-   * A rowspan cell occupies its column in subsequent
-   * rows. Word requires a continuation cell in that
-   * same position, otherwise later cells shift left.
-   */
+  // Track vertically merged cells.
 
   const activeMerges = new Map();
 
@@ -446,16 +446,19 @@ function wordTable(tableElement) {
         columnSpan: span,
         verticalMerge: VerticalMergeType.CONTINUE,
         verticalAlign: "center",
+
         width: {
           size: cellWidth(start, span),
           type: WidthType.DXA
         },
+
         margins: {
           top: 75,
           bottom: 75,
           left: 90,
           right: 90
         },
+
         children: [
           new Paragraph({
             children: []
@@ -563,12 +566,6 @@ function wordTable(tableElement) {
       });
     }
 
-    /*
-     * Process each column from left to right.
-     * Insert vertical continuation cells wherever
-     * an earlier row has an active rowspan.
-     */
-
     let sourceIndex = 0;
 
     while (
@@ -631,10 +628,7 @@ function wordTable(tableElement) {
       column += span;
     }
 
-    /*
-     * Handle any remaining vertically merged cells
-     * at the end of the source row.
-     */
+    // Handle remaining vertically merged cells.
 
     while (column < columnCount) {
       const merge = activeMerges.get(column);
@@ -677,22 +671,21 @@ function wordTable(tableElement) {
     });
   });
 
-  /*
-   * STEP 3: Build the Word table.
-   */
-
   return new Table({
     rows,
+
     width: {
       size: totalTableWidth,
       type: WidthType.DXA
     },
+
     columnWidths
   });
 }
 
+
 /* =========================================================
-   5. HEADINGS
+   6. HEADINGS
 ========================================================= */
 
 function headingParagraph(node) {
@@ -705,7 +698,6 @@ function headingParagraph(node) {
   const tag = node.tagName.toLowerCase();
   const headingText = (node.innerText || "").trim();
 
-  // Treat Appendices as a main report heading in Word.
   const isAppendices =
     headingText.toLowerCase() === "appendices";
 
@@ -751,7 +743,7 @@ function headingParagraph(node) {
 
 
 /* =========================================================
-   6. WORD LEGENDS
+   7. WORD LEGENDS
 ========================================================= */
 
 function wordLegend(node) {
@@ -760,7 +752,6 @@ function wordLegend(node) {
     TextRun
   } = D();
 
-  // Read only direct legend items to avoid duplicating nested spans.
   const items = [
     ...node.querySelectorAll(":scope > .legend-item")
   ];
@@ -797,6 +788,7 @@ function wordLegend(node) {
         bold: true,
         size: 18
       }),
+
       new TextRun({
         text: ` ${label}`,
         color: "34495E",
@@ -810,15 +802,16 @@ function wordLegend(node) {
       runs.push(new TextRun({ text: "     " }));
     }
 
-    // Keep each Word legend line to a maximum of three entries.
     if (itemCount % 3 === 0) {
       paragraphs.push(
         new Paragraph({
           alignment: "center",
+
           spacing: {
             before: 50,
             after: 50
           },
+
           children: runs
         })
       );
@@ -831,10 +824,12 @@ function wordLegend(node) {
     paragraphs.push(
       new Paragraph({
         alignment: "center",
+
         spacing: {
           before: 50,
           after: 100
         },
+
         children: runs
       })
     );
@@ -845,7 +840,7 @@ function wordLegend(node) {
 
 
 /* =========================================================
-   7. SVG CHART EXPORT
+   8. SVG CHART EXPORT
 ========================================================= */
 
 async function wordChart(svg) {
@@ -892,7 +887,7 @@ async function wordChart(svg) {
 
 
 /* =========================================================
-   8. HTML TO WORD CONVERSION
+   9. HTML TO WORD CONVERSION
 ========================================================= */
 
 async function walk(node, blocks) {
@@ -905,6 +900,7 @@ async function walk(node, blocks) {
   if (node.nodeType !== 1) return;
 
   // Start marked sections on a new page.
+
   if (node.classList?.contains("docx-page-break-before")) {
     blocks.push(
       new Paragraph({
@@ -917,15 +913,18 @@ async function walk(node, blocks) {
   const tag = node.tagName.toLowerCase();
 
   // Headings
+
   if (/^h[1-5]$/.test(tag)) {
     blocks.push(headingParagraph(node));
     return;
   }
 
   // SVG charts
+
   if (tag === "svg") {
     try {
       blocks.push(await wordChart(node));
+
     } catch (error) {
       console.error("Unable to export SVG chart:", error);
 
@@ -940,6 +939,7 @@ async function walk(node, blocks) {
   }
 
   // HTML tables
+
   if (tag === "table") {
     const converted = wordTable(node);
 
@@ -951,6 +951,7 @@ async function walk(node, blocks) {
   }
 
   // Report sections
+
   if (
     tag === "section" &&
     node.classList.contains("reportsection")
@@ -962,10 +963,12 @@ async function walk(node, blocks) {
         new Paragraph({
           heading: HeadingLevel.HEADING_1,
           keepNext: true,
+
           spacing: {
             before: 260,
             after: 110
           },
+
           children: [
             new TextRun({
               text: heading.innerText.trim(),
@@ -988,6 +991,7 @@ async function walk(node, blocks) {
   }
 
   // Body-composition legend groups
+
   if (node.classList.contains("body-legend")) {
     const heading = node.querySelector(":scope > strong");
 
@@ -995,6 +999,7 @@ async function walk(node, blocks) {
       blocks.push(
         paragraph(heading.innerText.trim(), {
           bold: true,
+
           spacing: {
             before: 100,
             after: 35
@@ -1013,6 +1018,7 @@ async function walk(node, blocks) {
   }
 
   // Body-composition legend wrapper
+
   if (node.classList.contains("body-legends")) {
     for (const child of [...node.children]) {
       await walk(child, blocks);
@@ -1022,12 +1028,14 @@ async function walk(node, blocks) {
   }
 
   // Standard chart legends
+
   if (node.classList.contains("legend")) {
     blocks.push(...wordLegend(node));
     return;
   }
 
   // Paragraphs, captions and lists
+
   if (
     tag === "p" ||
     tag === "li" ||
@@ -1041,6 +1049,7 @@ async function walk(node, blocks) {
     let listNumberPrefix = "";
 
     // Ordered-list numbering
+
     if (tag === "li") {
       const parentTag =
         node.parentElement?.tagName?.toLowerCase();
@@ -1066,6 +1075,7 @@ async function walk(node, blocks) {
     }
 
     // Extract inline HTML formatting.
+
     const inlineRuns = [];
 
     for (const child of [...node.childNodes]) {
@@ -1077,6 +1087,7 @@ async function walk(node, blocks) {
     }
 
     // Clean whitespace while retaining formatting.
+
     const totalText = inlineRuns
       .map(run => run.text)
       .join("")
@@ -1106,6 +1117,7 @@ async function walk(node, blocks) {
       if (position === -1) continue;
 
       // Preserve a single space between inline elements.
+
       if (
         position > textPosition &&
         cleanRuns.length > 0
@@ -1127,6 +1139,7 @@ async function walk(node, blocks) {
     const wordRuns = [];
 
     // Add ordered-list number exactly once.
+
     if (listNumberPrefix) {
       wordRuns.push(
         new TextRun({
@@ -1139,6 +1152,7 @@ async function walk(node, blocks) {
     }
 
     // Convert cleaned runs into Word runs.
+
     for (const run of cleanRuns) {
       wordRuns.push(
         new TextRun({
@@ -1147,6 +1161,7 @@ async function walk(node, blocks) {
           size: 24,
           bold: run.formatting.bold || false,
           italics: run.formatting.italics || false,
+
           underline: run.formatting.underline
             ? {}
             : undefined
@@ -1157,14 +1172,17 @@ async function walk(node, blocks) {
     if (wordRuns.length) {
       const paragraphOptions = {
         alignment: "left",
+
         spacing: {
           after: 100,
           line: 300
         },
+
         children: wordRuns
       };
 
       // Preserve unordered-list bullets.
+
       if (
         tag === "li" &&
         node.parentElement?.tagName?.toLowerCase() === "ul"
@@ -1183,13 +1201,15 @@ async function walk(node, blocks) {
   }
 
   // Continue through other containers.
+
   for (const child of [...node.children]) {
     await walk(child, blocks);
   }
 }
 
+
 /* =========================================================
-   9. CREATE DOCX
+   10. CREATE DOCX
 ========================================================= */
 
 export async function createDocxBlob(reportNodes) {
@@ -1199,54 +1219,72 @@ export async function createDocxBlob(reportNodes) {
     );
   }
 
-const {
-  Document,
-  Packer,
-  Paragraph,
-  TextRun,
-  HeadingLevel,
-  Footer,
-  PageNumber
-} = D();
+  const {
+    Document,
+    Packer,
+    Paragraph,
+    TextRun,
+    HeadingLevel,
+    Footer,
+    PageNumber,
+    AlignmentType
+  } = D();
 
   const content = [];
 
-   // Automatic page numbering in the bottom-right corner.
-const pageFooter = new Footer({
-  children: [
-    new Paragraph({
-      alignment: "right",
 
-      spacing: {
-        before: 0,
-        after: 0
-      },
+  /* -------------------------------------------------------
+     AUTOMATIC PAGE NUMBERING
 
-      children: [
-        new TextRun({
-          text: "Page ",
-          font: "Aptos",
-          size: 18,
-          color: "66798A"
-        }),
+     IMPORTANT:
+     - PageNumber.CURRENT must be inside a TextRun.
+     - Footer must be attached to the section itself.
+     - Footer must NOT be nested inside properties.
+  ------------------------------------------------------- */
 
-        new TextRun({
-          children: [
-            PageNumber.CURRENT
-          ],
-          font: "Aptos",
-          size: 18,
-          color: "66798A"
-        })
-      ]
-    })
-  ]
-});
+  const pageFooter = new Footer({
+    children: [
+      new Paragraph({
+        alignment: AlignmentType
+          ? AlignmentType.RIGHT
+          : "right",
+
+        spacing: {
+          before: 0,
+          after: 0
+        },
+
+        children: [
+          new TextRun({
+            text: "Page ",
+            font: "Aptos",
+            size: 18,
+            color: "66798A"
+          }),
+
+          new TextRun({
+            children: [
+              PageNumber.CURRENT
+            ],
+            font: "Aptos",
+            size: 18,
+            color: "66798A"
+          })
+        ]
+      })
+    ]
+  });
+
+
+  /* -------------------------------------------------------
+     BUILD REPORT CONTENT
+  ------------------------------------------------------- */
 
   for (let index = 0; index < reportNodes.length; index++) {
     const report = reportNodes[index];
 
-    // New page for each additional agency
+    // New page for each additional agency.
+
     if (index > 0) {
       content.push(
         new Paragraph({
@@ -1264,7 +1302,8 @@ const pageFooter = new Footer({
       );
     }
 
-    // Cover title
+    // Cover title.
+
     const cover = report.querySelector(".cover");
 
     if (cover) {
@@ -1297,7 +1336,8 @@ const pageFooter = new Footer({
       }
     }
 
-    // Main report
+    // Main report.
+
     for (const child of [...report.children]) {
       if (
         child !== cover &&
@@ -1307,14 +1347,20 @@ const pageFooter = new Footer({
       }
     }
 
-    // Footer
-    const footer =
+    // Existing report footer text, if present.
+
+    const reportFooter =
       report.querySelector("footer")?.innerText;
 
-    if (footer) {
-      content.push(paragraph(footer));
+    if (reportFooter) {
+      content.push(paragraph(reportFooter));
     }
   }
+
+
+  /* -------------------------------------------------------
+     CREATE WORD DOCUMENT
+  ------------------------------------------------------- */
 
   const document = new Document({
     creator: "AHE Corporate Report Generator",
@@ -1329,11 +1375,12 @@ const pageFooter = new Footer({
         document: {
           run: {
             font: "Aptos",
-            size: 24 // 12 pt
+            size: 24
           },
 
           paragraph: {
             alignment: "left",
+
             spacing: {
               after: 100,
               line: 300
@@ -1346,7 +1393,7 @@ const pageFooter = new Footer({
             font: "Aptos",
             bold: true,
             color: "073B68",
-            size: 32 // 16 pt
+            size: 32
           },
 
           paragraph: {
@@ -1363,7 +1410,7 @@ const pageFooter = new Footer({
             font: "Aptos",
             bold: true,
             color: "176FA5",
-            size: 24 // 12 pt
+            size: 24
           },
 
           paragraph: {
@@ -1377,31 +1424,39 @@ const pageFooter = new Footer({
       }
     },
 
-  sections: [
-  {
-    properties: {
-      page: {
-        size: {
-          width: 11906,
-          height: 16838
+    sections: [
+      {
+        properties: {
+          page: {
+            size: {
+              width: 11906,
+              height: 16838
+            },
+
+            margin: {
+              top: 850,
+              right: 850,
+              bottom: 850,
+              left: 850
+            },
+
+            // Start automatic page numbering at 1.
+            pageNumbers: {
+              start: 1
+            }
+          }
         },
 
-        margin: {
-          top: 850,
-          right: 850,
-          bottom: 850,
-          left: 850
-        }
-      },
+        // IMPORTANT:
+        // Footers belong here, as a sibling of properties.
 
-      footers: {
-        default: pageFooter
+        footers: {
+          default: pageFooter
+        },
+
+        children: content
       }
-    },
-
-    children: content
-  }
-]
+    ]
   });
 
   return Packer.toBlob(document);
@@ -1409,7 +1464,7 @@ const pageFooter = new Footer({
 
 
 /* =========================================================
-   10. DOWNLOAD WORD
+   11. DOWNLOAD WORD
 ========================================================= */
 
 export async function exportReportsToDocx(
