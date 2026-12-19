@@ -1230,7 +1230,14 @@ const pageFooter = new Footer({
           color: "66798A"
         }),
 
-        PageNumber.CURRENT
+        new TextRun({
+          children: [
+            PageNumber.CURRENT
+          ],
+          font: "Aptos",
+          size: 18,
+          color: "66798A"
+        })
       ]
     })
   ]
