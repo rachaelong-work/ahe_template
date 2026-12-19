@@ -1242,38 +1242,31 @@ export async function createDocxBlob(reportNodes) {
      - Footer must NOT be nested inside properties.
   ------------------------------------------------------- */
 
-  const pageFooter = new Footer({
-    children: [
-      new Paragraph({
-        alignment: AlignmentType
-          ? AlignmentType.RIGHT
-          : "right",
+const pageFooter = new Footer({
+  children: [
+    new Paragraph({
+      alignment: AlignmentType
+        ? AlignmentType.RIGHT
+        : "right",
 
-        spacing: {
-          before: 0,
-          after: 0
-        },
+      spacing: {
+        before: 0,
+        after: 0
+      },
 
-        children: [
-          new TextRun({
-            text: "Page ",
-            font: "Aptos",
-            size: 18,
-            color: "66798A"
-          }),
-
-          new TextRun({
-            children: [
-              PageNumber.CURRENT
-            ],
-            font: "Aptos",
-            size: 18,
-            color: "66798A"
-          })
-        ]
-      })
-    ]
-  });
+      children: [
+        new TextRun({
+          children: [
+            PageNumber.CURRENT
+          ],
+          font: "Aptos",
+          size: 18,
+          color: "000000"
+        })
+      ]
+    })
+  ]
+});
 
 
   /* -------------------------------------------------------
