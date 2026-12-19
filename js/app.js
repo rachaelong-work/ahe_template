@@ -251,12 +251,16 @@ function metadata(name) {
 function build(name = $("agencySelect").value) {
   const records = selectedRecords(name);
 
-  if (!records.length) {
-    $("overview").textContent =
-      "Import a Tableau CSV or enter participant rows first.";
+if (!records.length) {
+    const summary = $("datasetSummary");
+
+    if (summary) {
+        summary.textContent =
+            "Import a Tableau CSV or enter participant rows first.";
+    }
 
     return null;
-  }
+}
 
   renderReport(
     records,
