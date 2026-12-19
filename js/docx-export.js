@@ -1199,15 +1199,42 @@ export async function createDocxBlob(reportNodes) {
     );
   }
 
-  const {
-    Document,
-    Packer,
-    Paragraph,
-    TextRun,
-    HeadingLevel
-  } = D();
+const {
+  Document,
+  Packer,
+  Paragraph,
+  TextRun,
+  HeadingLevel,
+  Footer,
+  PageNumber
+} = D();
 
   const content = [];
+
+   // Automatic page numbering in the bottom-right corner.
+const pageFooter = new Footer({
+  children: [
+    new Paragraph({
+      alignment: "right",
+
+      spacing: {
+        before: 0,
+        after: 0
+      },
+
+      children: [
+        new TextRun({
+          text: "Page ",
+          font: "Aptos",
+          size: 18,
+          color: "66798A"
+        }),
+
+        PageNumber.CURRENT
+      ]
+    })
+  ]
+});
 
   for (let index = 0; index < reportNodes.length; index++) {
     const report = reportNodes[index];
@@ -1343,27 +1370,31 @@ export async function createDocxBlob(reportNodes) {
       }
     },
 
-    sections: [
-      {
-        properties: {
-          page: {
-            size: {
-              width: 11906,
-              height: 16838
-            },
-
-            margin: {
-              top: 850,
-              right: 850,
-              bottom: 850,
-              left: 850
-            }
-          }
+  sections: [
+  {
+    properties: {
+      page: {
+        size: {
+          width: 11906,
+          height: 16838
         },
 
-        children: content
+        margin: {
+          top: 850,
+          right: 850,
+          bottom: 850,
+          left: 850
+        }
+      },
+
+      footers: {
+        default: pageFooter
       }
-    ]
+    },
+
+    children: content
+  }
+]
   });
 
   return Packer.toBlob(document);
