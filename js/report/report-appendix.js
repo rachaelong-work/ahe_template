@@ -1117,15 +1117,17 @@ export function appendix(records, model, meta = {}) {
 
     <h5>Body Composition</h5>
 
-    <p>
-      BMI categories use &lt;18.5, 18.5–22.9 and
-      &gt;22.9 kg/m². PBF categories use male 10–20%
-      and female 18–28%. SMM uses the supplied SMM
-      Indicator. Sedentary categories are low &lt;6 hours,
-      moderate 6–8 hours inclusive and high &gt;8 hours
-      per day. Percentages exclude missing and
-      unclassifiable responses.
-    </p>
+<p>
+  BMI categories follow the following classification:
+  underweight (&lt;18.5 kg/m²), normal weight
+  (18.5–24.9 kg/m²), overweight (25.0–29.9 kg/m²)
+  and obese (≥30.0 kg/m²). PBF categories use male
+  10–20% and female 18–28%. SMM uses the supplied
+  SMM Indicator. Sedentary categories are low
+  &lt;6 hours, moderate 6–8 hours inclusive and high
+  &gt;8 hours per day. Percentages exclude missing
+  and unclassifiable responses.
+</p>
 
     <h5>Blood Pressure</h5>
 
