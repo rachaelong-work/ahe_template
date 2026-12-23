@@ -1,18 +1,49 @@
+
+/**
+ * Health, body-composition and reusable report tables.
+ *
+ * BMI classification follows WHO categories:
+ * - Underweight: BMI <18.5
+ * - Normal weight: BMI 18.5–24.9
+ * - Overweight: BMI 25.0–29.9
+ * - Obese: BMI >=30
+ *
+ * SMM and PBF retain their existing classifications.
+ */
+
+import { categorySummary } from "../assessment-analysis.js";
+
+import {
+  C,
+  esc,
+  fmt,
+  figure,
+  svgLegend,
+  table
+} from "./report-utils.js";
+
+
 /* =========================================================
-   BMI CLASSIFICATION — WHO CATEGORIES
+   1. BMI CLASSIFICATION — WHO CATEGORIES
 ========================================================= */
 
 function getBMIClassification(record) {
-  // Prefer the actual numeric BMI measurement.
+  const rawBMI = record?.bmi;
+
+  if (
+    rawBMI == null ||
+    String(rawBMI).trim() === ""
+  ) {
+    return "";
+  }
+
   const bmi = Number(
-    String(record.bmi ?? "")
+    String(rawBMI)
       .replace(/,/g, "")
       .trim()
   );
 
   if (
-    record.bmi == null ||
-    String(record.bmi).trim() === "" ||
     !Number.isFinite(bmi) ||
     bmi <= 0
   ) {
@@ -34,12 +65,56 @@ function getBMIClassification(record) {
   return "Obese";
 }
 
-/** Health, body-composition and reusable report tables. */
-import { categorySummary } from "../assessment-analysis.js";
-import { C, esc, fmt, figure, svgLegend, table } from "./report-utils.js";
+
+/* =========================================================
+   2. NORMALISE CATEGORY VALUES
+========================================================= */
+
+function normaliseTableValue(value) {
+  if (value == null) return "";
+
+  if (typeof value === "object") {
+    const candidate =
+      value.label ??
+      value.name ??
+      value.value ??
+      value.category ??
+      value.text ??
+      value.display ??
+      "";
+
+    return String(candidate).trim();
+  }
+
+  return String(value).trim();
+}
+
+
+/**
+ * Returns the correct category for a record.
+ *
+ * BMI is recalculated from the numeric BMI measurement.
+ * Other categories use their existing source fields.
+ */
+function getRecordCategory(record, category) {
+  if (category === "bmiCat") {
+    return getBMIClassification(record);
+  }
+
+  return normaliseTableValue(record[category]);
+}
+
+
+/* =========================================================
+   3. STACKED CATEGORY BAR CHART
+========================================================= */
 
 export function stackedCategoryBars(records, title) {
+
   const definitions = [
+
+    /* ---------------- SMM ---------------- */
+
     {
       key: "smmCat",
       label: "SMM",
@@ -56,6 +131,9 @@ export function stackedCategoryBars(records, title) {
         Over: C.green
       }
     },
+
+
+    /* ---------------- BMI ---------------- */
 
     {
       key: "bmiCat",
@@ -76,6 +154,9 @@ export function stackedCategoryBars(records, title) {
       }
     },
 
+
+    /* ---------------- PBF ---------------- */
+
     {
       key: "pbfCategory",
       label: "PBF",
@@ -92,44 +173,34 @@ export function stackedCategoryBars(records, title) {
         Over: C.red
       }
     }
+
   ];
 
-const summaries = definitions.map(def => {
 
-  let sourceRecords = records;
+  /* -------------------------------------------------------
+     BUILD CATEGORY SUMMARIES
 
-  // Recalculate BMI categories from numeric BMI values.
-  // This avoids relying on a potentially empty bmiCat field.
-  if (def.key === "bmiCat") {
-    sourceRecords = records.map(record => ({
-      ...record,
-      bmiCat: getBMIClassification(record)
-    }));
-  }
+     BMI is calculated directly from record.bmi.
+     SMM and PBF retain their existing category fields.
+  ------------------------------------------------------- */
 
-  const summary = categorySummary(
-    sourceRecords,
-    def.key
-  );
+  const summaries = definitions.map(def => {
 
-  return {
-    ...def,
-    summary,
+    let sourceRecords = records;
 
-    items: def.order.map(label => ({
-      label,
+    if (def.key === "bmiCat") {
+      sourceRecords = records.map(record => ({
+        ...record,
 
-      count:
-        summary.categories.find(
-          item =>
-            item.label.trim().toLowerCase() ===
-            label.trim().toLowerCase()
-        )?.count || 0,
+        bmiCat: getBMIClassification(record)
+      }));
+    }
 
-      color: def.colors[label]
-    }))
-  };
-});
+    const summary = categorySummary(
+      sourceRecords,
+      def.key
+    );
+
     return {
       ...def,
       summary,
@@ -139,13 +210,21 @@ const summaries = definitions.map(def => {
 
         count:
           summary.categories.find(
-            item => item.label === label
+            item =>
+              normaliseTableValue(item.label).toLowerCase() ===
+              label.toLowerCase()
           )?.count || 0,
 
         color: def.colors[label]
       }))
     };
+
   });
+
+
+  /* -------------------------------------------------------
+     CHART DIMENSIONS
+  ------------------------------------------------------- */
 
   const width = 1000;
   const left = 170;
@@ -155,13 +234,22 @@ const summaries = definitions.map(def => {
 
   const height = 35 + summaries.length * row;
 
+
+  /* -------------------------------------------------------
+     DRAW STACKED BARS
+  ------------------------------------------------------- */
+
   const content = summaries.map((group, index) => {
+
     const y = 12 + index * row;
 
     let x = left;
 
+
     // Draw the stacked bar.
+
     const bars = group.items.map(item => {
+
       const w = group.summary.n
         ? item.count / group.summary.n * plot
         : 0;
@@ -181,10 +269,14 @@ const summaries = definitions.map(def => {
       x += w;
 
       return rect;
+
     }).join("");
 
+
     // Display counts and percentages.
+
     const breakdown = group.items.map(item => {
+
       const percentage = group.summary.n
         ? item.count / group.summary.n * 100
         : 0;
@@ -195,9 +287,11 @@ const summaries = definitions.map(def => {
           font-weight="700"
         >${item.count.toLocaleString("en-SG")} (${fmt(percentage)}%)</tspan>
       `;
+
     }).join(`
       <tspan fill="#263746">  ·  </tspan>
     `);
+
 
     return `
       <text
@@ -226,10 +320,16 @@ const summaries = definitions.map(def => {
         font-weight="600"
       >${breakdown}</text>
     `;
+
   }).join("");
 
-  // Generate category legends.
+
+  /* -------------------------------------------------------
+     CATEGORY LEGENDS
+  ------------------------------------------------------- */
+
   const allLegendMarkup = summaries.map((group, index) => {
+
     const legendY = 12 + index * row + 90;
 
     return svgLegend(group.items, {
@@ -241,7 +341,13 @@ const summaries = definitions.map(def => {
       markerSize: 12,
       gap: 25
     }).markup;
+
   }).join("");
+
+
+  /* -------------------------------------------------------
+     FINAL CHART
+  ------------------------------------------------------- */
 
   const contentHeight = height + 30;
 
@@ -274,48 +380,57 @@ const summaries = definitions.map(def => {
 
     "BMI: Underweight <18.5, normal weight 18.5–24.9, overweight 25.0–29.9 and obese ≥30.0 kg/m². PBF: male 10–20%, female 18–28%. SMM uses the source SMM Indicator."
   );
-}
 
-function normaliseTableValue(value) {
-  if (value == null) return "";
-
-  if (typeof value === "object") {
-    const candidate =
-      value.label ??
-      value.name ??
-      value.value ??
-      value.category ??
-      value.text ??
-      value.display ??
-      "";
-
-    return String(candidate).trim();
-  }
-
-  return String(value).trim();
 }
 
 
+/* =========================================================
+   4. SUBGROUP TABLES
+   Age, sex and designation
+========================================================= */
 
-export function subgroupHTML(records, category, group, title) {
+export function subgroupHTML(
+  records,
+  category,
+  group,
+  title
+) {
+
   const matrix = new Map();
 
-  for (const record of records) {
-    const groupName = normaliseTableValue(record[group]);
-    const categoryName = normaliseTableValue(record[category]);
 
-    if (!groupName || !categoryName) continue;
+  /* -------------------------------------------------------
+     BUILD SUBGROUP MATRIX
+  ------------------------------------------------------- */
+
+  for (const record of records) {
+
+    const groupName = normaliseTableValue(
+      record[group]
+    );
+
+    const categoryName = getRecordCategory(
+      record,
+      category
+    );
+
+    if (!groupName || !categoryName) {
+      continue;
+    }
 
     if (!matrix.has(groupName)) {
       matrix.set(groupName, new Map());
     }
 
     const cells = matrix.get(groupName);
+
     cells.set(
       categoryName,
       (cells.get(categoryName) || 0) + 1
     );
+
   }
+
 
   if (!matrix.size) {
     return `
@@ -324,76 +439,138 @@ export function subgroupHTML(records, category, group, title) {
     `;
   }
 
+
+  /* -------------------------------------------------------
+     GROUP ORDER
+  ------------------------------------------------------- */
+
   const groupOrder = {
-    age: ["Under 30", "30–39", "40–49", "50–59", "60+"],
-    sex: ["Female", "Male"],
-    designation: ["Management", "Non-management"]
+
+    age: [
+      "Under 30",
+      "30–39",
+      "40–49",
+      "50–59",
+      "60+"
+    ],
+
+    sex: [
+      "Female",
+      "Male"
+    ],
+
+    designation: [
+      "Management",
+      "Non-management"
+    ]
+
   };
 
-const preferredCategoryOrder = {
-  bpCategory: [
-    "Normal",
-    "High-normal",
-    "Grade 1 hypertension",
-    "Grade 2 hypertension"
-  ],
 
-  smmCat: [
-    "Under",
-    "Normal",
-    "Over"
-  ],
+  /* -------------------------------------------------------
+     CATEGORY ORDER
+  ------------------------------------------------------- */
 
-  bmiCat: [
-    "Underweight",
-    "Normal weight",
-    "Overweight",
-    "Obese"
-  ],
+  const preferredCategoryOrder = {
 
-  pbfCategory: [
-    "Under",
-    "Normal",
-    "Over"
-  ]
-};
+    bpCategory: [
+      "Normal",
+      "High-normal",
+      "Grade 1 hypertension",
+      "Grade 2 hypertension"
+    ],
+
+    smmCat: [
+      "Under",
+      "Normal",
+      "Over"
+    ],
+
+    bmiCat: [
+      "Underweight",
+      "Normal weight",
+      "Overweight",
+      "Obese"
+    ],
+
+    pbfCategory: [
+      "Under",
+      "Normal",
+      "Over"
+    ]
+
+  };
+
+
+  /* -------------------------------------------------------
+     SORT CATEGORY COLUMNS
+  ------------------------------------------------------- */
 
   const categories = [
     ...new Set(
-      [...matrix.values()].flatMap(cells => [...cells.keys()])
+      [...matrix.values()].flatMap(
+        cells => [...cells.keys()]
+      )
     )
   ];
 
-  const categoryOrder = preferredCategoryOrder[category] || [];
+  const categoryOrder =
+    preferredCategoryOrder[category] || [];
 
   categories.sort((a, b) => {
+
     const ai = categoryOrder.indexOf(a);
     const bi = categoryOrder.indexOf(b);
 
-    if (ai !== -1 && bi !== -1) return ai - bi;
+    if (ai !== -1 && bi !== -1) {
+      return ai - bi;
+    }
+
     if (ai !== -1) return -1;
     if (bi !== -1) return 1;
 
-    return a.localeCompare(b, undefined, {
-      numeric: true
-    });
+    return a.localeCompare(
+      b,
+      undefined,
+      { numeric: true }
+    );
+
   });
 
+
+  /* -------------------------------------------------------
+     SORT GROUP ROWS
+  ------------------------------------------------------- */
+
   const groupNames = [...matrix.keys()];
-  const preferredGroupOrder = groupOrder[group] || [];
+
+  const preferredGroupOrder =
+    groupOrder[group] || [];
 
   groupNames.sort((a, b) => {
+
     const ai = preferredGroupOrder.indexOf(a);
     const bi = preferredGroupOrder.indexOf(b);
 
-    if (ai !== -1 && bi !== -1) return ai - bi;
+    if (ai !== -1 && bi !== -1) {
+      return ai - bi;
+    }
+
     if (ai !== -1) return -1;
     if (bi !== -1) return 1;
 
-    return a.localeCompare(b, undefined, {
-      numeric: true
-    });
+    return a.localeCompare(
+      b,
+      undefined,
+      { numeric: true }
+    );
+
   });
+
+
+  /* -------------------------------------------------------
+     TABLE HEADERS
+  ------------------------------------------------------- */
 
   const groupLabel =
     group === "age"
@@ -405,13 +582,20 @@ const preferredCategoryOrder = {
   const headers = [
     groupLabel,
     "Responded",
+
     ...categories.flatMap(name => [
       `${name} count`,
       `${name} (%)`
     ])
   ];
 
+
+  /* -------------------------------------------------------
+     TABLE ROWS
+  ------------------------------------------------------- */
+
   const rows = groupNames.map(groupName => {
+
     const cells = matrix.get(groupName);
 
     const respondedN = [...cells.values()].reduce(
@@ -420,6 +604,7 @@ const preferredCategoryOrder = {
     );
 
     const values = categories.flatMap(categoryName => {
+
       const count = cells.get(categoryName) || 0;
 
       const percentage = respondedN
@@ -430,6 +615,7 @@ const preferredCategoryOrder = {
         count.toLocaleString("en-SG"),
         `${fmt(percentage)}%`
       ];
+
     });
 
     return [
@@ -437,7 +623,9 @@ const preferredCategoryOrder = {
       respondedN.toLocaleString("en-SG"),
       ...values
     ];
+
   });
+
 
   return `
     <h5>${esc(title)}</h5>
@@ -450,18 +638,42 @@ const preferredCategoryOrder = {
       response in that subgroup.
     </p>
   `;
+
 }
 
-export function distributionTable(records, key, title) {
+
+/* =========================================================
+   5. CATEGORY DISTRIBUTION TABLE
+========================================================= */
+
+export function distributionTable(
+  records,
+  key,
+  title
+) {
+
+  /* -------------------------------------------------------
+     RECALCULATE BMI CATEGORIES
+
+     Prevents missing or outdated bmiCat fields from
+     producing zero counts in the BMI distribution table.
+  ------------------------------------------------------- */
 
   const sourceRecords = key === "bmiCat"
+
     ? records.map(record => ({
         ...record,
         bmiCat: getBMIClassification(record)
       }))
+
     : records;
 
-  const s = categorySummary(sourceRecords, key);
+
+  const s = categorySummary(
+    sourceRecords,
+    key
+  );
+
 
   if (!s.n) {
     return `
@@ -470,15 +682,20 @@ export function distributionTable(records, key, title) {
     `;
   }
 
+
+  /* -------------------------------------------------------
+     CATEGORY ORDERING
+  ------------------------------------------------------- */
+
   const categoryOrders = {
 
     bmiCat: [
-  "Underweight",
-  "Normal weight",
-  "Overweight",
-  "Obese"
-],
-    
+      "Underweight",
+      "Normal weight",
+      "Overweight",
+      "Obese"
+    ],
+
     aerobicCat: [
       "<30 minutes",
       "30 to <90 minutes",
@@ -511,7 +728,13 @@ export function distributionTable(records, key, title) {
       "Moderate",
       "High"
     ]
+
   };
+
+
+  /* -------------------------------------------------------
+     NORMALISE CATEGORY LABELS FOR SORTING
+  ------------------------------------------------------- */
 
   const normaliseCategory = value =>
     String(value ?? "")
@@ -520,30 +743,45 @@ export function distributionTable(records, key, title) {
       .replace(/\s+/g, " ")
       .trim();
 
+
   const order = categoryOrders[key] || [];
 
-  const sortedCategories = [...s.categories].sort((a, b) => {
-    const indexA = order.findIndex(
-      item => normaliseCategory(item) === normaliseCategory(a.label)
-    );
 
-    const indexB = order.findIndex(
-      item => normaliseCategory(item) === normaliseCategory(b.label)
-    );
+  const sortedCategories = [...s.categories].sort(
+    (a, b) => {
 
-    if (indexA !== -1 && indexB !== -1) {
-      return indexA - indexB;
+      const indexA = order.findIndex(
+        item =>
+          normaliseCategory(item) ===
+          normaliseCategory(a.label)
+      );
+
+      const indexB = order.findIndex(
+        item =>
+          normaliseCategory(item) ===
+          normaliseCategory(b.label)
+      );
+
+      if (indexA !== -1 && indexB !== -1) {
+        return indexA - indexB;
+      }
+
+      if (indexA !== -1) return -1;
+      if (indexB !== -1) return 1;
+
+      return String(a.label).localeCompare(
+        String(b.label),
+        undefined,
+        { numeric: true }
+      );
+
     }
+  );
 
-    if (indexA !== -1) return -1;
-    if (indexB !== -1) return 1;
 
-    return String(a.label).localeCompare(
-      String(b.label),
-      undefined,
-      { numeric: true }
-    );
-  });
+  /* -------------------------------------------------------
+     RENDER TABLE
+  ------------------------------------------------------- */
 
   return `
     <h5>${esc(title)}</h5>
@@ -567,49 +805,75 @@ export function distributionTable(records, key, title) {
       Percentages are calculated using valid responses for this measure.
     </p>
   `;
+
 }
 
+
+/* =========================================================
+   6. PERCEPTION OF HEALTH AND WELL-BEING
+========================================================= */
+
 export function perceptionHTML(model, meta = {}) {
+
   /*
    * PSD AHE 7 benchmark averages.
-   * These defaults ensure the table is populated even if
-   * the report settings have not supplied benchmark values.
    *
    * Values in the report settings override these defaults.
    */
 
   const defaultPSD = {
+
     perHealth: 6.8,
+
     perActive: 7.3,
+
     perSocial: 7.1,
+
     perProductivity: 6.9,
+
     perLeadership: 6.7
+
   };
+
 
   const suppliedPSD = meta.psd || {};
 
   const benchmarks = {};
 
-  for (const [key, defaultValue] of Object.entries(defaultPSD)) {
+
+  for (
+    const [key, defaultValue]
+    of Object.entries(defaultPSD)
+  ) {
+
     const suppliedValue = suppliedPSD[key];
 
     benchmarks[key] =
       suppliedValue !== "" &&
       suppliedValue != null &&
       Number.isFinite(Number(suppliedValue))
+
         ? Number(suppliedValue)
+
         : defaultValue;
+
   }
 
+
   const rows = model.perception.map(item => [
+
     esc(item.label),
+
     item.n.toLocaleString("en-SG"),
+
     fmt(item.mean, 2),
+
     fmt(benchmarks[item.key], 1)
+
   ]);
 
-  return `
 
+  return `
 
     ${table(
       [
@@ -618,15 +882,23 @@ export function perceptionHTML(model, meta = {}) {
         "Company average",
         "PSO average"
       ],
+
       rows
     )}
 
-
   `;
+
 }
 
+
+/* =========================================================
+   7. NUMERIC SUMMARY TABLE
+========================================================= */
+
 export function numericSummaryTable(measures) {
+
   return table(
+
     [
       "Fitness / health measure",
       "Valid responses",
@@ -639,18 +911,29 @@ export function numericSummaryTable(measures) {
     ],
 
     measures.map(item => [
+
       esc(
         item.unit
           ? `${item.label} (${item.unit})`
           : item.label
       ),
+
       item.n,
+
       item.missing,
+
       fmt(item.mean, 2),
+
       fmt(item.median, 2),
+
       fmt(item.sd, 2),
+
       fmt(item.min, 2),
+
       fmt(item.max, 2)
+
     ])
+
   );
+
 }
