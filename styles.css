@@ -1620,6 +1620,7 @@ font-size: 21px;
 
 
 
+
 /* =========================================================
    APPENDIX E — NORMATIVE REFERENCE TABLES
 ========================================================= */
@@ -1669,18 +1670,20 @@ font-size: 21px;
     overflow-wrap: break-word;
 }
 
-/* Main red heading */
+/* Main table header */
+
 .norm-reference-table .norm-main-header th {
-    background: #c00000;
+    background: #073B68;
     color: #ffffff;
     font-size: 13px;
     font-weight: 700;
     padding: 8px 4px;
 }
 
-/* Men and Women headings */
+/* Sex headings */
+
 .norm-reference-table .norm-sex-header th {
-    background: #c00000;
+    background: #073B68;
     color: #ffffff;
     font-size: 12px;
     font-weight: 700;
@@ -1688,13 +1691,15 @@ font-size: 21px;
 }
 
 /* Age heading */
+
 .norm-reference-table .norm-age-heading {
     width: 10%;
-    background: #c00000 !important;
+    background: #073B68 !important;
     color: #ffffff !important;
 }
 
 /* Classification headings */
+
 .norm-reference-table .norm-category-header th {
     font-size: 10px;
     line-height: 1.2;
@@ -1703,7 +1708,8 @@ font-size: 21px;
     padding: 6px 3px;
 }
 
-/* Classification colours */
+/* Existing normative classification colours */
+
 .norm-reference-table .norm-very-poor,
 .norm-reference-table .norm-poor,
 .norm-reference-table .norm-below-average {
@@ -1724,6 +1730,7 @@ font-size: 21px;
 }
 
 /* Age cells */
+
 .norm-reference-table .norm-age-cell {
     background: #f2f2f2;
     font-weight: 600;
@@ -1731,13 +1738,15 @@ font-size: 21px;
 }
 
 /* Body cells */
+
 .norm-reference-table tbody td {
     background: #ffffff;
     font-size: 11px;
     height: 31px;
 }
 
-/* BMI / PBF tables */
+/* BMI / PBF table sizing */
+
 .body-composition-table {
     min-width: 0;
     max-width: 650px;
@@ -1752,7 +1761,117 @@ font-size: 21px;
     font-weight: 700;
 }
 
+/* =========================================================
+   BMI TABLE — FOUR-LEVEL COLOUR CODING
+========================================================= */
+
+.bmi-reference-table {
+    min-width: 0;
+    max-width: 650px;
+}
+
+.bmi-reference-table thead th {
+    background-color: #073B68 !important;
+    color: #ffffff !important;
+    font-weight: 700;
+}
+
+/* Underweight — orange */
+
+.bmi-reference-table .bmi-underweight {
+    background-color: #E58B35 !important;
+    color: #ffffff !important;
+    font-weight: 700;
+}
+
+/* Normal weight — yellow */
+
+.bmi-reference-table .bmi-normal {
+    background-color: #E6B84B !important;
+    color: #263746 !important;
+    font-weight: 700;
+}
+
+/* Overweight — darker orange */
+
+.bmi-reference-table .bmi-overweight {
+    background-color: #D97706 !important;
+    color: #ffffff !important;
+    font-weight: 700;
+}
+
+/* Obese — red */
+
+.bmi-reference-table .bmi-obese {
+    background-color: #C94B4B !important;
+    color: #ffffff !important;
+    font-weight: 700;
+}
+
+/* BMI numeric threshold cells remain neutral */
+
+.bmi-reference-table tbody td {
+    background-color: #ffffff !important;
+    color: #263746 !important;
+}
+
+/* =========================================================
+   PBF TABLE — NEUTRAL COLOUR CODING
+========================================================= */
+
+.pbf-reference-table {
+    min-width: 0;
+    max-width: 750px;
+}
+
+/* Navy header */
+
+.pbf-reference-table thead th,
+.pbf-reference-table .norm-main-header th,
+.pbf-reference-table .norm-sex-header th {
+    background-color: #073B68 !important;
+    color: #ffffff !important;
+    font-weight: 700;
+}
+
+/* Sex labels */
+
+.pbf-reference-table tbody th {
+    background-color: #EAF2F8 !important;
+    color: #263746 !important;
+    font-weight: 700;
+}
+
+/* All PBF classification cells are neutral */
+
+.pbf-reference-table tbody td {
+    background-color: #ffffff !important;
+    color: #263746 !important;
+    font-weight: 400;
+}
+
+/* Neutral borders */
+
+.pbf-reference-table th,
+.pbf-reference-table td {
+    border: 1px solid #B8C2CC !important;
+}
+
+/* Prevent older normative colour classes from overriding PBF */
+
+.pbf-reference-table .norm-very-poor,
+.pbf-reference-table .norm-poor,
+.pbf-reference-table .norm-below-average,
+.pbf-reference-table .norm-average,
+.pbf-reference-table .norm-above-average,
+.pbf-reference-table .norm-good,
+.pbf-reference-table .norm-excellent {
+    background-color: #ffffff !important;
+    color: #263746 !important;
+}
+
 /* Notes */
+
 .norm-table-note {
     margin: 7px 0 14px;
     font-size: 9px;
@@ -1763,6 +1882,13 @@ font-size: 21px;
 .norm-table-section > p {
     font-size: 11px;
     line-height: 1.5;
+}
+
+/* Appendix table spacing */
+
+#appendixTables .appendix-table-spacer {
+    height: 20px;
+    display: block;
 }
 
 /* =========================================================
@@ -1813,38 +1939,38 @@ font-size: 21px;
         font-size: 8px;
     }
 
+    /* Preserve BMI colours in printed reports */
+
+    .bmi-reference-table .bmi-underweight {
+        background-color: #E58B35 !important;
+        color: #ffffff !important;
+    }
+
+    .bmi-reference-table .bmi-normal {
+        background-color: #E6B84B !important;
+        color: #263746 !important;
+    }
+
+    .bmi-reference-table .bmi-overweight {
+        background-color: #D97706 !important;
+        color: #ffffff !important;
+    }
+
+    .bmi-reference-table .bmi-obese {
+        background-color: #C94B4B !important;
+        color: #ffffff !important;
+    }
+
+    /* Keep PBF neutral in printed reports */
+
+    .pbf-reference-table tbody th {
+        background-color: #EAF2F8 !important;
+        color: #263746 !important;
+    }
+
+    .pbf-reference-table tbody td {
+        background-color: #ffffff !important;
+        color: #263746 !important;
+    }
+
 }
-
-
-#appendixTables .appendix-table-spacer {
-  height: 20px;
-  display: block;
-}
-
-/* BMI Appendix E colour coding */
-
-.bmi-reference-table thead th {
-    background-color: #073B68 !important;
-    color: #ffffff !important;
-}
-
-.bmi-reference-table .bmi-underweight {
-    background-color: #E58B35 !important;
-    color: #ffffff !important;
-}
-
-.bmi-reference-table .bmi-normal {
-    background-color: #E6B84B !important;
-    color: #263746 !important;
-}
-
-.bmi-reference-table .bmi-overweight {
-    background-color: #E58B35 !important;
-    color: #ffffff !important;
-}
-
-.bmi-reference-table .bmi-obese {
-    background-color: #C94B4B !important;
-    color: #ffffff !important;
-}
-
