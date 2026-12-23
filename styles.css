@@ -1616,3 +1616,108 @@ font-size: 21px;
 }
 }
 
+
+/* =========================================================
+   APPENDIX E — FINAL COLOUR CODING
+========================================================= */
+
+/* All main and sex headers — RED */
+.norm-reference-table .norm-main-header th,
+.norm-reference-table .norm-sex-header th {
+    background-color: #C00000 !important;
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+}
+
+/* BMI */
+.bmi-reference-table .bmi-underweight {
+    background-color: #E58B35 !important;
+    color: #FFFFFF !important;
+}
+
+.bmi-reference-table .bmi-normal {
+    background-color: #E6B84B !important;
+    color: #263746 !important;
+}
+
+.bmi-reference-table .bmi-overweight {
+    background-color: #D97706 !important;
+    color: #FFFFFF !important;
+}
+
+.bmi-reference-table .bmi-obese {
+    background-color: #C94B4B !important;
+    color: #FFFFFF !important;
+}
+
+.bmi-reference-table tbody td {
+    background-color: #FFFFFF !important;
+    color: #263746 !important;
+}
+
+/* PBF — Under: amber */
+.pbf-reference-table .norm-below-average {
+    background-color: #E6B84B !important;
+    color: #263746 !important;
+}
+
+/* PBF — Normal: green */
+.pbf-reference-table .norm-average {
+    background-color: #27865B !important;
+    color: #FFFFFF !important;
+}
+
+/* PBF — Over: red */
+.pbf-reference-table .norm-above-average {
+    background-color: #C94B4B !important;
+    color: #FFFFFF !important;
+}
+
+/* PBF sex labels */
+.pbf-reference-table tbody th {
+    background-color: #EAF2F8 !important;
+    color: #263746 !important;
+}
+
+/* Fitness category header cells */
+.fitness-reference-table .norm-very-poor,
+.fitness-reference-table .norm-poor,
+.fitness-reference-table .norm-below-average {
+    background-color: #C94B4B !important;
+    color: #FFFFFF !important;
+}
+
+.fitness-reference-table .norm-average {
+    background-color: #E6B84B !important;
+    color: #263746 !important;
+}
+
+.fitness-reference-table .norm-above-average,
+.fitness-reference-table .norm-good,
+.fitness-reference-table .norm-excellent {
+    background-color: #27865B !important;
+    color: #FFFFFF !important;
+}
+
+/* Age cells */
+.fitness-reference-table .norm-age-cell {
+    background-color: #EAF2F8 !important;
+    color: #263746 !important;
+}
+
+/* Table borders */
+.norm-reference-table th,
+.norm-reference-table td {
+    border: 1px solid #B8C2CC !important;
+}
+
+/* Print and PDF */
+@media print {
+    .norm-reference-table th,
+    .norm-reference-table td {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+}
+
+
