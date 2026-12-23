@@ -70,32 +70,20 @@ function formatNorm(value) {
 }
 
 
+
 /* =========================================================
-   APPENDIX E — COLOUR PALETTE
+   APPENDIX E — REFERENCE TABLE COLOURS
+   Based on the 3-Minute Step Test reference table
 ========================================================= */
 
-/*
- * Main headers:
- * Dark red with white text.
- *
- * Age cells:
- * Dark blue with white text.
- *
- * Category cells:
- * Dark colours with white text.
- *
- * Numerical cells:
- * White background with dark text.
- */
-
 const NORM_HEADER_STYLE = `
-  background-color: #8F1D18;
+  background-color: #AD1D15;
   color: #FFFFFF;
   font-weight: bold;
   text-align: center;
   vertical-align: middle;
   padding: 9px 6px;
-  border: 1px solid #FFFFFF;
+  border: 2px solid #E88716;
 `;
 
 const NORM_AGE_STYLE = `
@@ -105,7 +93,7 @@ const NORM_AGE_STYLE = `
   text-align: center;
   vertical-align: middle;
   padding: 7px 5px;
-  border: 1px solid #D1D5DB;
+  border: 2px solid #E88716;
 `;
 
 const NORM_DATA_STYLE = `
@@ -114,35 +102,28 @@ const NORM_DATA_STYLE = `
   text-align: center;
   vertical-align: middle;
   padding: 7px 5px;
-  border: 1px solid #D1D5DB;
+  border: 2px solid #E88716;
 `;
-
-
-/*
- * E3–E6 fitness norms.
- *
- * Below Average is dark red.
- */
 
 const NORM_CATEGORY_STYLES = {
 
   "Very Poor": `
-    background-color: #8F1717;
+    background-color: #C91F32;
     color: #FFFFFF;
   `,
 
   "Poor": `
-    background-color: #B83232;
+    background-color: #B83245;
     color: #FFFFFF;
   `,
 
   "Below Average": `
-    background-color: #8F1717;
+    background-color: #A9232C;
     color: #FFFFFF;
   `,
 
   "Average": `
-    background-color: #A87500;
+    background-color: #B77B00;
     color: #FFFFFF;
   `,
 
@@ -152,33 +133,27 @@ const NORM_CATEGORY_STYLES = {
   `,
 
   "Good": `
-    background-color: #356B2B;
+    background-color: #43852D;
     color: #FFFFFF;
   `,
 
   "Excellent": `
-    background-color: #24501E;
+    background-color: #27651D;
     color: #FFFFFF;
   `
-
 };
 
 
-/*
- * E7 — 3-Minute Step Test.
- *
- * Below Average is amber instead of red.
- */
+/* E7 exception: Below Average is amber */
 
 const STEP_TEST_CATEGORY_STYLES = {
 
   ...NORM_CATEGORY_STYLES,
 
   "Below Average": `
-    background-color: #A66B00;
+    background-color: #B96A24;
     color: #FFFFFF;
   `
-
 };
 
 
