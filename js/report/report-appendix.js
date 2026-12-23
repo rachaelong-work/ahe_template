@@ -1,4 +1,3 @@
-
 /**
  * Complete appendix builder for the AHE Corporate Report.
  *
@@ -61,12 +60,6 @@ function referenceTable(title, headers, rows) {
   `;
 }
 
-
-
-/* =========================================================
-   APPENDIX E — NORMATIVE REFERENCE TABLES
-========================================================= */
-
 function formatNorm(value) {
   if (value === null || value === undefined) {
     return "—";
@@ -76,15 +69,96 @@ function formatNorm(value) {
 }
 
 
+/* =========================================================
+   APPENDIX E — SHARED COLOUR STYLES
+========================================================= */
+
 /*
- * Shared table builder.
+ * Inline styles are deliberately used here so that the
+ * normative tables retain their colours in the HTML report
+ * without depending on report.css.
  *
- * Layout:
- * - Age column on the left
- * - Men and Women grouped headings
- * - Classification columns under each sex
- * - Red / yellow / green classification headers
+ * Main headers: dark red
+ * Age cells: light blue
+ * Very poor / highest category: dark red
+ * Poor: light red
+ * Below average: orange
+ * Average: yellow
+ * Above average: light green
+ * Good: green
+ * Excellent: dark green
  */
+
+const NORM_HEADER_STYLE = `
+  background-color: #B42318;
+  color: #FFFFFF;
+  font-weight: bold;
+  text-align: center;
+  vertical-align: middle;
+  padding: 9px 6px;
+  border: 1px solid #FFFFFF;
+`;
+
+const NORM_AGE_STYLE = `
+  background-color: #D9EAF7;
+  color: #17365D;
+  font-weight: bold;
+  text-align: center;
+  vertical-align: middle;
+  padding: 7px 5px;
+  border: 1px solid #D1D5DB;
+`;
+
+const NORM_DATA_STYLE = `
+  background-color: #FFFFFF;
+  color: #222222;
+  text-align: center;
+  vertical-align: middle;
+  padding: 7px 5px;
+  border: 1px solid #D1D5DB;
+`;
+
+const NORM_CATEGORY_STYLES = {
+  "Very Poor": `
+    background-color: #C62828;
+    color: #FFFFFF;
+  `,
+
+  "Poor": `
+    background-color: #E57373;
+    color: #FFFFFF;
+  `,
+
+  "Below Average": `
+    background-color: #F4B183;
+    color: #5C2B00;
+  `,
+
+  "Average": `
+    background-color: #FFD966;
+    color: #5C4500;
+  `,
+
+  "Above Average": `
+    background-color: #A9D18E;
+    color: #254117;
+  `,
+
+  "Good": `
+    background-color: #70AD47;
+    color: #FFFFFF;
+  `,
+
+  "Excellent": `
+    background-color: #38761D;
+    color: #FFFFFF;
+  `
+};
+
+
+/* =========================================================
+   SHARED FITNESS NORM TABLE BUILDER
+========================================================= */
 
 function groupedNormTable({
   title,
@@ -96,21 +170,26 @@ function groupedNormTable({
   note = ""
 }) {
 
-  const categoryClasses = {
-    "Very Poor": "norm-very-poor",
-    "Poor": "norm-poor",
-    "Below Average": "norm-below-average",
-    "Average": "norm-average",
-    "Above Average": "norm-above-average",
-    "Good": "norm-good",
-    "Excellent": "norm-excellent"
-  };
+  const categoryHeaders = categories.map(category => {
 
-  const categoryHeaders = categories.map(category => `
-    <th class="norm-category-header-cell ${categoryClasses[category] || ""}">
-      ${category}
-    </th>
-  `).join("");
+    const colourStyle =
+      NORM_CATEGORY_STYLES[category] ||
+      "background-color: #E5E7EB; color: #222222;";
+
+    return `
+      <th style="
+        ${colourStyle}
+        font-weight: bold;
+        text-align: center;
+        vertical-align: middle;
+        padding: 8px 5px;
+        border: 1px solid #FFFFFF;
+      ">
+        ${esc(category)}
+      </th>
+    `;
+
+  }).join("");
 
   const rowsHTML = ageBands.map(ageBand => {
 
@@ -118,18 +197,28 @@ function groupedNormTable({
     const women = womenRows[ageBand] || {};
 
     const menCells = categories.map(category => `
-      <td>${formatNorm(men[category])}</td>
+      <td style="${NORM_DATA_STYLE}">
+        ${formatNorm(men[category])}
+      </td>
     `).join("");
 
     const womenCells = categories.map(category => `
-      <td>${formatNorm(women[category])}</td>
+      <td style="${NORM_DATA_STYLE}">
+        ${formatNorm(women[category])}
+      </td>
     `).join("");
 
     return `
       <tr>
-        <th class="norm-age-cell">${ageBand}</th>
+
+        <th style="${NORM_AGE_STYLE}">
+          ${esc(ageBand)}
+        </th>
+
         ${menCells}
+
         ${womenCells}
+
       </tr>
     `;
 
@@ -138,33 +227,64 @@ function groupedNormTable({
   return `
     <div class="norm-table-section docx-page-break-before">
 
-      <h5>${title}</h5>
+      <h5>${esc(title)}</h5>
 
       <div class="norm-table-wrapper">
 
-        <table class="norm-reference-table fitness-reference-table">
+        <table
+          class="norm-reference-table fitness-reference-table"
+          style="
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: auto;
+            font-size: 10pt;
+          "
+        >
 
           <thead>
 
-            <tr class="norm-main-header">
-              <th rowspan="3" class="norm-age-heading">
+            <tr>
+
+              <th
+                rowspan="3"
+                style="${NORM_HEADER_STYLE}"
+              >
                 Age
               </th>
 
-              <th colspan="${categories.length * 2}">
-                ${title.replace(/^E\d+\.\s*/, "")}
-                ${unit ? ` (${unit})` : ""}
+              <th
+                colspan="${categories.length * 2}"
+                style="${NORM_HEADER_STYLE}"
+              >
+                ${esc(title.replace(/^E\\d+\\.\\s*/, ""))}
+                ${unit ? ` (${esc(unit)})` : ""}
               </th>
+
             </tr>
 
-            <tr class="norm-sex-header">
-              <th colspan="${categories.length}">Men</th>
-              <th colspan="${categories.length}">Women</th>
+            <tr>
+
+              <th
+                colspan="${categories.length}"
+                style="${NORM_HEADER_STYLE}"
+              >
+                Men
+              </th>
+
+              <th
+                colspan="${categories.length}"
+                style="${NORM_HEADER_STYLE}"
+              >
+                Women
+              </th>
+
             </tr>
 
-            <tr class="norm-category-header">
+            <tr>
+
               ${categoryHeaders}
               ${categoryHeaders}
+
             </tr>
 
           </thead>
@@ -178,13 +298,14 @@ function groupedNormTable({
       </div>
 
       ${note ? `
-        <p class="norm-table-note">${note}</p>
+        <p class="norm-table-note">
+          ${note}
+        </p>
       ` : ""}
 
     </div>
   `;
 }
-
 
 
 /* =========================================================
@@ -193,28 +314,66 @@ function groupedNormTable({
 
 function bloodPressureReferenceTable() {
 
-  return `
+  const categoryStyles = {
 
+    normal: `
+      background-color: #70AD47;
+      color: #FFFFFF;
+      font-weight: bold;
+    `,
+
+    highNormal: `
+      background-color: #FFD966;
+      color: #5C4500;
+      font-weight: bold;
+    `,
+
+    grade1: `
+      background-color: #F4B183;
+      color: #5C2B00;
+      font-weight: bold;
+    `,
+
+    grade2: `
+      background-color: #C62828;
+      color: #FFFFFF;
+      font-weight: bold;
+    `
+
+  };
+
+  return `
     <div class="norm-table-section">
 
       <h5>E1. Blood pressure classification</h5>
 
       <div class="norm-table-wrapper">
 
-        <table class="norm-reference-table bp-reference-table">
+        <table
+          class="norm-reference-table bp-reference-table"
+          style="
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 10pt;
+          "
+        >
 
           <thead>
 
-            <tr class="norm-main-header">
-              <th colspan="3">
+            <tr>
+              <th colspan="3" style="${NORM_HEADER_STYLE}">
                 Blood Pressure Classification (mmHg)
               </th>
             </tr>
 
-            <tr class="norm-sex-header">
-              <th>Category</th>
-              <th>Systolic Blood Pressure</th>
-              <th>Diastolic Blood Pressure</th>
+            <tr>
+              <th style="${NORM_HEADER_STYLE}">Category</th>
+              <th style="${NORM_HEADER_STYLE}">
+                Systolic Blood Pressure
+              </th>
+              <th style="${NORM_HEADER_STYLE}">
+                Diastolic Blood Pressure
+              </th>
             </tr>
 
           </thead>
@@ -222,35 +381,67 @@ function bloodPressureReferenceTable() {
           <tbody>
 
             <tr>
-              <th class="bp-normal">
+
+              <th style="${categoryStyles.normal} padding: 8px; border: 1px solid #D1D5DB;">
                 Normal
               </th>
-              <td>&lt;130</td>
-              <td>&lt;85</td>
+
+              <td style="${NORM_DATA_STYLE}">
+                &lt;130
+              </td>
+
+              <td style="${NORM_DATA_STYLE}">
+                &lt;85
+              </td>
+
             </tr>
 
             <tr>
-              <th class="bp-high-normal">
+
+              <th style="${categoryStyles.highNormal} padding: 8px; border: 1px solid #D1D5DB;">
                 High-normal
               </th>
-              <td>130–139</td>
-              <td>85–89</td>
+
+              <td style="${NORM_DATA_STYLE}">
+                130–139
+              </td>
+
+              <td style="${NORM_DATA_STYLE}">
+                85–89
+              </td>
+
             </tr>
 
             <tr>
-              <th class="bp-grade-1">
+
+              <th style="${categoryStyles.grade1} padding: 8px; border: 1px solid #D1D5DB;">
                 Grade 1 hypertension
               </th>
-              <td>140–159</td>
-              <td>90–99</td>
+
+              <td style="${NORM_DATA_STYLE}">
+                140–159
+              </td>
+
+              <td style="${NORM_DATA_STYLE}">
+                90–99
+              </td>
+
             </tr>
 
             <tr>
-              <th class="bp-grade-2">
+
+              <th style="${categoryStyles.grade2} padding: 8px; border: 1px solid #D1D5DB;">
                 Grade 2 hypertension
               </th>
-              <td>≥160</td>
-              <td>≥100</td>
+
+              <td style="${NORM_DATA_STYLE}">
+                ≥160
+              </td>
+
+              <td style="${NORM_DATA_STYLE}">
+                ≥100
+              </td>
+
             </tr>
 
           </tbody>
@@ -268,69 +459,116 @@ function bloodPressureReferenceTable() {
       </p>
 
     </div>
-
   `;
-
 }
-
 
 
 /* =========================================================
    E2 — BODY COMPOSITION CLASSIFICATION
 ========================================================= */
 
-
 function bodyCompositionReferenceTables() {
 
-  return `
+  const categoryStyles = {
 
+    under: `
+      background-color: #F4B183;
+      color: #5C2B00;
+      font-weight: bold;
+    `,
+
+    normal: `
+      background-color: #70AD47;
+      color: #FFFFFF;
+      font-weight: bold;
+    `,
+
+    over: `
+      background-color: #E57373;
+      color: #FFFFFF;
+      font-weight: bold;
+    `,
+
+    obese: `
+      background-color: #C62828;
+      color: #FFFFFF;
+      font-weight: bold;
+    `
+
+  };
+
+  return `
     <div class="norm-table-section">
 
       <h5>E2. Body composition classification</h5>
-
-      <!-- BMI TABLE -->
 
       <h6>Body Mass Index (BMI)</h6>
 
       <div class="norm-table-wrapper">
 
-        <table class="norm-reference-table body-composition-table bmi-reference-table">
+        <table
+          class="norm-reference-table body-composition-table"
+          style="
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 10pt;
+          "
+        >
 
           <thead>
-            <tr class="norm-main-header">
-              <th>Classification</th>
-              <th>BMI (kg/m²)</th>
+
+            <tr>
+              <th style="${NORM_HEADER_STYLE}">
+                Classification
+              </th>
+
+              <th style="${NORM_HEADER_STYLE}">
+                BMI (kg/m²)
+              </th>
             </tr>
+
           </thead>
 
           <tbody>
 
             <tr>
-              <th class="bmi-underweight">
+              <th style="${categoryStyles.under} padding: 8px; border: 1px solid #D1D5DB;">
                 Underweight
               </th>
-              <td>Below 18.5</td>
+
+              <td style="${NORM_DATA_STYLE}">
+                Below 18.5
+              </td>
             </tr>
 
             <tr>
-              <th class="bmi-normal">
+              <th style="${categoryStyles.normal} padding: 8px; border: 1px solid #D1D5DB;">
                 Normal weight
               </th>
-              <td>18.5–24.9</td>
+
+              <td style="${NORM_DATA_STYLE}">
+                18.5–24.9
+              </td>
             </tr>
 
             <tr>
-              <th class="bmi-overweight">
+              <th style="${categoryStyles.over} padding: 8px; border: 1px solid #D1D5DB;">
                 Overweight
               </th>
-              <td>25.0–29.9</td>
+
+              <td style="${NORM_DATA_STYLE}">
+                25.0–29.9
+              </td>
             </tr>
 
             <tr>
-              <th class="bmi-obese">
+              <th style="${categoryStyles.obese} padding: 8px; border: 1px solid #D1D5DB;">
                 Obese
               </th>
-              <td>≥30.0</td>
+
+              <td style="${NORM_DATA_STYLE}">
+                ≥30.0
+              </td>
             </tr>
 
           </tbody>
@@ -341,21 +579,26 @@ function bodyCompositionReferenceTables() {
 
       <div class="appendix-table-spacer"></div>
 
-      <!-- PBF TABLE -->
-
       <h6>Percent Body Fat (PBF)</h6>
 
       <div class="norm-table-wrapper">
 
-        <table class="norm-reference-table body-composition-table pbf-reference-table">
+        <table
+          class="norm-reference-table body-composition-table pbf-reference-table"
+          style="
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 10pt;
+          "
+        >
 
           <thead>
 
-            <tr class="norm-main-header">
-              <th>Sex</th>
-              <th>Under</th>
-              <th>Normal</th>
-              <th>Over</th>
+            <tr>
+              <th style="${NORM_HEADER_STYLE}">Sex</th>
+              <th style="${NORM_HEADER_STYLE}">Under</th>
+              <th style="${NORM_HEADER_STYLE}">Normal</th>
+              <th style="${NORM_HEADER_STYLE}">Over</th>
             </tr>
 
           </thead>
@@ -363,17 +606,43 @@ function bodyCompositionReferenceTables() {
           <tbody>
 
             <tr>
-              <th>Male</th>
-              <td class="norm-below-average">Below 10%</td>
-              <td class="norm-average">10–20%</td>
-              <td class="norm-above-average">Above 20%</td>
+
+              <th style="${NORM_HEADER_STYLE}">
+                Male
+              </th>
+
+              <td style="${categoryStyles.under} padding: 8px; border: 1px solid #D1D5DB;">
+                Below 10%
+              </td>
+
+              <td style="${categoryStyles.normal} padding: 8px; border: 1px solid #D1D5DB;">
+                10–20%
+              </td>
+
+              <td style="${categoryStyles.over} padding: 8px; border: 1px solid #D1D5DB;">
+                Above 20%
+              </td>
+
             </tr>
 
             <tr>
-              <th>Female</th>
-              <td class="norm-below-average">Below 18%</td>
-              <td class="norm-average">18–28%</td>
-              <td class="norm-above-average">Above 28%</td>
+
+              <th style="${NORM_HEADER_STYLE}">
+                Female
+              </th>
+
+              <td style="${categoryStyles.under} padding: 8px; border: 1px solid #D1D5DB;">
+                Below 18%
+              </td>
+
+              <td style="${categoryStyles.normal} padding: 8px; border: 1px solid #D1D5DB;">
+                18–28%
+              </td>
+
+              <td style="${categoryStyles.over} padding: 8px; border: 1px solid #D1D5DB;">
+                Above 28%
+              </td>
+
             </tr>
 
           </tbody>
@@ -383,10 +652,8 @@ function bodyCompositionReferenceTables() {
       </div>
 
     </div>
-
   `;
 }
-
 
 
 /* =========================================================
@@ -406,15 +673,29 @@ function shoulderReferenceTable(norms) {
     const women = norms[ageBand].women;
 
     menRows[ageBand] = {
-      "Below Average": `<${formatNorm(men.below)}`,
-      "Average": `${formatNorm(men.below)}–${formatNorm(men.averageUpper)}`,
-      "Above Average": `>${formatNorm(men.averageUpper)}`
+
+      "Below Average":
+        `<${formatNorm(men.below)}`,
+
+      "Average":
+        `${formatNorm(men.below)}–${formatNorm(men.averageUpper)}`,
+
+      "Above Average":
+        `>${formatNorm(men.averageUpper)}`
+
     };
 
     womenRows[ageBand] = {
-      "Below Average": `<${formatNorm(women.below)}`,
-      "Average": `${formatNorm(women.below)}–${formatNorm(women.averageUpper)}`,
-      "Above Average": `>${formatNorm(women.averageUpper)}`
+
+      "Below Average":
+        `<${formatNorm(women.below)}`,
+
+      "Average":
+        `${formatNorm(women.below)}–${formatNorm(women.averageUpper)}`,
+
+      "Above Average":
+        `>${formatNorm(women.averageUpper)}`
+
     };
 
   }
@@ -469,9 +750,16 @@ function handgripReferenceTable(norms) {
     const ageBand = `${min}–${max}`;
 
     menRows[ageBand] = {
-      "Below Average": `<${formatNorm(below)}`,
-      "Average": `${formatNorm(below)}–${formatNorm(average)}`,
-      "Above Average": `>${formatNorm(average)}`
+
+      "Below Average":
+        `<${formatNorm(below)}`,
+
+      "Average":
+        `${formatNorm(below)}–${formatNorm(average)}`,
+
+      "Above Average":
+        `>${formatNorm(average)}`
+
     };
 
   }
@@ -482,9 +770,16 @@ function handgripReferenceTable(norms) {
     const ageBand = `${min}–${max}`;
 
     womenRows[ageBand] = {
-      "Below Average": `<${formatNorm(below)}`,
-      "Average": `${formatNorm(below)}–${formatNorm(average)}`,
-      "Above Average": `>${formatNorm(average)}`
+
+      "Below Average":
+        `<${formatNorm(below)}`,
+
+      "Average":
+        `${formatNorm(below)}–${formatNorm(average)}`,
+
+      "Above Average":
+        `>${formatNorm(average)}`
+
     };
 
   }
@@ -537,9 +832,16 @@ function balanceReferenceTable(norms) {
     const ageBand = `${min}–${max}`;
 
     menRows[ageBand] = {
-      "Below Average": `<${formatNorm(below)}`,
-      "Average": `${formatNorm(below)}–${formatNorm(average)}`,
-      "Above Average": `>${formatNorm(average)}`
+
+      "Below Average":
+        `<${formatNorm(below)}`,
+
+      "Average":
+        `${formatNorm(below)}–${formatNorm(average)}`,
+
+      "Above Average":
+        `>${formatNorm(average)}`
+
     };
 
   }
@@ -550,9 +852,16 @@ function balanceReferenceTable(norms) {
     const ageBand = `${min}–${max}`;
 
     womenRows[ageBand] = {
-      "Below Average": `<${formatNorm(below)}`,
-      "Average": `${formatNorm(below)}–${formatNorm(average)}`,
-      "Above Average": `>${formatNorm(average)}`
+
+      "Below Average":
+        `<${formatNorm(below)}`,
+
+      "Average":
+        `${formatNorm(below)}–${formatNorm(average)}`,
+
+      "Above Average":
+        `>${formatNorm(average)}`
+
     };
 
   }
@@ -605,9 +914,16 @@ function sitStandReferenceTable(norms) {
     const ageBand = `${min}–${max}`;
 
     menRows[ageBand] = {
-      "Below Average": `<${formatNorm(below)}`,
-      "Average": `${formatNorm(below)}–${formatNorm(average)}`,
-      "Above Average": `>${formatNorm(average)}`
+
+      "Below Average":
+        `<${formatNorm(below)}`,
+
+      "Average":
+        `${formatNorm(below)}–${formatNorm(average)}`,
+
+      "Above Average":
+        `>${formatNorm(average)}`
+
     };
 
   }
@@ -618,9 +934,16 @@ function sitStandReferenceTable(norms) {
     const ageBand = `${min}–${max}`;
 
     womenRows[ageBand] = {
-      "Below Average": `<${formatNorm(below)}`,
-      "Average": `${formatNorm(below)}–${formatNorm(average)}`,
-      "Above Average": `>${formatNorm(average)}`
+
+      "Below Average":
+        `<${formatNorm(below)}`,
+
+      "Average":
+        `${formatNorm(below)}–${formatNorm(average)}`,
+
+      "Above Average":
+        `>${formatNorm(average)}`
+
     };
 
   }
@@ -767,6 +1090,7 @@ function appendixE() {
 
 }
 
+
 /* =========================================================
    REFERENCES
 ========================================================= */
@@ -904,7 +1228,6 @@ export function appendix(records, model, meta = {}) {
       `${label} distribution`
     );
 
-
     for (const group of [
       "age",
       "sex",
@@ -958,13 +1281,9 @@ export function appendix(records, model, meta = {}) {
 
   };
 
-
   const strengthNotMetPercent = strength.n
-
     ? strength.notMet / strength.n * 100
-
     : 0;
-
 
   html += `
 
@@ -1102,17 +1421,17 @@ export function appendix(records, model, meta = {}) {
 
     <h5>Body Composition</h5>
 
-<p>
-  BMI categories follow the following classification:
-  underweight (&lt;18.5 kg/m²), normal weight
-  (18.5–24.9 kg/m²), overweight (25.0–29.9 kg/m²)
-  and obese (≥30.0 kg/m²). PBF categories use male
-  10–20% and female 18–28%. SMM uses the supplied
-  SMM Indicator. Sedentary categories are low
-  &lt;6 hours, moderate 6–8 hours inclusive and high
-  &gt;8 hours per day. Percentages exclude missing
-  and unclassifiable responses.
-</p>
+    <p>
+      BMI categories follow the following classification:
+      underweight (&lt;18.5 kg/m²), normal weight
+      (18.5–24.9 kg/m²), overweight (25.0–29.9 kg/m²)
+      and obese (≥30.0 kg/m²). PBF categories use male
+      10–20% and female 18–28%. SMM uses the supplied
+      SMM Indicator. Sedentary categories are low
+      &lt;6 hours, moderate 6–8 hours inclusive and high
+      &gt;8 hours per day. Percentages exclude missing
+      and unclassifiable responses.
+    </p>
 
     <h5>Blood Pressure</h5>
 
@@ -1177,6 +1496,7 @@ export function appendix(records, model, meta = {}) {
 
   `;
 
+
   /* ================================================
      APPENDIX E — NORMATIVE REFERENCE TABLES
   ================================================ */
@@ -1196,7 +1516,6 @@ export function appendix(records, model, meta = {}) {
     </section>
 
   `;
-
 
   return html;
 
