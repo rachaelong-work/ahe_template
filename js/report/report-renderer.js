@@ -390,16 +390,24 @@ function getBodyCompositionFinding(summary, categoryName) {
  * PBF: Over
  * SMM: Under
  */
-const bmiOver = getBodyCompositionFinding(
+// BMI findings using the updated WHO classification.
+const bmiOverweight = getBodyCompositionFinding(
   model.bodyComposition?.bmi,
-  "Over"
+  "Overweight"
 );
 
+const bmiObese = getBodyCompositionFinding(
+  model.bodyComposition?.bmi,
+  "Obese"
+);
+
+// PBF continues using the existing sex-specific categories.
 const pbfOver = getBodyCompositionFinding(
   model.bodyComposition?.pbf,
   "Over"
 );
 
+// SMM continues using the supplied SMM Indicator.
 const smmLow = getBodyCompositionFinding(
   model.bodyComposition?.smm,
   "Under"
@@ -418,13 +426,21 @@ put(
         participant records.
       </li>
 
-        <li>
-        ${
-          bmiOver
-            ? `${fmt(bmiOver.percent)}% (${bmiOver.count}/${bmiOver.total}) of participants with valid BMI results are classified as having an Over BMI (>22.9 kg/m²).`
-            : "No classifiable BMI results were available."
-        }
-      </li>
+<li>
+  ${
+    bmiOverweight
+      ? `${fmt(bmiOverweight.percent)}% (${bmiOverweight.count}/${bmiOverweight.total}) of participants with valid BMI results are classified as overweight (BMI 25.0–29.9 kg/m²).`
+      : "No participants were classified as overweight based on valid BMI results."
+  }
+</li>
+
+<li>
+  ${
+    bmiObese
+      ? `${fmt(bmiObese.percent)}% (${bmiObese.count}/${bmiObese.total}) of participants with valid BMI results are classified as obese (BMI ≥30 kg/m²).`
+      : "No participants were classified as obese based on valid BMI results."
+  }
+</li>
 
       <li>
         ${
