@@ -71,29 +71,29 @@ function formatNorm(value) {
 
 
 
+
 /* =========================================================
-   APPENDIX E — REFERENCE TABLE COLOURS
-   Based on the 3-Minute Step Test reference table
+   APPENDIX E — BRIGHT REFERENCE TABLE COLOURS
 ========================================================= */
 
 const NORM_HEADER_STYLE = `
-  background-color: #AD1D15;
+  background-color: #B51F16;
   color: #FFFFFF;
   font-weight: bold;
   text-align: center;
   vertical-align: middle;
   padding: 9px 6px;
-  border: 2px solid #E88716;
+  border: 1px solid #E88716;
 `;
 
 const NORM_AGE_STYLE = `
-  background-color: #315B78;
-  color: #FFFFFF;
+  background-color: #FFFFFF;
+  color: #333333;
   font-weight: bold;
   text-align: center;
   vertical-align: middle;
   padding: 7px 5px;
-  border: 2px solid #E88716;
+  border: 1px solid #D1D5DB;
 `;
 
 const NORM_DATA_STYLE = `
@@ -102,59 +102,66 @@ const NORM_DATA_STYLE = `
   text-align: center;
   vertical-align: middle;
   padding: 7px 5px;
-  border: 2px solid #E88716;
+  border: 1px solid #D1D5DB;
 `;
+
+
+/* E3–E6 FITNESS NORMS */
 
 const NORM_CATEGORY_STYLES = {
 
   "Very Poor": `
-    background-color: #C91F32;
+    background-color: #ED1745;
     color: #FFFFFF;
   `,
 
   "Poor": `
-    background-color: #B83245;
+    background-color: #E66B70;
     color: #FFFFFF;
   `,
 
   "Below Average": `
-    background-color: #A9232C;
+    background-color: #B51F2B;
     color: #FFFFFF;
   `,
 
   "Average": `
-    background-color: #B77B00;
+    background-color: #C28A13;
     color: #FFFFFF;
   `,
 
   "Above Average": `
-    background-color: #527D32;
+    background-color: #648F42;
     color: #FFFFFF;
   `,
 
   "Good": `
-    background-color: #43852D;
+    background-color: #65A832;
     color: #FFFFFF;
   `,
 
   "Excellent": `
-    background-color: #27651D;
+    background-color: #39851F;
     color: #FFFFFF;
   `
 };
 
 
-/* E7 exception: Below Average is amber */
+/* E7 — 3-MINUTE STEP TEST
+   Below Average remains amber.
+*/
 
 const STEP_TEST_CATEGORY_STYLES = {
 
   ...NORM_CATEGORY_STYLES,
 
   "Below Average": `
-    background-color: #B96A24;
+    background-color: #F2A36F;
     color: #FFFFFF;
   `
+
 };
+
 
 
 /* =========================================================
