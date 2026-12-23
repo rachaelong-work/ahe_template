@@ -1,3 +1,39 @@
+/* =========================================================
+   BMI CLASSIFICATION — WHO CATEGORIES
+========================================================= */
+
+function getBMIClassification(record) {
+  // Prefer the actual numeric BMI measurement.
+  const bmi = Number(
+    String(record.bmi ?? "")
+      .replace(/,/g, "")
+      .trim()
+  );
+
+  if (
+    record.bmi == null ||
+    String(record.bmi).trim() === "" ||
+    !Number.isFinite(bmi) ||
+    bmi <= 0
+  ) {
+    return "";
+  }
+
+  if (bmi < 18.5) {
+    return "Underweight";
+  }
+
+  if (bmi < 25) {
+    return "Normal weight";
+  }
+
+  if (bmi < 30) {
+    return "Overweight";
+  }
+
+  return "Obese";
+}
+
 /** Health, body-composition and reusable report tables. */
 import { categorySummary } from "../assessment-analysis.js";
 import { C, esc, fmt, figure, svgLegend, table } from "./report-utils.js";
@@ -58,9 +94,42 @@ export function stackedCategoryBars(records, title) {
     }
   ];
 
-  const summaries = definitions.map(def => {
-    const summary = categorySummary(records, def.key);
+const summaries = definitions.map(def => {
 
+  let sourceRecords = records;
+
+  // Recalculate BMI categories from numeric BMI values.
+  // This avoids relying on a potentially empty bmiCat field.
+  if (def.key === "bmiCat") {
+    sourceRecords = records.map(record => ({
+      ...record,
+      bmiCat: getBMIClassification(record)
+    }));
+  }
+
+  const summary = categorySummary(
+    sourceRecords,
+    def.key
+  );
+
+  return {
+    ...def,
+    summary,
+
+    items: def.order.map(label => ({
+      label,
+
+      count:
+        summary.categories.find(
+          item =>
+            item.label.trim().toLowerCase() ===
+            label.trim().toLowerCase()
+        )?.count || 0,
+
+      color: def.colors[label]
+    }))
+  };
+});
     return {
       ...def,
       summary,
@@ -384,7 +453,15 @@ const preferredCategoryOrder = {
 }
 
 export function distributionTable(records, key, title) {
-  const s = categorySummary(records, key);
+
+  const sourceRecords = key === "bmiCat"
+    ? records.map(record => ({
+        ...record,
+        bmiCat: getBMIClassification(record)
+      }))
+    : records;
+
+  const s = categorySummary(sourceRecords, key);
 
   if (!s.n) {
     return `
