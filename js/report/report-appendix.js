@@ -194,7 +194,6 @@ const STEP_TEST_CATEGORY_STYLES = {
 
 };
 
-
 /* =========================================================
    SHARED FITNESS NORM TABLE BUILDER
 ========================================================= */
@@ -517,41 +516,45 @@ function bloodPressureReferenceTable() {
    E2 — BODY COMPOSITION CLASSIFICATION
 ========================================================= */
 
-
-
 function bodyCompositionReferenceTables() {
+
   const categoryStyles = {
+
     under: `
-      background-color: #FFC21A;
+      background-color: ${APPENDIX_COLOURS.belowAverage};
       color: #111111;
       font-weight: bold;
     `,
+
     normal: `
-      background-color: #00A85A;
+      background-color: ${APPENDIX_COLOURS.aboveAverage};
       color: #111111;
       font-weight: bold;
     `,
+
     over: `
-      background-color: #FFC21A;
+      background-color: ${APPENDIX_COLOURS.belowAverage};
       color: #111111;
       font-weight: bold;
     `,
+
     obese: `
-      background-color: #E51C32;
+      background-color: ${APPENDIX_COLOURS.veryPoor};
       color: #111111;
       font-weight: bold;
     `
+
   };
+
 
   const headerStyle = NORM_HEADER_STYLE;
 
-  // Do not set a background here.
-  // This allows the category colours to show through.
   const cellStyle = `
     padding: 8px;
     border: 1px solid ${APPENDIX_COLOURS.border};
     text-align: center;
     color: #333333;
+    background-color: #FFFFFF;
   `;
 
   const sexStyle = `
@@ -562,7 +565,7 @@ function bodyCompositionReferenceTables() {
     padding: 8px;
     border: 1px solid ${APPENDIX_COLOURS.border};
   `;
-
+  
   const subheaderStyle = `
     font-size: inherit;
     font-weight: bold;
@@ -576,9 +579,7 @@ function bodyCompositionReferenceTables() {
 
       <h5>E2. Body composition classification</h5>
 
-      <h5 style="${subheaderStyle}">
-        Body Mass Index (BMI)
-      </h5>
+      <h6>Body Mass Index (BMI)</h6>
 
       <div class="norm-table-wrapper">
 
@@ -590,63 +591,72 @@ function bodyCompositionReferenceTables() {
             font-size: 10pt;
           "
         >
+
           <thead>
+
             <tr>
               <th style="${headerStyle}">
                 Classification
               </th>
+
               <th style="${headerStyle}">
                 BMI (kg/m²)
               </th>
             </tr>
+
           </thead>
 
           <tbody>
+
             <tr>
-              <th style="${cellStyle} ${categoryStyles.under}">
+              <th style="${categoryStyles.under} ${cellStyle}">
                 Underweight
               </th>
-              <td style="${cellStyle} background-color: #FFFFFF;">
+
+              <td style="${cellStyle}">
                 Below 18.5
               </td>
             </tr>
 
             <tr>
-              <th style="${cellStyle} ${categoryStyles.normal}">
+              <th style="${categoryStyles.normal} ${cellStyle}">
                 Normal weight
               </th>
-              <td style="${cellStyle} background-color: #FFFFFF;">
+
+              <td style="${cellStyle}">
                 18.5–24.9
               </td>
             </tr>
 
             <tr>
-              <th style="${cellStyle} ${categoryStyles.over}">
+              <th style="${categoryStyles.over} ${cellStyle}">
                 Overweight
               </th>
-              <td style="${cellStyle} background-color: #FFFFFF;">
+
+              <td style="${cellStyle}">
                 25.0–29.9
               </td>
             </tr>
 
             <tr>
-              <th style="${cellStyle} ${categoryStyles.obese}">
+              <th style="${categoryStyles.obese} ${cellStyle}">
                 Obese
               </th>
-              <td style="${cellStyle} background-color: #FFFFFF;">
+
+              <td style="${cellStyle}">
                 ≥30.0
               </td>
             </tr>
+
           </tbody>
+
         </table>
 
       </div>
 
       <div class="appendix-table-spacer"></div>
 
-      <h5 style="${subheaderStyle}">
-        Percent Body Fat (PBF)
-      </h5>
+      <h6>Percent Body Fat (PBF)</h6>
 
       <div class="norm-table-wrapper">
 
@@ -658,54 +668,73 @@ function bodyCompositionReferenceTables() {
             font-size: 10pt;
           "
         >
+
           <thead>
+
             <tr>
               <th style="${headerStyle}">
                 Sex
               </th>
+
               <th style="${headerStyle}">
                 Under
               </th>
+
               <th style="${headerStyle}">
                 Normal
               </th>
+
               <th style="${headerStyle}">
                 Over
               </th>
             </tr>
+
           </thead>
 
           <tbody>
+
             <tr>
+
               <th style="${sexStyle}">
                 Male
               </th>
-              <td style="${cellStyle} ${categoryStyles.under}">
+
+              <td style="${categoryStyles.under} ${cellStyle}">
                 Below 10%
               </td>
-              <td style="${cellStyle} ${categoryStyles.normal}">
+
+              <td style="${categoryStyles.normal} ${cellStyle}">
                 10–20%
               </td>
-              <td style="${cellStyle} ${categoryStyles.over}">
+
+              <td style="${categoryStyles.over} ${cellStyle}">
                 Above 20%
               </td>
+
             </tr>
 
             <tr>
+
               <th style="${sexStyle}">
                 Female
               </th>
-              <td style="${cellStyle} ${categoryStyles.under}">
+
+              <td style="${categoryStyles.under} ${cellStyle}">
                 Below 18%
               </td>
-              <td style="${cellStyle} ${categoryStyles.normal}">
+
+              <td style="${categoryStyles.normal} ${cellStyle}">
                 18–28%
               </td>
-              <td style="${cellStyle} ${categoryStyles.over}">
+
+              <td style="${categoryStyles.over} ${cellStyle}">
                 Above 28%
               </td>
+
             </tr>
+
           </tbody>
+
         </table>
 
       </div>
