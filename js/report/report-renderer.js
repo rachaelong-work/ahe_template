@@ -492,94 +492,229 @@ put(
    Recommendations are adjusted according to the results.
 ------------------------------------------------------- */
 
-// Identify the lifestyle indicator with the lowest
-// percentage meeting its recommended guideline.
-const availableBehaviours = model.behavior.filter(item =>
-  item.n > 0 &&
-  Number.isFinite(item.percent)
-);
+  /* -------------------------------------------------------
+     RECOMMENDATIONS
+  ------------------------------------------------------- */
 
-const lowestBehaviour = availableBehaviours.length
-  ? [...availableBehaviours].sort(
-      (a, b) => a.percent - b.percent
-    )[0]
-  : null;
-
-// Build recommendations based on available results.
-const keyRecommendations = [];
-
-// 1. Health assessments and follow-up.
-keyRecommendations.push(
-  "Continue implementing regular health and fitness assessments, supported by appropriate follow-up and evidence-based lifestyle interventions, to identify and address participants' health needs."
-);
-
-// 2. Target the area with the greatest observed lifestyle need.
-if (lowestBehaviour) {
-  keyRecommendations.push(
-    `Prioritise targeted interventions for ${lowestBehaviour.label.toLowerCase()}, as this was the lifestyle indicator with the lowest proportion of participants meeting the recommended guideline (${fmt(lowestBehaviour.percent)}% of valid responses).`
-  );
-} else {
-  keyRecommendations.push(
-    "Strengthen lifestyle data collection and follow-up assessments to identify priority areas for targeted physical activity and healthier dietary interventions."
-  );
-}
-
-// 3. Organisational and environmental support.
-keyRecommendations.push(
-  "Strengthen organisational and environmental supports to enable sustained physical activity and healthier dietary behaviours, including accessible opportunities and supportive workplace initiatives."
-);
-
-// 4. Fitness programming.
-keyRecommendations.push(
-  "Prioritise targeted fitness programmes to improve cardiorespiratory fitness and muscular strength, guided by the fitness assessment findings and the needs of different participant groups."
-);
-
-// 5. Leadership engagement.
-keyRecommendations.push(
-  "Maintain strong leadership engagement to reinforce health-promoting behaviours, encourage participation and maximise the long-term impact of workplace health initiatives."
-);
-
-// Render the recommendations below Key Findings.
-put(
-  "execRecs",
-  `
-    <div class="executive-recommendations">
-      <h4>Key Recommendations</h4>
-
-      <ul>
-        ${keyRecommendations.map(item => `
-          <li>${esc(item)}</li>
-        `).join("")}
-      </ul>
-    </div>
-  `
-);
-
+  put("execRecs", "");
 
   put(
     "recommendations",
 
     `
-      <ol>
+      <div class="recommendations-table-wrapper">
 
-        <li>
-          Prioritise opportunities that address the largest
-          observed health and behaviour needs.
-        </li>
+        <table
+          class="report-table recommendations-table"
+          style="
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            font-size: 12px;
+          "
+        >
 
-        <li>
-          Use subgroup results alongside their response
-          counts and denominators.
-        </li>
+          <thead>
+            <tr>
+              <th style="width: 18%;">
+                Focus Area
+              </th>
 
-        <li>
-          Support sustainable improvements through accessible
-          aerobic, strength, nutrition and wellbeing programmes.
-        </li>
+              <th style="width: 23%;">
+                Key Findings
+              </th>
 
-      </ol>
+              <th style="width: 35%;">
+                Recommended Strategies
+              </th>
+
+              <th style="width: 24%;">
+                Recommended Active Health Programmes
+              </th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            <tr>
+              <th>
+                Body Composition &amp; Cardiovascular Risk Management
+              </th>
+
+              <td>
+                49.4% of staff fall within high-risk BMI categories;
+                71.2% exhibit elevated percent body fat.
+              </td>
+
+              <td>
+                Implement structured, non-pharmacological
+                interventions including health education, health
+                coaching, dietary modification, physical activity
+                promotion, and stress management.
+
+                <br><br>
+
+                Conduct regular health and fitness assessments
+                on a yearly or bi-yearly basis to support early
+                risk identification and progress monitoring.
+
+                <br><br>
+
+                Encourage staff to meet the Singapore Physical
+                Activity Guidelines (SPAG) of 150 minutes of
+                moderate intensity aerobic activity and at least
+                twice-weekly muscle strengthening activities.
+              </td>
+
+              <td>
+                STRENGTH 2.0 Assessment and Check In
+
+                <br><br>
+
+                PERFORM 2.0 Assessment and Check In
+
+                <br><br>
+
+                Body Composition Assessment
+
+                <br><br>
+
+                Nutrition Workshops
+              </td>
+            </tr>
+
+
+            <tr>
+              <th>
+                Workplace Environment &amp; Organisational Support
+              </th>
+
+              <td>
+                Majority of staff do not meet physical activity
+                guidelines or make healthier dietary choices.
+              </td>
+
+              <td>
+                Improve access to healthier food and beverage
+                options, provide protected time for physical
+                activity, and expand structured exercise and
+                sports programmes.
+
+                <br><br>
+
+                Leadership involvement is key to reinforcing
+                health-promoting behaviours and fostering a
+                supportive workplace culture.
+              </td>
+
+              <td>
+                PERFORM Series
+
+                <br><br>
+
+                STRENGTH Series
+
+                <br><br>
+
+                Nutrition Workshops
+              </td>
+            </tr>
+
+
+            <tr>
+              <th>
+                Behaviour Change &amp; Staff Engagement
+              </th>
+
+              <td>
+                A substantial proportion of staff are preparing
+                to change or have already taken action to improve
+                their health. While many staff are preparing or
+                have begun to take action, a segment may still
+                be in the pre-contemplation stage and not yet
+                ready to change.
+              </td>
+
+              <td>
+                Reinforce motivation, strengthen self-efficacy,
+                and reduce barriers to action.
+
+                <br><br>
+
+                Identify staff already engaged in healthy
+                behaviours as informal champions to foster
+                peer support and positive norms.
+
+                <br><br>
+
+                Provide opportunities for staff to exercise
+                together to enhance social connections.
+              </td>
+
+              <td>
+                PERFORM Series
+
+                <br><br>
+
+                STRENGTH Series
+
+                <br><br>
+
+                Nutrition Workshops
+              </td>
+            </tr>
+
+
+            <tr>
+              <th>
+                Cardiorespiratory &amp; Muscular Fitness
+              </th>
+
+              <td>
+                High prevalence of below average
+                cardiorespiratory fitness and suboptimal
+                muscular strength.
+              </td>
+
+              <td>
+                Implement targeted, inclusive, and progressive
+                fitness programmes that build foundational
+                aerobic capacity and muscular strength,
+                particularly for those new to structured
+                exercise.
+
+                <br><br>
+
+                Focus on improving functional fitness,
+                reducing injury risk, and supporting
+                long-term health and performance.
+              </td>
+
+              <td>
+                STRENGTH 2.0 – Functional Fitness Workout
+
+                <br><br>
+
+                STRENGTH 2.0 – Foundation Strength Workout
+              </td>
+            </tr>
+
+          </tbody>
+
+        </table>
+
+      </div>
     `
   );
+
+
+  /* -------------------------------------------------------
+     PROGRAMME IDEAS
+     Clear separate programme ideas section because all
+     programme recommendations are now in the table.
+  ------------------------------------------------------- */
+
+  put("programmeIdeas", "");
 
 
   /* -------------------------------------------------------
