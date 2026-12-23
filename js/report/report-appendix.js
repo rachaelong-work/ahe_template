@@ -471,31 +471,51 @@ function bodyCompositionReferenceTables() {
 
   const categoryStyles = {
 
+    // Amber
     under: `
-      background-color: #F4B183;
-      color: #5C2B00;
+      background-color: #F2B84B;
+      color: #333333;
       font-weight: bold;
     `,
 
+    // Green
     normal: `
       background-color: #70AD47;
-      color: #FFFFFF;
+      color: #333333;
       font-weight: bold;
     `,
 
+    // Light red
     over: `
       background-color: #E57373;
-      color: #FFFFFF;
+      color: #333333;
       font-weight: bold;
     `,
 
+    // Dark red
     obese: `
       background-color: #C62828;
-      color: #FFFFFF;
+      color: #333333;
       font-weight: bold;
     `
 
   };
+
+  const headerStyle = `
+    background-color: #B42318;
+    color: #FFFFFF;
+    font-weight: bold;
+    text-align: center;
+    padding: 9px 6px;
+    border: 1px solid #FFFFFF;
+  `;
+
+  const cellStyle = `
+    padding: 8px;
+    border: 1px solid #D1D5DB;
+    text-align: center;
+    color: #333333;
+  `;
 
   return `
     <div class="norm-table-section">
@@ -516,57 +536,50 @@ function bodyCompositionReferenceTables() {
         >
 
           <thead>
-
             <tr>
-              <th style="${NORM_HEADER_STYLE}">
+              <th style="${headerStyle}">
                 Classification
               </th>
-
-              <th style="${NORM_HEADER_STYLE}">
+              <th style="${headerStyle}">
                 BMI (kg/m²)
               </th>
             </tr>
-
           </thead>
 
           <tbody>
 
             <tr>
-              <th style="${categoryStyles.under} padding: 8px; border: 1px solid #D1D5DB;">
+              <th style="${categoryStyles.under} ${cellStyle}">
                 Underweight
               </th>
-
-              <td style="${NORM_DATA_STYLE}">
+              <td style="${cellStyle}">
                 Below 18.5
               </td>
             </tr>
 
             <tr>
-              <th style="${categoryStyles.normal} padding: 8px; border: 1px solid #D1D5DB;">
+              <th style="${categoryStyles.normal} ${cellStyle}">
                 Normal weight
               </th>
-
-              <td style="${NORM_DATA_STYLE}">
+              <td style="${cellStyle}">
                 18.5–24.9
               </td>
             </tr>
 
             <tr>
-              <th style="${categoryStyles.over} padding: 8px; border: 1px solid #D1D5DB;">
+              <th style="${categoryStyles.over} ${cellStyle}">
                 Overweight
               </th>
-
-              <td style="${NORM_DATA_STYLE}">
+              <td style="${cellStyle}">
                 25.0–29.9
               </td>
             </tr>
 
             <tr>
-              <th style="${categoryStyles.obese} padding: 8px; border: 1px solid #D1D5DB;">
+              <th style="${categoryStyles.obese} ${cellStyle}">
                 Obese
               </th>
-
-              <td style="${NORM_DATA_STYLE}">
+              <td style="${cellStyle}">
                 ≥30.0
               </td>
             </tr>
@@ -593,56 +606,60 @@ function bodyCompositionReferenceTables() {
         >
 
           <thead>
-
             <tr>
-              <th style="${NORM_HEADER_STYLE}">Sex</th>
-              <th style="${NORM_HEADER_STYLE}">Under</th>
-              <th style="${NORM_HEADER_STYLE}">Normal</th>
-              <th style="${NORM_HEADER_STYLE}">Over</th>
+              <th style="${headerStyle}">Sex</th>
+              <th style="${headerStyle}">Under</th>
+              <th style="${headerStyle}">Normal</th>
+              <th style="${headerStyle}">Over</th>
             </tr>
-
           </thead>
 
           <tbody>
 
             <tr>
-
-              <th style="${NORM_HEADER_STYLE}">
+              <th style="
+                background-color: #E8F0F7;
+                color: #333333;
+                font-weight: bold;
+                ${cellStyle}
+              ">
                 Male
               </th>
 
-              <td style="${categoryStyles.under} padding: 8px; border: 1px solid #D1D5DB;">
+              <td style="${categoryStyles.under} ${cellStyle}">
                 Below 10%
               </td>
 
-              <td style="${categoryStyles.normal} padding: 8px; border: 1px solid #D1D5DB;">
+              <td style="${categoryStyles.normal} ${cellStyle}">
                 10–20%
               </td>
 
-              <td style="${categoryStyles.over} padding: 8px; border: 1px solid #D1D5DB;">
+              <td style="${categoryStyles.over} ${cellStyle}">
                 Above 20%
               </td>
-
             </tr>
 
             <tr>
-
-              <th style="${NORM_HEADER_STYLE}">
+              <th style="
+                background-color: #E8F0F7;
+                color: #333333;
+                font-weight: bold;
+                ${cellStyle}
+              ">
                 Female
               </th>
 
-              <td style="${categoryStyles.under} padding: 8px; border: 1px solid #D1D5DB;">
+              <td style="${categoryStyles.under} ${cellStyle}">
                 Below 18%
               </td>
 
-              <td style="${categoryStyles.normal} padding: 8px; border: 1px solid #D1D5DB;">
+              <td style="${categoryStyles.normal} ${cellStyle}">
                 18–28%
               </td>
 
-              <td style="${categoryStyles.over} padding: 8px; border: 1px solid #D1D5DB;">
+              <td style="${categoryStyles.over} ${cellStyle}">
                 Above 28%
               </td>
-
             </tr>
 
           </tbody>
