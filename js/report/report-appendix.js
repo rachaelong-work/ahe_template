@@ -107,7 +107,7 @@ function groupedNormTable({
   };
 
   const categoryHeaders = categories.map(category => `
-    <th class="${categoryClasses[category] || ""}">
+    <th class="norm-category-header-cell ${categoryClasses[category] || ""}">
       ${category}
     </th>
   `).join("");
@@ -136,19 +136,17 @@ function groupedNormTable({
   }).join("");
 
   return `
-
     <div class="norm-table-section docx-page-break-before">
 
       <h5>${title}</h5>
 
       <div class="norm-table-wrapper">
 
-        <table class="norm-reference-table">
+        <table class="norm-reference-table fitness-reference-table">
 
           <thead>
 
             <tr class="norm-main-header">
-
               <th rowspan="3" class="norm-age-heading">
                 Age
               </th>
@@ -157,26 +155,16 @@ function groupedNormTable({
                 ${title.replace(/^E\d+\.\s*/, "")}
                 ${unit ? ` (${unit})` : ""}
               </th>
-
             </tr>
 
             <tr class="norm-sex-header">
-
-              <th colspan="${categories.length}">
-                Men
-              </th>
-
-              <th colspan="${categories.length}">
-                Women
-              </th>
-
+              <th colspan="${categories.length}">Men</th>
+              <th colspan="${categories.length}">Women</th>
             </tr>
 
             <tr class="norm-category-header">
-
               ${categoryHeaders}
               ${categoryHeaders}
-
             </tr>
 
           </thead>
@@ -194,7 +182,6 @@ function groupedNormTable({
       ` : ""}
 
     </div>
-
   `;
 }
 
@@ -301,61 +288,58 @@ function bodyCompositionReferenceTables() {
 
       <h5>E2. Body composition classification</h5>
 
-<!-- BMI TABLE -->
+      <!-- BMI TABLE -->
 
-<h6>Body Mass Index (BMI)</h6>
+      <h6>Body Mass Index (BMI)</h6>
 
-<div class="norm-table-wrapper">
+      <div class="norm-table-wrapper">
 
-  <table class="norm-reference-table body-composition-table">
+        <table class="norm-reference-table body-composition-table bmi-reference-table">
 
-    <thead>
-      <tr class="norm-main-header">
-        <th>Classification</th>
-        <th>BMI (kg/m²)</th>
-      </tr>
-    </thead>
+          <thead>
+            <tr class="norm-main-header">
+              <th>Classification</th>
+              <th>BMI (kg/m²)</th>
+            </tr>
+          </thead>
 
-    <tbody>
+          <tbody>
 
-      <tr>
-        <th class="norm-category-label norm-below-average">
-          Underweight
-        </th>
-        <td>Below 18.5</td>
-      </tr>
+            <tr>
+              <th class="bmi-underweight">
+                Underweight
+              </th>
+              <td>Below 18.5</td>
+            </tr>
 
-      <tr>
-        <th class="norm-category-label norm-average">
-          Normal weight
-        </th>
-        <td>18.5–24.9</td>
-      </tr>
+            <tr>
+              <th class="bmi-normal">
+                Normal weight
+              </th>
+              <td>18.5–24.9</td>
+            </tr>
 
-      <tr>
-        <th class="norm-category-label norm-above-average">
-          Overweight
-        </th>
-        <td>25.0–29.9</td>
-      </tr>
+            <tr>
+              <th class="bmi-overweight">
+                Overweight
+              </th>
+              <td>25.0–29.9</td>
+            </tr>
 
-      <tr>
-        <th class="norm-category-label norm-above-average">
-          Obese
-        </th>
-        <td>≥30.0</td>
-      </tr>
+            <tr>
+              <th class="bmi-obese">
+                Obese
+              </th>
+              <td>≥30.0</td>
+            </tr>
 
-    </tbody>
+          </tbody>
 
-  </table>
+        </table>
 
-</div>
-
-      <!-- SPACE BETWEEN TABLES -->
+      </div>
 
       <div class="appendix-table-spacer"></div>
-
 
       <!-- PBF TABLE -->
 
@@ -397,6 +381,7 @@ function bodyCompositionReferenceTables() {
         </table>
 
       </div>
+
     </div>
 
   `;
