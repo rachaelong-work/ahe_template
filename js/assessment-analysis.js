@@ -954,27 +954,39 @@ function classifyRange(value, lower, upper) {
 
 
 /**
- * BMI adapted ranges:
- * Under: <18.5
- * Normal: 18.5–22.9
- * Over: >22.9
+ * BMI classification based on WHO categories:
  *
- * The measurement must also pass the 12–60 kg/m²
- * data-cleaning range.
+ * Underweight:  BMI <18.5
+ * Normal weight: BMI 18.5–24.9
+ * Overweight:   BMI 25.0–29.9
+ * Obese:        BMI >=30
  */
 
 export function bmiCategory(value) {
-  if (!isValidAssessmentValue("bmi", value)) {
+  const number = numericValue(value);
+
+  if (
+    number === null ||
+    !Number.isFinite(number) ||
+    number <= 0
+  ) {
     return null;
   }
 
-  return classifyRange(
-    value,
-    18.5,
-    22.9
-  );
-}
+  if (number < 18.5) {
+    return "Underweight";
+  }
 
+  if (number < 25) {
+    return "Normal weight";
+  }
+
+  if (number < 30) {
+    return "Overweight";
+  }
+
+  return "Obese";
+}
 
 /**
  * PBF adapted ranges:
