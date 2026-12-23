@@ -70,21 +70,38 @@ function formatNorm(value) {
 }
 
 
-
-
 /* =========================================================
-   APPENDIX E — BRIGHT REFERENCE TABLE COLOURS
+   APPENDIX E — BLOOD PRESSURE FIGURE COLOUR SCHEME
 ========================================================= */
 
+const APPENDIX_COLOURS = {
+  green: "#35A56B",
+  orange: "#EE741D",
+  amber: "#E9A23B",
+  red: "#D83D35",
+
+  header: "#D83D35",
+
+  white: "#FFFFFF",
+  text: "#333333",
+  border: "#D1D5DB"
+};
+
+
+/* MAIN TABLE HEADERS */
+
 const NORM_HEADER_STYLE = `
-  background-color: #B51F16;
+  background-color: ${APPENDIX_COLOURS.header};
   color: #FFFFFF;
   font-weight: bold;
   text-align: center;
   vertical-align: middle;
   padding: 9px 6px;
-  border: 1px solid #E88716;
+  border: 1px solid ${APPENDIX_COLOURS.border};
 `;
+
+
+/* AGE COLUMN — NO BLUE BACKGROUND */
 
 const NORM_AGE_STYLE = `
   background-color: #FFFFFF;
@@ -93,8 +110,11 @@ const NORM_AGE_STYLE = `
   text-align: center;
   vertical-align: middle;
   padding: 7px 5px;
-  border: 1px solid #D1D5DB;
+  border: 1px solid ${APPENDIX_COLOURS.border};
 `;
+
+
+/* NUMERICAL DATA CELLS */
 
 const NORM_DATA_STYLE = `
   background-color: #FFFFFF;
@@ -102,7 +122,7 @@ const NORM_DATA_STYLE = `
   text-align: center;
   vertical-align: middle;
   padding: 7px 5px;
-  border: 1px solid #D1D5DB;
+  border: 1px solid ${APPENDIX_COLOURS.border};
 `;
 
 
@@ -111,44 +131,45 @@ const NORM_DATA_STYLE = `
 const NORM_CATEGORY_STYLES = {
 
   "Very Poor": `
-    background-color: #ED1745;
+    background-color: ${APPENDIX_COLOURS.red};
     color: #FFFFFF;
   `,
 
   "Poor": `
-    background-color: #E66B70;
+    background-color: ${APPENDIX_COLOURS.orange};
     color: #FFFFFF;
   `,
 
   "Below Average": `
-    background-color: #B51F2B;
+    background-color: ${APPENDIX_COLOURS.red};
     color: #FFFFFF;
   `,
 
   "Average": `
-    background-color: #C28A13;
-    color: #FFFFFF;
+    background-color: ${APPENDIX_COLOURS.amber};
+    color: #333333;
   `,
 
   "Above Average": `
-    background-color: #648F42;
+    background-color: ${APPENDIX_COLOURS.green};
     color: #FFFFFF;
   `,
 
   "Good": `
-    background-color: #65A832;
+    background-color: ${APPENDIX_COLOURS.green};
     color: #FFFFFF;
   `,
 
   "Excellent": `
-    background-color: #39851F;
+    background-color: ${APPENDIX_COLOURS.green};
     color: #FFFFFF;
   `
+
 };
 
 
 /* E7 — 3-MINUTE STEP TEST
-   Below Average remains amber.
+   Below Average uses orange.
 */
 
 const STEP_TEST_CATEGORY_STYLES = {
@@ -156,12 +177,11 @@ const STEP_TEST_CATEGORY_STYLES = {
   ...NORM_CATEGORY_STYLES,
 
   "Below Average": `
-    background-color: #F2A36F;
+    background-color: ${APPENDIX_COLOURS.orange};
     color: #FFFFFF;
   `
 
 };
-
 
 
 /* =========================================================
@@ -203,6 +223,7 @@ function groupedNormTable({
 
   }).join("");
 
+
   const rowsHTML = ageBands.map(ageBand => {
 
     const men = menRows[ageBand] || {};
@@ -235,6 +256,7 @@ function groupedNormTable({
     `;
 
   }).join("");
+
 
   return `
 
@@ -331,25 +353,25 @@ function bloodPressureReferenceTable() {
   const categoryStyles = {
 
     normal: `
-      background-color: #356B2B;
+      background-color: ${APPENDIX_COLOURS.green};
       color: #FFFFFF;
       font-weight: bold;
     `,
 
     highNormal: `
-      background-color: #A87500;
-      color: #FFFFFF;
+      background-color: ${APPENDIX_COLOURS.amber};
+      color: #333333;
       font-weight: bold;
     `,
 
     grade1: `
-      background-color: #B83232;
+      background-color: ${APPENDIX_COLOURS.orange};
       color: #FFFFFF;
       font-weight: bold;
     `,
 
     grade2: `
-      background-color: #8F1717;
+      background-color: ${APPENDIX_COLOURS.red};
       color: #FFFFFF;
       font-weight: bold;
     `
@@ -508,25 +530,25 @@ function bodyCompositionReferenceTables() {
   const categoryStyles = {
 
     under: `
-      background-color: #A66B00;
+      background-color: ${APPENDIX_COLOURS.orange};
       color: #FFFFFF;
       font-weight: bold;
     `,
 
     normal: `
-      background-color: #356B2B;
+      background-color: ${APPENDIX_COLOURS.green};
       color: #FFFFFF;
       font-weight: bold;
     `,
 
     over: `
-      background-color: #B83232;
+      background-color: ${APPENDIX_COLOURS.orange};
       color: #FFFFFF;
       font-weight: bold;
     `,
 
     obese: `
-      background-color: #8F1717;
+      background-color: ${APPENDIX_COLOURS.red};
       color: #FFFFFF;
       font-weight: bold;
     `
@@ -537,19 +559,19 @@ function bodyCompositionReferenceTables() {
 
   const cellStyle = `
     padding: 8px;
-    border: 1px solid #D1D5DB;
+    border: 1px solid ${APPENDIX_COLOURS.border};
     text-align: center;
     color: #333333;
     background-color: #FFFFFF;
   `;
 
   const sexStyle = `
-    background-color: #315B78;
-    color: #FFFFFF;
+    background-color: #FFFFFF;
+    color: #333333;
     font-weight: bold;
     text-align: center;
     padding: 8px;
-    border: 1px solid #D1D5DB;
+    border: 1px solid ${APPENDIX_COLOURS.border};
   `;
 
   return `
@@ -588,7 +610,7 @@ function bodyCompositionReferenceTables() {
           <tbody>
 
             <tr>
-              <th style="${categoryStyles.under} padding: 8px; border: 1px solid #D1D5DB;">
+              <th style="${categoryStyles.under} padding: 8px; border: 1px solid ${APPENDIX_COLOURS.border};">
                 Underweight
               </th>
 
@@ -598,7 +620,7 @@ function bodyCompositionReferenceTables() {
             </tr>
 
             <tr>
-              <th style="${categoryStyles.normal} padding: 8px; border: 1px solid #D1D5DB;">
+              <th style="${categoryStyles.normal} padding: 8px; border: 1px solid ${APPENDIX_COLOURS.border};">
                 Normal weight
               </th>
 
@@ -608,7 +630,7 @@ function bodyCompositionReferenceTables() {
             </tr>
 
             <tr>
-              <th style="${categoryStyles.over} padding: 8px; border: 1px solid #D1D5DB;">
+              <th style="${categoryStyles.over} padding: 8px; border: 1px solid ${APPENDIX_COLOURS.border};">
                 Overweight
               </th>
 
@@ -618,7 +640,7 @@ function bodyCompositionReferenceTables() {
             </tr>
 
             <tr>
-              <th style="${categoryStyles.obese} padding: 8px; border: 1px solid #D1D5DB;">
+              <th style="${categoryStyles.obese} padding: 8px; border: 1px solid ${APPENDIX_COLOURS.border};">
                 Obese
               </th>
 
@@ -667,15 +689,15 @@ function bodyCompositionReferenceTables() {
                 Male
               </th>
 
-              <td style="${categoryStyles.under} padding: 8px; border: 1px solid #D1D5DB;">
+              <td style="${categoryStyles.under} padding: 8px; border: 1px solid ${APPENDIX_COLOURS.border};">
                 Below 10%
               </td>
 
-              <td style="${categoryStyles.normal} padding: 8px; border: 1px solid #D1D5DB;">
+              <td style="${categoryStyles.normal} padding: 8px; border: 1px solid ${APPENDIX_COLOURS.border};">
                 10–20%
               </td>
 
-              <td style="${categoryStyles.over} padding: 8px; border: 1px solid #D1D5DB;">
+              <td style="${categoryStyles.over} padding: 8px; border: 1px solid ${APPENDIX_COLOURS.border};">
                 Above 20%
               </td>
 
@@ -687,15 +709,15 @@ function bodyCompositionReferenceTables() {
                 Female
               </th>
 
-              <td style="${categoryStyles.under} padding: 8px; border: 1px solid #D1D5DB;">
+              <td style="${categoryStyles.under} padding: 8px; border: 1px solid ${APPENDIX_COLOURS.border};">
                 Below 18%
               </td>
 
-              <td style="${categoryStyles.normal} padding: 8px; border: 1px solid #D1D5DB;">
+              <td style="${categoryStyles.normal} padding: 8px; border: 1px solid ${APPENDIX_COLOURS.border};">
                 18–28%
               </td>
 
-              <td style="${categoryStyles.over} padding: 8px; border: 1px solid #D1D5DB;">
+              <td style="${categoryStyles.over} padding: 8px; border: 1px solid ${APPENDIX_COLOURS.border};">
                 Above 28%
               </td>
 
@@ -1074,6 +1096,7 @@ function stepTestReferenceTable(norms) {
     return result;
   }
 
+
   for (const ageBand of ageBands) {
 
     menRows[ageBand] = getCategoryRanges(
@@ -1085,6 +1108,7 @@ function stepTestReferenceTable(norms) {
     );
 
   }
+
 
   return groupedNormTable({
 
@@ -1106,7 +1130,7 @@ function stepTestReferenceTable(norms) {
       closest age group are used.
     `,
 
-    // E7 exception: Below Average is amber.
+    // E7 exception: Below Average is orange.
     categoryStyles: STEP_TEST_CATEGORY_STYLES
 
   });
