@@ -119,42 +119,42 @@ const NORM_DATA_STYLE = `
 `;
 
 const NORM_CATEGORY_STYLES = {
+
   "Very Poor": `
     background-color: #C62828;
-    color: #FFFFFF;
+    color: #333333;
   `,
 
   "Poor": `
     background-color: #E57373;
-    color: #FFFFFF;
+    color: #333333;
   `,
 
   "Below Average": `
-    background-color: #F4B183;
-    color: #5C2B00;
+    background-color: #F2B84B;
+    color: #333333;
   `,
 
   "Average": `
     background-color: #FFD966;
-    color: #5C4500;
+    color: #333333;
   `,
 
   "Above Average": `
     background-color: #A9D18E;
-    color: #254117;
+    color: #333333;
   `,
 
   "Good": `
     background-color: #70AD47;
-    color: #FFFFFF;
+    color: #333333;
   `,
 
   "Excellent": `
     background-color: #38761D;
-    color: #FFFFFF;
+    color: #333333;
   `
 };
-
 
 /* =========================================================
    SHARED FITNESS NORM TABLE BUILDER
