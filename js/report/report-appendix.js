@@ -35,7 +35,7 @@ import {
 
 
 /* =========================================================
-   SHARED TABLE HELPERS
+   SHARED HELPERS
 ========================================================= */
 
 function sectionHeading(title) {
@@ -71,11 +71,25 @@ function formatNorm(value) {
 
 
 /* =========================================================
-   APPENDIX E — SHARED COLOUR STYLES
+   APPENDIX E — COLOUR PALETTE
 ========================================================= */
 
+/*
+ * Main headers:
+ * Dark red with white text.
+ *
+ * Age cells:
+ * Dark blue with white text.
+ *
+ * Category cells:
+ * Dark colours with white text.
+ *
+ * Numerical cells:
+ * White background with dark text.
+ */
+
 const NORM_HEADER_STYLE = `
-  background-color: #B42318;
+  background-color: #8F1D18;
   color: #FFFFFF;
   font-weight: bold;
   text-align: center;
@@ -85,8 +99,8 @@ const NORM_HEADER_STYLE = `
 `;
 
 const NORM_AGE_STYLE = `
-  background-color: #D9EAF7;
-  color: #333333;
+  background-color: #315B78;
+  color: #FFFFFF;
   font-weight: bold;
   text-align: center;
   vertical-align: middle;
@@ -103,58 +117,57 @@ const NORM_DATA_STYLE = `
   border: 1px solid #D1D5DB;
 `;
 
+
 /*
- * Default fitness category colours.
+ * E3–E6 fitness norms.
  *
- * Used by E3, E4, E5 and E6.
- *
- * Below Average is RED for these tables.
+ * Below Average is dark red.
  */
 
 const NORM_CATEGORY_STYLES = {
 
   "Very Poor": `
-    background-color: #C62828;
-    color: #333333;
+    background-color: #8F1717;
+    color: #FFFFFF;
   `,
 
   "Poor": `
-    background-color: #E57373;
-    color: #333333;
+    background-color: #B83232;
+    color: #FFFFFF;
   `,
 
   "Below Average": `
-    background-color: #C62828;
-    color: #333333;
+    background-color: #8F1717;
+    color: #FFFFFF;
   `,
 
   "Average": `
-    background-color: #FFD966;
-    color: #333333;
+    background-color: #A87500;
+    color: #FFFFFF;
   `,
 
   "Above Average": `
-    background-color: #A9D18E;
-    color: #333333;
+    background-color: #527D32;
+    color: #FFFFFF;
   `,
 
   "Good": `
-    background-color: #70AD47;
-    color: #333333;
+    background-color: #356B2B;
+    color: #FFFFFF;
   `,
 
   "Excellent": `
-    background-color: #38761D;
-    color: #333333;
+    background-color: #24501E;
+    color: #FFFFFF;
   `
+
 };
 
 
 /*
- * E7 — 3-Minute Step Test colour scheme.
+ * E7 — 3-Minute Step Test.
  *
- * Below Average is AMBER for this table only.
- * All other categories retain the same colours.
+ * Below Average is amber instead of red.
  */
 
 const STEP_TEST_CATEGORY_STYLES = {
@@ -162,9 +175,10 @@ const STEP_TEST_CATEGORY_STYLES = {
   ...NORM_CATEGORY_STYLES,
 
   "Below Average": `
-    background-color: #F2B84B;
-    color: #333333;
+    background-color: #A66B00;
+    color: #FFFFFF;
   `
+
 };
 
 
@@ -187,7 +201,10 @@ function groupedNormTable({
 
     const colourStyle =
       categoryStyles[category] ||
-      "background-color: #E5E7EB; color: #333333;";
+      `
+        background-color: #555555;
+        color: #FFFFFF;
+      `;
 
     return `
       <th style="
@@ -238,6 +255,7 @@ function groupedNormTable({
   }).join("");
 
   return `
+
     <div class="norm-table-section docx-page-break-before">
 
       <h5>${esc(title)}</h5>
@@ -317,6 +335,7 @@ function groupedNormTable({
       ` : ""}
 
     </div>
+
   `;
 }
 
@@ -330,32 +349,33 @@ function bloodPressureReferenceTable() {
   const categoryStyles = {
 
     normal: `
-      background-color: #70AD47;
-      color: #333333;
+      background-color: #356B2B;
+      color: #FFFFFF;
       font-weight: bold;
     `,
 
     highNormal: `
-      background-color: #FFD966;
-      color: #333333;
+      background-color: #A87500;
+      color: #FFFFFF;
       font-weight: bold;
     `,
 
     grade1: `
-      background-color: #F4B183;
-      color: #333333;
+      background-color: #B83232;
+      color: #FFFFFF;
       font-weight: bold;
     `,
 
     grade2: `
-      background-color: #C62828;
-      color: #333333;
+      background-color: #8F1717;
+      color: #FFFFFF;
       font-weight: bold;
     `
 
   };
 
   return `
+
     <div class="norm-table-section">
 
       <h5>E1. Blood pressure classification</h5>
@@ -492,6 +512,7 @@ function bloodPressureReferenceTable() {
       </p>
 
     </div>
+
   `;
 }
 
@@ -505,48 +526,52 @@ function bodyCompositionReferenceTables() {
   const categoryStyles = {
 
     under: `
-      background-color: #F2B84B;
-      color: #333333;
+      background-color: #A66B00;
+      color: #FFFFFF;
       font-weight: bold;
     `,
 
     normal: `
-      background-color: #70AD47;
-      color: #333333;
+      background-color: #356B2B;
+      color: #FFFFFF;
       font-weight: bold;
     `,
 
     over: `
-      background-color: #E57373;
-      color: #333333;
+      background-color: #B83232;
+      color: #FFFFFF;
       font-weight: bold;
     `,
 
     obese: `
-      background-color: #C62828;
-      color: #333333;
+      background-color: #8F1717;
+      color: #FFFFFF;
       font-weight: bold;
     `
 
   };
 
-  const headerStyle = `
-    background-color: #B42318;
-    color: #FFFFFF;
-    font-weight: bold;
-    text-align: center;
-    padding: 9px 6px;
-    border: 1px solid #FFFFFF;
-  `;
+  const headerStyle = NORM_HEADER_STYLE;
 
   const cellStyle = `
     padding: 8px;
     border: 1px solid #D1D5DB;
     text-align: center;
     color: #333333;
+    background-color: #FFFFFF;
+  `;
+
+  const sexStyle = `
+    background-color: #315B78;
+    color: #FFFFFF;
+    font-weight: bold;
+    text-align: center;
+    padding: 8px;
+    border: 1px solid #D1D5DB;
   `;
 
   return `
+
     <div class="norm-table-section">
 
       <h5>E2. Body composition classification</h5>
@@ -581,7 +606,7 @@ function bodyCompositionReferenceTables() {
           <tbody>
 
             <tr>
-              <th style="${categoryStyles.under} ${cellStyle}">
+              <th style="${categoryStyles.under} padding: 8px; border: 1px solid #D1D5DB;">
                 Underweight
               </th>
 
@@ -591,7 +616,7 @@ function bodyCompositionReferenceTables() {
             </tr>
 
             <tr>
-              <th style="${categoryStyles.normal} ${cellStyle}">
+              <th style="${categoryStyles.normal} padding: 8px; border: 1px solid #D1D5DB;">
                 Normal weight
               </th>
 
@@ -601,7 +626,7 @@ function bodyCompositionReferenceTables() {
             </tr>
 
             <tr>
-              <th style="${categoryStyles.over} ${cellStyle}">
+              <th style="${categoryStyles.over} padding: 8px; border: 1px solid #D1D5DB;">
                 Overweight
               </th>
 
@@ -611,7 +636,7 @@ function bodyCompositionReferenceTables() {
             </tr>
 
             <tr>
-              <th style="${categoryStyles.obese} ${cellStyle}">
+              <th style="${categoryStyles.obese} padding: 8px; border: 1px solid #D1D5DB;">
                 Obese
               </th>
 
@@ -656,24 +681,19 @@ function bodyCompositionReferenceTables() {
 
             <tr>
 
-              <th style="
-                background-color: #E8F0F7;
-                color: #333333;
-                font-weight: bold;
-                ${cellStyle}
-              ">
+              <th style="${sexStyle}">
                 Male
               </th>
 
-              <td style="${categoryStyles.under} ${cellStyle}">
+              <td style="${categoryStyles.under} padding: 8px; border: 1px solid #D1D5DB;">
                 Below 10%
               </td>
 
-              <td style="${categoryStyles.normal} ${cellStyle}">
+              <td style="${categoryStyles.normal} padding: 8px; border: 1px solid #D1D5DB;">
                 10–20%
               </td>
 
-              <td style="${categoryStyles.over} ${cellStyle}">
+              <td style="${categoryStyles.over} padding: 8px; border: 1px solid #D1D5DB;">
                 Above 20%
               </td>
 
@@ -681,24 +701,19 @@ function bodyCompositionReferenceTables() {
 
             <tr>
 
-              <th style="
-                background-color: #E8F0F7;
-                color: #333333;
-                font-weight: bold;
-                ${cellStyle}
-              ">
+              <th style="${sexStyle}">
                 Female
               </th>
 
-              <td style="${categoryStyles.under} ${cellStyle}">
+              <td style="${categoryStyles.under} padding: 8px; border: 1px solid #D1D5DB;">
                 Below 18%
               </td>
 
-              <td style="${categoryStyles.normal} ${cellStyle}">
+              <td style="${categoryStyles.normal} padding: 8px; border: 1px solid #D1D5DB;">
                 18–28%
               </td>
 
-              <td style="${categoryStyles.over} ${cellStyle}">
+              <td style="${categoryStyles.over} padding: 8px; border: 1px solid #D1D5DB;">
                 Above 28%
               </td>
 
@@ -711,6 +726,7 @@ function bodyCompositionReferenceTables() {
       </div>
 
     </div>
+
   `;
 }
 
@@ -1108,7 +1124,7 @@ function stepTestReferenceTable(norms) {
       closest age group are used.
     `,
 
-    // E7 exception: Below Average is amber, not red.
+    // E7 exception: Below Average is amber.
     categoryStyles: STEP_TEST_CATEGORY_STYLES
 
   });
@@ -1237,10 +1253,6 @@ export function appendix(records, model, meta = {}) {
 
       <h3>Appendices</h3>
 
-      <!-- ================================================
-           APPENDIX A
-      ================================================ -->
-
       <h4>Appendix A. Demographic subgroup breakdowns</h4>
 
       <h5>Blood pressure distribution by demographic group</h5>
@@ -1273,9 +1285,7 @@ export function appendix(records, model, meta = {}) {
   ------------------------------------------------------- */
 
   html += `
-
     <h5>Body composition distributions</h5>
-
   `;
 
   for (const [key, label] of [
@@ -1313,9 +1323,7 @@ export function appendix(records, model, meta = {}) {
   ================================================ */
 
   html += `
-
     <h4>Appendix B. Detailed lifestyle breakdowns</h4>
-
   `;
 
 
@@ -1335,12 +1343,10 @@ export function appendix(records, model, meta = {}) {
   ------------------------------------------------------- */
 
   const strength = model.behavior[2] || {
-
     met: 0,
     notMet: 0,
     n: 0,
     percent: null
-
   };
 
   const strengthNotMetPercent = strength.n
@@ -1534,8 +1540,8 @@ export function appendix(records, model, meta = {}) {
     <p>
       Handgrip strength results were included if values
       fell within a physiologically plausible range
-      (5–90 kg). Records with missing or implausible
-      values were excluded from analysis.
+      (5–90 kg). Records with missing or implausible values
+      were excluded from analysis.
     </p>
 
     <h5>Sit to Stand</h5>
