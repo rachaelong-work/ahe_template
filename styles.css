@@ -1821,4 +1821,30 @@ font-size: 21px;
   display: block;
 }
 
+/* BMI Appendix E colour coding */
+
+.bmi-reference-table thead th {
+    background-color: #073B68 !important;
+    color: #ffffff !important;
+}
+
+.bmi-reference-table .bmi-underweight {
+    background-color: #E58B35 !important;
+    color: #ffffff !important;
+}
+
+.bmi-reference-table .bmi-normal {
+    background-color: #E6B84B !important;
+    color: #263746 !important;
+}
+
+.bmi-reference-table .bmi-overweight {
+    background-color: #E58B35 !important;
+    color: #ffffff !important;
+}
+
+.bmi-reference-table .bmi-obese {
+    background-color: #C94B4B !important;
+    color: #ffffff !important;
+}
 
