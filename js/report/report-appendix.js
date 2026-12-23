@@ -143,47 +143,55 @@ const NORM_DATA_STYLE = `
 const NORM_CATEGORY_STYLES = {
 
   "Very Poor": `
-    background-color: ${APPENDIX_COLOURS.veryPoor};
-    color: ${APPENDIX_COLOURS.black};
+    background-color: #E51C32;
+    color: #111111;
   `,
 
   "Poor": `
-    background-color: ${APPENDIX_COLOURS.poor};
-    color: ${APPENDIX_COLOURS.black};
+    background-color: #E51C32;
+    color: #111111;
   `,
 
   "Below Average": `
-    background-color: ${APPENDIX_COLOURS.belowAverage};
-    color: ${APPENDIX_COLOURS.black};
+    background-color: #E51C32;
+    color: #111111;
   `,
 
   "Average": `
-    background-color: ${APPENDIX_COLOURS.average};
-    color: ${APPENDIX_COLOURS.black};
+    background-color: #FFC21A;
+    color: #111111;
   `,
 
   "Above Average": `
-    background-color: ${APPENDIX_COLOURS.aboveAverage};
-    color: ${APPENDIX_COLOURS.black};
+    background-color: #00A85A;
+    color: #111111;
   `,
 
   "Good": `
-    background-color: ${APPENDIX_COLOURS.good};
-    color: ${APPENDIX_COLOURS.black};
+    background-color: #00A85A;
+    color: #111111;
   `,
 
   "Excellent": `
-    background-color: ${APPENDIX_COLOURS.excellent};
-    color: ${APPENDIX_COLOURS.black};
+    background-color: #00A85A;
+    color: #111111;
   `
 
 };
 
 
-/* E7 — 3-Minute Step Test */
+/* E7 — 3-Minute Step Test
+   Below Average remains orange. */
 
 const STEP_TEST_CATEGORY_STYLES = {
-  ...NORM_CATEGORY_STYLES
+
+  ...NORM_CATEGORY_STYLES,
+
+  "Below Average": `
+    background-color: #F28C28;
+    color: #111111;
+  `
+
 };
 
 
