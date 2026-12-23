@@ -7,24 +7,49 @@ export function stackedCategoryBars(records, title) {
     {
       key: "smmCat",
       label: "SMM",
+
+      order: [
+        "Under",
+        "Normal",
+        "Over"
+      ],
+
       colors: {
         Under: C.red,
         Normal: C.yellow,
         Over: C.green
       }
     },
+
     {
       key: "bmiCat",
       label: "BMI",
+
+      order: [
+        "Underweight",
+        "Normal weight",
+        "Overweight",
+        "Obese"
+      ],
+
       colors: {
-        Under: C.green,
-        Normal: C.yellow,
-        Over: C.red
+        Underweight: C.green,
+        "Normal weight": C.yellow,
+        Overweight: C.orange,
+        Obese: C.red
       }
     },
+
     {
       key: "pbfCategory",
       label: "PBF",
+
+      order: [
+        "Under",
+        "Normal",
+        "Over"
+      ],
+
       colors: {
         Under: C.green,
         Normal: C.yellow,
@@ -35,15 +60,19 @@ export function stackedCategoryBars(records, title) {
 
   const summaries = definitions.map(def => {
     const summary = categorySummary(records, def.key);
-    const order = ["Under", "Normal", "Over"];
 
     return {
       ...def,
       summary,
-      items: order.map(label => ({
+
+      items: def.order.map(label => ({
         label,
+
         count:
-          summary.categories.find(x => x.label === label)?.count || 0,
+          summary.categories.find(
+            item => item.label === label
+          )?.count || 0,
+
         color: def.colors[label]
       }))
     };
@@ -52,7 +81,7 @@ export function stackedCategoryBars(records, title) {
   const width = 1000;
   const left = 170;
   const plot = 760;
-  const row = 115;
+  const row = 135;
   const barHeight = 36;
 
   const height = 35 + summaries.length * row;
@@ -85,8 +114,7 @@ export function stackedCategoryBars(records, title) {
       return rect;
     }).join("");
 
-    // Display every count and percentage below the bar.
-    // No Under, Normal or Over prefixes.
+    // Display counts and percentages.
     const breakdown = group.items.map(item => {
       const percentage = group.summary.n
         ? item.count / group.summary.n * 100
@@ -131,26 +159,7 @@ export function stackedCategoryBars(records, title) {
     `;
   }).join("");
 
-
-  const legends = summaries.map((group, index) => {
-    const legendY = 12 + index * row + 90;
-
-    const result = svgLegend(group.items, {
-      width,
-      x: left,
-      y: legendY,
-      fontSize: 14,
-      itemHeight: 25,
-      markerSize: 12,
-      gap: 25
-    });
-
-    return result;
-  });
-
-  const contentHeight =
-    height + 30;
-
+  // Generate category legends.
   const allLegendMarkup = summaries.map((group, index) => {
     const legendY = 12 + index * row + 90;
 
@@ -165,8 +174,11 @@ export function stackedCategoryBars(records, title) {
     }).markup;
   }).join("");
 
+  const contentHeight = height + 30;
+
   return figure(
     title,
+
     `
       <svg
         xmlns="http://www.w3.org/2000/svg"
@@ -175,6 +187,7 @@ export function stackedCategoryBars(records, title) {
         width="${width}"
         height="${contentHeight}"
       >
+
         <rect
           x="0"
           y="0"
@@ -186,10 +199,13 @@ export function stackedCategoryBars(records, title) {
         ${content}
 
         ${allLegendMarkup}
+
       </svg>
     `,
-    "BMI: under <18.5, normal 18.5–22.9, over >22.9 kg/m². PBF: male 10–20%, female 18–28%. SMM uses the source SMM Indicator."
-  );}
+
+    "BMI: Underweight <18.5, normal weight 18.5–24.9, overweight 25.0–29.9 and obese ≥30.0 kg/m². PBF: male 10–20%, female 18–28%. SMM uses the source SMM Indicator."
+  );
+}
 
 function normaliseTableValue(value) {
   if (value == null) return "";
@@ -245,17 +261,33 @@ export function subgroupHTML(records, category, group, title) {
     designation: ["Management", "Non-management"]
   };
 
-  const preferredCategoryOrder = {
-    bpCategory: [
-      "Normal",
-      "High-normal",
-      "Grade 1 hypertension",
-      "Grade 2 hypertension"
-    ],
-    smmCat: ["Under", "Normal", "Over"],
-    bmiCat: ["Under", "Normal", "Over"],
-    pbfCategory: ["Under", "Normal", "Over"]
-  };
+const preferredCategoryOrder = {
+  bpCategory: [
+    "Normal",
+    "High-normal",
+    "Grade 1 hypertension",
+    "Grade 2 hypertension"
+  ],
+
+  smmCat: [
+    "Under",
+    "Normal",
+    "Over"
+  ],
+
+  bmiCat: [
+    "Underweight",
+    "Normal weight",
+    "Overweight",
+    "Obese"
+  ],
+
+  pbfCategory: [
+    "Under",
+    "Normal",
+    "Over"
+  ]
+};
 
   const categories = [
     ...new Set(
@@ -362,6 +394,14 @@ export function distributionTable(records, key, title) {
   }
 
   const categoryOrders = {
+
+    bmiCat: [
+  "Underweight",
+  "Normal weight",
+  "Overweight",
+  "Obese"
+],
+    
     aerobicCat: [
       "<30 minutes",
       "30 to <90 minutes",
