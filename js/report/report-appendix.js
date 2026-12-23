@@ -1,3 +1,4 @@
+
 /**
  * Complete appendix builder for the AHE Corporate Report.
  *
@@ -73,22 +74,6 @@ function formatNorm(value) {
    APPENDIX E — SHARED COLOUR STYLES
 ========================================================= */
 
-/*
- * Inline styles are deliberately used here so that the
- * normative tables retain their colours in the HTML report
- * without depending on report.css.
- *
- * Main headers: dark red
- * Age cells: light blue
- * Very poor / highest category: dark red
- * Poor: light red
- * Below average: orange
- * Average: yellow
- * Above average: light green
- * Good: green
- * Excellent: dark green
- */
-
 const NORM_HEADER_STYLE = `
   background-color: #B42318;
   color: #FFFFFF;
@@ -101,7 +86,7 @@ const NORM_HEADER_STYLE = `
 
 const NORM_AGE_STYLE = `
   background-color: #D9EAF7;
-  color: #17365D;
+  color: #333333;
   font-weight: bold;
   text-align: center;
   vertical-align: middle;
@@ -111,12 +96,20 @@ const NORM_AGE_STYLE = `
 
 const NORM_DATA_STYLE = `
   background-color: #FFFFFF;
-  color: #222222;
+  color: #333333;
   text-align: center;
   vertical-align: middle;
   padding: 7px 5px;
   border: 1px solid #D1D5DB;
 `;
+
+/*
+ * Default fitness category colours.
+ *
+ * Used by E3, E4, E5 and E6.
+ *
+ * Below Average is RED for these tables.
+ */
 
 const NORM_CATEGORY_STYLES = {
 
@@ -131,7 +124,7 @@ const NORM_CATEGORY_STYLES = {
   `,
 
   "Below Average": `
-    background-color: #F2B84B;
+    background-color: #C62828;
     color: #333333;
   `,
 
@@ -156,6 +149,25 @@ const NORM_CATEGORY_STYLES = {
   `
 };
 
+
+/*
+ * E7 — 3-Minute Step Test colour scheme.
+ *
+ * Below Average is AMBER for this table only.
+ * All other categories retain the same colours.
+ */
+
+const STEP_TEST_CATEGORY_STYLES = {
+
+  ...NORM_CATEGORY_STYLES,
+
+  "Below Average": `
+    background-color: #F2B84B;
+    color: #333333;
+  `
+};
+
+
 /* =========================================================
    SHARED FITNESS NORM TABLE BUILDER
 ========================================================= */
@@ -167,14 +179,15 @@ function groupedNormTable({
   menRows,
   womenRows,
   categories,
-  note = ""
+  note = "",
+  categoryStyles = NORM_CATEGORY_STYLES
 }) {
 
   const categoryHeaders = categories.map(category => {
 
     const colourStyle =
-      NORM_CATEGORY_STYLES[category] ||
-      "background-color: #E5E7EB; color: #222222;";
+      categoryStyles[category] ||
+      "background-color: #E5E7EB; color: #333333;";
 
     return `
       <th style="
@@ -256,7 +269,7 @@ function groupedNormTable({
                 colspan="${categories.length * 2}"
                 style="${NORM_HEADER_STYLE}"
               >
-                ${esc(title.replace(/^E\\d+\\.\\s*/, ""))}
+                ${esc(title.replace(/^E\d+\.\s*/, ""))}
                 ${unit ? ` (${esc(unit)})` : ""}
               </th>
 
@@ -318,25 +331,25 @@ function bloodPressureReferenceTable() {
 
     normal: `
       background-color: #70AD47;
-      color: #FFFFFF;
+      color: #333333;
       font-weight: bold;
     `,
 
     highNormal: `
       background-color: #FFD966;
-      color: #5C4500;
+      color: #333333;
       font-weight: bold;
     `,
 
     grade1: `
       background-color: #F4B183;
-      color: #5C2B00;
+      color: #333333;
       font-weight: bold;
     `,
 
     grade2: `
       background-color: #C62828;
-      color: #FFFFFF;
+      color: #333333;
       font-weight: bold;
     `
 
@@ -367,10 +380,14 @@ function bloodPressureReferenceTable() {
             </tr>
 
             <tr>
-              <th style="${NORM_HEADER_STYLE}">Category</th>
+              <th style="${NORM_HEADER_STYLE}">
+                Category
+              </th>
+
               <th style="${NORM_HEADER_STYLE}">
                 Systolic Blood Pressure
               </th>
+
               <th style="${NORM_HEADER_STYLE}">
                 Diastolic Blood Pressure
               </th>
@@ -382,7 +399,11 @@ function bloodPressureReferenceTable() {
 
             <tr>
 
-              <th style="${categoryStyles.normal} padding: 8px; border: 1px solid #D1D5DB;">
+              <th style="
+                ${categoryStyles.normal}
+                padding: 8px;
+                border: 1px solid #D1D5DB;
+              ">
                 Normal
               </th>
 
@@ -398,7 +419,11 @@ function bloodPressureReferenceTable() {
 
             <tr>
 
-              <th style="${categoryStyles.highNormal} padding: 8px; border: 1px solid #D1D5DB;">
+              <th style="
+                ${categoryStyles.highNormal}
+                padding: 8px;
+                border: 1px solid #D1D5DB;
+              ">
                 High-normal
               </th>
 
@@ -414,7 +439,11 @@ function bloodPressureReferenceTable() {
 
             <tr>
 
-              <th style="${categoryStyles.grade1} padding: 8px; border: 1px solid #D1D5DB;">
+              <th style="
+                ${categoryStyles.grade1}
+                padding: 8px;
+                border: 1px solid #D1D5DB;
+              ">
                 Grade 1 hypertension
               </th>
 
@@ -430,7 +459,11 @@ function bloodPressureReferenceTable() {
 
             <tr>
 
-              <th style="${categoryStyles.grade2} padding: 8px; border: 1px solid #D1D5DB;">
+              <th style="
+                ${categoryStyles.grade2}
+                padding: 8px;
+                border: 1px solid #D1D5DB;
+              ">
                 Grade 2 hypertension
               </th>
 
@@ -471,28 +504,24 @@ function bodyCompositionReferenceTables() {
 
   const categoryStyles = {
 
-    // Amber
     under: `
       background-color: #F2B84B;
       color: #333333;
       font-weight: bold;
     `,
 
-    // Green
     normal: `
       background-color: #70AD47;
       color: #333333;
       font-weight: bold;
     `,
 
-    // Light red
     over: `
       background-color: #E57373;
       color: #333333;
       font-weight: bold;
     `,
 
-    // Dark red
     obese: `
       background-color: #C62828;
       color: #333333;
@@ -536,14 +565,17 @@ function bodyCompositionReferenceTables() {
         >
 
           <thead>
+
             <tr>
               <th style="${headerStyle}">
                 Classification
               </th>
+
               <th style="${headerStyle}">
                 BMI (kg/m²)
               </th>
             </tr>
+
           </thead>
 
           <tbody>
@@ -552,6 +584,7 @@ function bodyCompositionReferenceTables() {
               <th style="${categoryStyles.under} ${cellStyle}">
                 Underweight
               </th>
+
               <td style="${cellStyle}">
                 Below 18.5
               </td>
@@ -561,6 +594,7 @@ function bodyCompositionReferenceTables() {
               <th style="${categoryStyles.normal} ${cellStyle}">
                 Normal weight
               </th>
+
               <td style="${cellStyle}">
                 18.5–24.9
               </td>
@@ -570,6 +604,7 @@ function bodyCompositionReferenceTables() {
               <th style="${categoryStyles.over} ${cellStyle}">
                 Overweight
               </th>
+
               <td style="${cellStyle}">
                 25.0–29.9
               </td>
@@ -579,6 +614,7 @@ function bodyCompositionReferenceTables() {
               <th style="${categoryStyles.obese} ${cellStyle}">
                 Obese
               </th>
+
               <td style="${cellStyle}">
                 ≥30.0
               </td>
@@ -606,17 +642,20 @@ function bodyCompositionReferenceTables() {
         >
 
           <thead>
+
             <tr>
               <th style="${headerStyle}">Sex</th>
               <th style="${headerStyle}">Under</th>
               <th style="${headerStyle}">Normal</th>
               <th style="${headerStyle}">Over</th>
             </tr>
+
           </thead>
 
           <tbody>
 
             <tr>
+
               <th style="
                 background-color: #E8F0F7;
                 color: #333333;
@@ -637,9 +676,11 @@ function bodyCompositionReferenceTables() {
               <td style="${categoryStyles.over} ${cellStyle}">
                 Above 20%
               </td>
+
             </tr>
 
             <tr>
+
               <th style="
                 background-color: #E8F0F7;
                 color: #333333;
@@ -660,6 +701,7 @@ function bodyCompositionReferenceTables() {
               <td style="${categoryStyles.over} ${cellStyle}">
                 Above 28%
               </td>
+
             </tr>
 
           </tbody>
@@ -1064,7 +1106,10 @@ function stepTestReferenceTable(norms) {
       lower category is used. For individuals outside
       the listed age groups, normative data from the
       closest age group are used.
-    `
+    `,
+
+    // E7 exception: Below Average is amber, not red.
+    categoryStyles: STEP_TEST_CATEGORY_STYLES
 
   });
 
