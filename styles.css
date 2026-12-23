@@ -1721,3 +1721,62 @@ font-size: 21px;
 }
 
 
+/* =========================================================
+   RECOMMENDATIONS TABLE
+========================================================= */
+
+.recommendations-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  margin: 16px 0 24px;
+}
+
+.recommendations-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.recommendations-table th,
+.recommendations-table td {
+  border: 1px solid #D1D5DB;
+  padding: 12px;
+  vertical-align: top;
+  text-align: left;
+  overflow-wrap: break-word;
+}
+
+.recommendations-table thead th {
+  background-color: #B5120B;
+  color: #FFFFFF;
+  font-weight: 700;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.recommendations-table tbody th {
+  background-color: #F2F4F6;
+  color: #263746;
+  font-weight: 700;
+}
+
+.recommendations-table tbody td {
+  background-color: #FFFFFF;
+  color: #333333;
+}
+
+.recommendations-table tbody tr {
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+@media screen and (max-width: 768px) {
+  .recommendations-table {
+    min-width: 900px;
+  }
+}
+
+
+
