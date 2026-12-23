@@ -1974,3 +1974,86 @@ font-size: 21px;
     }
 
 }
+
+/* =========================================================
+   APPENDIX E — RED TABLE HEADERS
+========================================================= */
+
+#appendixTables .norm-reference-table thead th,
+#appendixTables .norm-reference-table .norm-main-header th,
+#appendixTables .norm-reference-table .norm-sex-header th,
+#appendixTables .norm-reference-table .norm-category-header th {
+    background-color: #C00000 !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
+}
+
+/* =========================================================
+   APPENDIX E — FORCE ALL TABLE HEADERS TO RED
+========================================================= */
+
+/* First header row of every normative table */
+.norm-reference-table tr:first-child th,
+.norm-reference-table thead th {
+    background: #C00000 !important;
+    background-color: #C00000 !important;
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+}
+
+/* Second header row — e.g. Men and Women */
+.norm-reference-table tr:nth-child(2) th {
+    background: #C00000 !important;
+    background-color: #C00000 !important;
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+}
+
+/* Preserve the BMI classification colours */
+.bmi-reference-table .bmi-underweight {
+    background: #E58B35 !important;
+    color: #FFFFFF !important;
+}
+
+.bmi-reference-table .bmi-normal {
+    background: #E6B84B !important;
+    color: #263746 !important;
+}
+
+.bmi-reference-table .bmi-overweight {
+    background: #D97706 !important;
+    color: #FFFFFF !important;
+}
+
+.bmi-reference-table .bmi-obese {
+    background: #C94B4B !important;
+    color: #FFFFFF !important;
+}
+
+/* Keep PBF body cells neutral */
+.pbf-reference-table tbody th {
+    background: #EAF2F8 !important;
+    color: #263746 !important;
+}
+
+.pbf-reference-table tbody td {
+    background: #FFFFFF !important;
+    color: #263746 !important;
+}
+
+/* Preserve the coloured normative classification row */
+.norm-reference-table .norm-category-header th {
+    background-color: inherit;
+}
+
+/* Print styling */
+@media print {
+    .norm-reference-table tr:first-child th,
+    .norm-reference-table tr:nth-child(2) th,
+    .norm-reference-table thead th {
+        background-color: #C00000 !important;
+        color: #FFFFFF !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}
