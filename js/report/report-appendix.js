@@ -363,7 +363,7 @@ function bodyCompositionReferenceTables() {
 
       <div class="norm-table-wrapper">
 
-        <table class="norm-reference-table body-composition-table">
+        <table class="norm-reference-table body-composition-table pbf-reference-table">
 
           <thead>
 
