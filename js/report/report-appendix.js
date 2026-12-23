@@ -517,30 +517,31 @@ function bloodPressureReferenceTable() {
    E2 — BODY COMPOSITION CLASSIFICATION
 ========================================================= */
 
+
 function bodyCompositionReferenceTables() {
 
   const categoryStyles = {
 
     under: `
-      background-color: ${APPENDIX_COLOURS.belowAverage};
+      background-color: #FFC21A;
       color: #111111;
       font-weight: bold;
     `,
 
     normal: `
-      background-color: ${APPENDIX_COLOURS.aboveAverage};
+      background-color: #00A85A;
       color: #111111;
       font-weight: bold;
     `,
 
     over: `
-      background-color: ${APPENDIX_COLOURS.belowAverage};
+      background-color: #FFC21A;
       color: #111111;
       font-weight: bold;
     `,
 
     obese: `
-      background-color: ${APPENDIX_COLOURS.veryPoor};
+      background-color: #E51C32;
       color: #111111;
       font-weight: bold;
     `
@@ -567,13 +568,23 @@ function bodyCompositionReferenceTables() {
     border: 1px solid ${APPENDIX_COLOURS.border};
   `;
 
+  const subheaderStyle = `
+    font-size: 13pt;
+    font-weight: bold;
+    color: #222222;
+    margin-top: 16px;
+    margin-bottom: 10px;
+  `;
+
 
   return `
     <div class="norm-table-section">
 
       <h5>E2. Body composition classification</h5>
 
-      <h6>Body Mass Index (BMI)</h6>
+      <h6 style="${subheaderStyle}">
+        Body Mass Index (BMI)
+      </h6>
 
       <div class="norm-table-wrapper">
 
@@ -650,7 +661,9 @@ function bodyCompositionReferenceTables() {
 
       <div class="appendix-table-spacer"></div>
 
-      <h6>Percent Body Fat (PBF)</h6>
+      <h6 style="${subheaderStyle}">
+        Percent Body Fat (PBF)
+      </h6>
 
       <div class="norm-table-wrapper">
 
