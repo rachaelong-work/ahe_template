@@ -301,50 +301,56 @@ function bodyCompositionReferenceTables() {
 
       <h5>E2. Body composition classification</h5>
 
-      <!-- BMI TABLE -->
+<!-- BMI TABLE -->
 
-      <h6>Body Mass Index (BMI)</h6>
+<h6>Body Mass Index (BMI)</h6>
 
-      <div class="norm-table-wrapper">
+<div class="norm-table-wrapper">
 
-        <table class="norm-reference-table body-composition-table">
+  <table class="norm-reference-table body-composition-table">
 
-          <thead>
-            <tr class="norm-main-header">
-              <th>Category</th>
-              <th>BMI (kg/m²)</th>
-            </tr>
-          </thead>
+    <thead>
+      <tr class="norm-main-header">
+        <th>Classification</th>
+        <th>BMI (kg/m²)</th>
+      </tr>
+    </thead>
 
-          <tbody>
+    <tbody>
 
-            <tr>
-              <th class="norm-category-label norm-below-average">
-                Under
-              </th>
-              <td>Below 18.5</td>
-            </tr>
+      <tr>
+        <th class="norm-category-label norm-below-average">
+          Underweight
+        </th>
+        <td>Below 18.5</td>
+      </tr>
 
-            <tr>
-              <th class="norm-category-label norm-average">
-                Normal
-              </th>
-              <td>18.5–22.9</td>
-            </tr>
+      <tr>
+        <th class="norm-category-label norm-average">
+          Normal weight
+        </th>
+        <td>18.5–24.9</td>
+      </tr>
 
-            <tr>
-              <th class="norm-category-label norm-above-average">
-                Over
-              </th>
-              <td>Above 22.9</td>
-            </tr>
+      <tr>
+        <th class="norm-category-label norm-above-average">
+          Overweight
+        </th>
+        <td>25.0–29.9</td>
+      </tr>
 
-          </tbody>
+      <tr>
+        <th class="norm-category-label norm-above-average">
+          Obese
+        </th>
+        <td>≥30.0</td>
+      </tr>
 
-        </table>
+    </tbody>
 
-      </div>
+  </table>
 
+</div>
 
       <!-- SPACE BETWEEN TABLES -->
 
